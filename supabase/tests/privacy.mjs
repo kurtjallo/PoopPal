@@ -1,8 +1,13 @@
 // Tries to break the privacy rules as a stranger, a friend, a former friend, a blocked person, and someone signed out.
 // Run: deno run -A supabase/tests/privacy.mjs
-import { hoursAgo, noonZone, openDatabase, poop } from './db.mjs';
+// With the address of a Supabase database in POOPPAL_DATABASE_URL, it checks that one. See supabase/README.md.
+import { hoursAgo, noonZone, openDatabase, openSupabase, poop } from './db.mjs';
 
-const { db, as } = await openDatabase();
+const address = Deno.env.get('POOPPAL_DATABASE_URL');
+// An empty address is a mistake, and must not look like a check of the real project.
+const isSupabase = address !== undefined;
+const { db, as } = isSupabase ? await openSupabase(address) : await openDatabase();
+console.log(isSupabase ? `Checking the Supabase database at ${new URL(address).hostname}` : 'Checking a new database on this computer');
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const [A, B, C, NOBODY] = [id(1), id(2), id(3), id(999)];
 const entry = (n) => `10000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -34,7 +39,7 @@ const claim = (user) => as(null, `select * from claim_pushes('${user}')`, 'servi
 const resetPushes = () => db.exec('delete from private.last_pushes; delete from private.new_poops');
 const befriend = async () => as(B, `select accept_invite('${await invite(A)}')`);
 
-await db.exec(`insert into auth.users values ('${A}'), ('${B}'), ('${C}')`);
+await db.exec(`insert into auth.users (id) values ('${A}'), ('${B}'), ('${C}')`);
 
 // Before a profile exists
 await fails('no profile: cannot invite', 'profile_required', A, 'select create_invite()');
@@ -133,6 +138,9 @@ ok('color cause can be "I don\'t know"', (await one(A, `select color_cause from 
 await fails('poop needs shape', 'check constraint', A, `insert into entries (id, kind, occurred_at, local_day) values (gen_random_uuid(), 'poop', now(), current_date)`);
 await fails('poop needs size', 'check constraint', A, `insert into entries (id, kind, occurred_at, local_day, shape, color) values (gen_random_uuid(), 'poop', now(), current_date, 4, 'brown')`);
 await fails('shape 8 rejected', 'check constraint', A, poop(entry(5), 'now()', { shape: 8 }));
+for (const date of ['-infinity', '0001-01-01 BC']) {
+	await fails(`${date} rejected, because it would break the friend list of each friend`, 'check constraint', A, poop(entry(5), `'${date}'::timestamptz`));
+}
 await fails('bad time zone rejected', 'check constraint', A, `update profiles set time_zone = 'Mars/Base'`);
 await fails('name with a line break rejected', 'check constraint', A, `update profiles set display_name = E'Alex\\nhi'`);
 
@@ -276,8 +284,9 @@ await as(A, `select register_push_token('${token(50)}', false)`);
 await as(A, poop(entry(50), hoursAgo(0)));
 await as(A, `select block_user('${C}')`);
 await as(B, `select report_user('${A}', 'x')`);
-const history = (id) => db.exec(`insert into auth.audit_log_entries values
-	('{"actor_id":"${id}","actor_username":"a@example.com"}'), ('{"actor_id":"other","traits":{"user_id":"${id}"}}')`);
+const history = (id) => db.exec(`insert into auth.audit_log_entries (id, payload) values
+	(gen_random_uuid(), '{"actor_id":"${id}","actor_username":"a@example.com"}'),
+	(gen_random_uuid(), '{"actor_id":"other","traits":{"user_id":"${id}"}}')`);
 await history(A);
 await history(C);
 await db.exec(`delete from auth.users where id = '${A}'`);
@@ -292,9 +301,13 @@ let left = await count(`profiles where id = '${A}'`) + await count(`private.new_
 for (const { table, column } of columns) left += await count(`${table} where ${column} = '${A}'`);
 ok('account deletion removes all data in every table', left === 0 && columns.length >= 11, { left, columns });
 
-await db.exec('alter table auth.audit_log_entries rename to moved');
-await db.exec(`delete from auth.users where id = '${C}'`);
-ok('a failed cleanup of the login history does not stop the deletion', await count(`profiles where id = '${C}'`) === 0);
+// Only the login service may rename its own table, so LocalStackTests covers this on Supabase.
+if (!isSupabase) {
+	await db.exec('alter table auth.audit_log_entries rename to moved');
+	await db.exec(`delete from auth.users where id = '${C}'`);
+	ok('a failed cleanup of the login history does not stop the deletion', await count(`profiles where id = '${C}'`) === 0);
+}
+await db.close();
 
 console.log(bad ? `${bad} FAILED` : 'ALL PASSED');
 Deno.exit(bad ? 1 : 0);
