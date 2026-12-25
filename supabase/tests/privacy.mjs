@@ -272,7 +272,14 @@ await as(A, `select register_push_token('${token(50)}', false)`);
 await as(A, poop(entry(50), hoursAgo(0)));
 await as(A, `select block_user('${C}')`);
 await as(B, `select report_user('${A}', 'x')`);
+const history = (id) => db.exec(`insert into auth.audit_log_entries values
+	('{"actor_id":"${id}","actor_username":"a@example.com"}'), ('{"actor_id":"other","traits":{"user_id":"${id}"}}')`);
+await history(A);
+await history(C);
 await db.exec(`delete from auth.users where id = '${A}'`);
+const historyLeft = (await db.query('select payload::text from auth.audit_log_entries')).rows;
+ok('account deletion removes the login history of that person only',
+	historyLeft.length === 2 && historyLeft.every((row) => row.payload.includes(C)), historyLeft);
 const columns = (await db.query(`
 	select conrelid::regclass::text as table, a.attname as column from pg_constraint c
 	join pg_attribute a on a.attrelid = c.conrelid and a.attnum = any (c.conkey)
@@ -280,6 +287,10 @@ const columns = (await db.query(`
 let left = await count(`profiles where id = '${A}'`) + await count(`private.new_poops where owner_id = '${A}'`);
 for (const { table, column } of columns) left += await count(`${table} where ${column} = '${A}'`);
 ok('account deletion removes all data in every table', left === 0 && columns.length >= 11, { left, columns });
+
+await db.exec('alter table auth.audit_log_entries rename to moved');
+await db.exec(`delete from auth.users where id = '${C}'`);
+ok('a failed cleanup of the login history does not stop the deletion', await count(`profiles where id = '${C}'`) === 0);
 
 console.log(bad ? `${bad} FAILED` : 'ALL PASSED');
 Deno.exit(bad ? 1 : 0);

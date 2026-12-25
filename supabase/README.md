@@ -7,7 +7,8 @@ Supabase runs the database, the login, and two server functions.
 | `migrations/` | The database. This is the only copy of the schema |
 | `functions/delete-account/` | Cancels the Apple login, then deletes the account |
 | `functions/notify-friends/` | Sends notifications through Apple (APNs) |
-| `tests/` | Privacy checks and function tests |
+| `tests/` | Privacy checks, function tests, and a test of the app against a complete Supabase |
+| `setup.sh` | Sets up the real project |
 
 ## Run the tests
 
@@ -20,34 +21,68 @@ deno test -A supabase/tests
 
 The tests need no Supabase or Apple account.
 
+`deno run -A supabase/tests/web-api.mjs` runs the app's calls against only the database and its web API. It needs Docker and Xcode.
+
+## Test the app against a complete Supabase
+
+This runs the app's own code against the real database, web API, login service, and functions, all on your Mac. It takes about 2 minutes.
+
+1. Install Xcode, Deno, and [Node.js](https://nodejs.org) 20 or later. You do not need to install the Supabase CLI.
+2. Start Docker. The first run downloads about 1 GB.
+3. From the root of this repository, run:
+
+	```sh
+	deno run -A supabase/tests/local-stack.mjs
+	```
+
+	To use a simulator other than `iPhone 17`, add its name in quotes.
+
+The last line says whether the checks passed. The script then removes its containers, data, and temporary files, also after an error or Ctrl+C. It uses its own name and free ports, so it does not touch another local Supabase.
+
+[`LocalStackTests.swift`](../PoopPalTests/LocalStackTests.swift) holds the checks: consent, backup, a second phone, expired logins, a lost connection, friends, account deletion, and notifications.
+
+### How it signs in without Apple
+
+Only Apple is fake. The script starts a small server that answers as `appleid.apple.com` and as Apple's notification service, but only inside the private network of the test containers. The two containers that call Apple are told to trust it.
+
+This cannot weaken the real server. `config.toml` and the functions have no test setting. The test uses them as they are, and changes only the name and ports in a temporary copy. The certificate and keys are new for each run and are deleted afterward.
+
 ## Set up the real server
 
-You need a paid Apple Developer account and the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started).
+You need a paid Apple Developer account and [Node.js](https://nodejs.org) 20 or later.
 
 1. In the Apple Developer portal, open the app's identifier. Turn on **Sign in with Apple** and **Push Notifications**.
 2. Under **Keys**, create one key for Sign in with Apple and one for APNs. The APNs key must work for both Sandbox and Production. Apple lets you download each `.p8` file only once. Keep both files out of Git.
 3. Create a Supabase project. Under **Settings > API Keys**, check that a secret key named `default` exists.
 4. If the bundle ID changes, update `client_id` in `config.toml`.
-5. From the root of this repository, connect the project and send everything:
+5. Run this. The first time, it creates `supabase/.env.setup`, which Git ignores. Fill in that file, and then run it again:
 
 	```sh
-	supabase login
-	supabase link --project-ref <project-ref>
-	supabase config push
-	supabase db push
-	supabase secrets set \
-		APPLE_TEAM_ID=<team-id> \
-		APPLE_BUNDLE_ID=com.kurtjallo.PoopPal \
-		APPLE_SIGN_IN_KEY_ID=<key-id> \
-		APPLE_SIGN_IN_KEY="$(cat <sign-in-key>.p8)" \
-		APNS_KEY_ID=<key-id> \
-		APNS_KEY="$(cat <apns-key>.p8)"
-	supabase functions deploy
+	supabase/setup.sh
 	```
 
-6. Give the app the project URL and the **publishable** key. Both are safe to include in the app. Never put the secret key in the app.
+6. Turn off the login history. In the Supabase dashboard, go to **Authentication > Audit Logs** and turn off **Write audit logs to the database**. Neither the script nor `config.toml` can change this switch. After the first sign-in, run the script again to check it.
 
-Supabase gives the functions `SUPABASE_URL` and `SUPABASE_SECRET_KEYS`. Do not set them yourself.
+The script shows which project it will change, and asks before each step. It connects the project, sends the settings and the database, sets the secrets, deploys the functions, and checks that they answer. It never shows a secret. You can run it again at any time, for example after you change a function.
+
+The app gets the project URL and the **publishable** key. Both are safe to include in the app. Never put the secret key in the app.
+
+Supabase gives the functions [`SUPABASE_URL` and `SUPABASE_SECRET_KEYS`](https://supabase.com/docs/guides/functions/secrets#default-secrets). Do not set them yourself.
+
+If you use the CLI without the script, add `--remote` to `supabase db push`. Without it, the command changes only a database on your computer.
+
+### What account deletion removes
+
+Deleting an account removes every row about that person from the database, including any login history from before you turned it off. If the history cannot be removed, the account is still deleted. The Postgres logs then show a warning, and `setup.sh` counts the rows that are left.
+
+Two copies outside the database stay for a limited time, and the app cannot delete them:
+
+- Supabase's own service logs, which can hold the person's email and user ID
+- Database backups, if your plan has them
+
+[Your Supabase plan](https://supabase.com/pricing) decides how long. The privacy policy must say so.
+
+Check this once on the real project. Sign in with a test account, log something, delete the account in the app, and then run `supabase/setup.sh` again. Step 5 must show no entries of deleted accounts.
 
 ## Test invites and notifications on real iPhones
 
