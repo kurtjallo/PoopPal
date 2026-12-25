@@ -69,14 +69,14 @@ function copy(from, to) {
 	}
 }
 
-async function prepareFiles(apiPort) {
+async function prepareFiles(apiPort, dbPort) {
 	copy(new URL('migrations/', supabase), `${folder}/supabase/migrations`);
 	copy(new URL('functions/', supabase), `${folder}/supabase/functions`);
 	// The settings stay as they are. Only the name and ports change, so another local stack can keep running.
 	const config = Deno.readTextFileSync(new URL('config.toml', supabase))
 		.replace(/^project_id = .*$/m, `project_id = "${id}"`)
 		.replace(/^\[api\]$/m, `[api]\nport = ${apiPort}`)
-		.replace(/^\[db\]$/m, `[db]\nport = ${freePort()}`);
+		.replace(/^\[db\]$/m, `[db]\nport = ${dbPort}`);
 	Deno.writeTextFileSync(`${folder}/supabase/config.toml`, config);
 
 	const apple = `${folder}/apple`;
@@ -234,8 +234,8 @@ for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143]]) {
 }
 
 try {
-	const apiPort = freePort();
-	await prepareFiles(apiPort);
+	const [apiPort, dbPort] = [freePort(), freePort()];
+	await prepareFiles(apiPort, dbPort);
 	console.log('Starting Supabase. The first time, this downloads about 1 GB.');
 	await must('npx', cliArgs('start', '-x', unused), { env: cliEnv });
 	const appleURL = await startApple();
@@ -249,6 +249,13 @@ try {
 	await until('The fake Apple', () => answers(appleURL, 200));
 	await until('The login service', () => answers(`${api}/auth/v1/health`, 200, { headers: { apikey: key } }));
 	await until('The functions', () => answers(`${api}/functions/v1/notify-friends`, 401, { method: 'POST' }));
+
+	// Before the first sign-in, as on the real project.
+	const privacy = await run(Deno.execPath(), ['run', '-A', new URL('tests/privacy.mjs', supabase).href], {
+		env: { POOPPAL_DATABASE_URL: `postgresql://postgres:postgres@127.0.0.1:${dbPort}/postgres` },
+	});
+	if (!privacy.ok) throw new Error(`The privacy checks failed:\n${privacy.out.replace(/^PASS.*\n/gm, '')}${privacy.error}`);
+	console.log('The privacy checks passed on this Supabase.');
 
 	connection = startConnection(apiPort);
 	control = startControl(connection);
