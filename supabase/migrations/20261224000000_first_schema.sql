@@ -7,7 +7,7 @@
 create type entry_kind as enum ('poop', 'check_in');
 create type stool_color as enum ('brown', 'green', 'yellow', 'red', 'black', 'pale');
 create type stool_size as enum ('small', 'medium', 'large');
-create type color_cause as enum ('food', 'medicine');
+create type color_cause as enum ('food', 'medicine', 'unknown');
 create type symptom as enum (
 	'straining', 'unfinished', 'visible_blood', 'tarry',
 	'mild_pain', 'severe_pain', 'fever', 'high_fever', 'vomiting',

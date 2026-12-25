@@ -125,6 +125,10 @@ r = await see();
 ok('future poop stays hidden', r.pooped_today === false && r.last_pooped_at < new Date(), r);
 await as(A, `select delete_entry('${entry(4)}')`);
 
+// Color causes
+await as(A, `update entries set color_cause = 'unknown' where id = '${e1}'`);
+ok('color cause can be "I don\'t know"', (await one(A, `select color_cause from entries where id = '${e1}'`)).color_cause === 'unknown');
+
 // Rejected values
 await fails('poop needs shape', 'check constraint', A, `insert into entries (id, kind, occurred_at, local_day) values (gen_random_uuid(), 'poop', now(), current_date)`);
 await fails('poop needs size', 'check constraint', A, `insert into entries (id, kind, occurred_at, local_day, shape, color) values (gen_random_uuid(), 'poop', now(), current_date, 4, 'brown')`);
