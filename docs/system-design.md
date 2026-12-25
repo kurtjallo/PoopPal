@@ -218,7 +218,7 @@ The usual rhythm is the middle gap between your recent poops. The app shows it a
 
 - The app has no ads and no advertising or analytics kits from other companies.
 - The log must stay out of iCloud backup. The app keeps the database and the day of the last **Not yet** in one folder, and marks that folder with `isExcludedFromBackup`. Test this on a real iPhone first.
-- **Delete account** removes all server data. The app asks for a new Apple sign-in at that moment, so it can also cancel (revoke) Apple's login token. Deletion continues even if that step fails.
+- **Delete account** removes all server data, except reports about that person. Each of those is deleted one year after it was made. The app asks for a new Apple sign-in at that moment, so it can also cancel (revoke) Apple's login token. Deletion continues even if that step fails.
 - Notifications say "You have an update from Alex". They do not mention poop, because other people can see a lock screen.
 - Supabase and the app team could technically read server data. The privacy policy must say so. End-to-end encryption would prevent this, but it makes account recovery much harder, so version 1 does not include it.
 

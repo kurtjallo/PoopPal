@@ -88,7 +88,7 @@ If you use the CLI without the script, add `--remote` to `supabase db push`. Wit
 
 ### What account deletion removes
 
-Deleting an account removes every row about that person from the database, including any login history from before you turned it off. If the history cannot be removed, the account is still deleted. The Postgres logs then show a warning, and `setup.sh` counts the rows that are left.
+Deleting an account removes every row about that person from the database, except reports that others made about them. The database deletes each of those one year after it was made (the nightly `forget-old-reports` job of `pg_cron`). It also removes any login history from before you turned it off. If the history cannot be removed, the account is still deleted. The Postgres logs then show a warning, and `setup.sh` counts the rows that are left.
 
 Two copies outside the database stay for a limited time, and the app cannot delete them:
 

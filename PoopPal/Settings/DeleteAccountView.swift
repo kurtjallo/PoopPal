@@ -57,7 +57,7 @@ struct DeleteAccountView: View {
 
 	@ViewBuilder private var confirm: some View {
 		CardGroup {
-			line("This deletes your account, your backup, your name, your friends, and everything else on the server. It cannot be undone.")
+			line("This deletes your account, your backup, your name, your friends, and everything else on the server, except reports that others made about you. It cannot be undone.")
 			line("The log on this phone stays. You can decide about it in the next step.")
 		}
 		CardGroup(note: "Save a copy first if you want to keep one.") {
@@ -96,7 +96,7 @@ struct DeleteAccountView: View {
 
 	@ViewBuilder private func deleted(_ appleRevoked: Bool) -> some View {
 		CardGroup {
-			line("Your account is deleted, with everything it had on the server.")
+			line("Your account is deleted. If others made reports about you, those can stay on the server for up to a year.")
 			if !appleRevoked {
 				line("The Apple login may not be cancelled. To remove it, open the Settings app, tap your name, and tap **Sign in with Apple**. If PoopPal is there, choose it, tap **Delete**, and confirm.")
 			}

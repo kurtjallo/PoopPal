@@ -362,7 +362,7 @@ const words = {
 	friend_links: { viewer_id: 'your friends', level: 'what you share with each' },
 	invites: { code_hash: 'your invites', expires_at: 'your invites', accepted_at: 'your invites' },
 	blocks: { blocked_id: 'who you block' },
-	reports: { reported_id: 'reports', reason: 'reports', created_at: 'reports' },
+	reports: { reported_id: 'reports', reported_name: 'the reported name', reason: 'reports', created_at: 'reports' },
 	push_tokens: { token: 'address that Apple gives this phone', sandbox: 'address that Apple gives this phone', registered_at: 'address that Apple gives this phone' },
 	'private.new_poops': { entry_id: 'have not been told about yet' },
 	'private.last_pushes': { sent_at: 'last handled a notification' },
@@ -385,6 +385,7 @@ await as(A, `select register_push_token('${token(50)}', false)`);
 await as(A, poop(entry(50), hoursAgo(0)));
 await as(A, `select block_user('${C}')`);
 await as(B, `select report_user('${A}', 'x')`);
+await as(A, `select report_user('${B}', 'x')`);
 const history = (id) => db.exec(`insert into auth.audit_log_entries (id, payload) values
 	(gen_random_uuid(), '{"actor_id":"${id}","actor_username":"a@example.com"}'),
 	(gen_random_uuid(), '{"actor_id":"other","traits":{"user_id":"${id}"}}')`);
@@ -400,7 +401,21 @@ const columns = (await db.query(`
 	where c.contype = 'f' and c.confrelid = 'profiles'::regclass`)).rows;
 let left = await count(`profiles where id = '${A}'`) + await count(`private.new_poops where owner_id = '${A}'`);
 for (const { table, column } of columns) left += await count(`${table} where ${column} = '${A}'`);
-ok('account deletion removes all data in every table', left === 0 && columns.length >= 11, { left, columns });
+ok('account deletion removes all data in every table, except reports about that person', left === 0 && columns.length >= 10, { left, columns });
+const kept = (await db.query(`select * from reports where reported_id = '${A}' and reporter_id = '${B}'`)).rows;
+ok('a report outlives the account it is about, with the name and the reason', kept.length === 1 && kept[0].reported_name === 'Alex' && kept[0].reason === 'x', kept);
+ok('a report goes away with the account that made it', await count(`reports where reporter_id = '${A}'`) === 0);
+
+// Old reports about deleted accounts
+await db.exec('delete from reports');
+await as(B, `select report_user('${C}', 'old, and the account exists')`);
+await db.exec(`update reports set created_at = now() - interval '366 days'`);
+await db.exec(`insert into reports (reporter_id, reported_id, reported_name, reason, created_at) values
+	('${B}', '${A}', 'Alex', 'old', now() - interval '366 days'), ('${B}', '${A}', 'Alex', 'newer', now() - interval '364 days')`);
+await db.exec('select private.forget_old_reports()');
+const reasons = (await db.query('select reason from reports order by 1')).rows.map((row) => row.reason).join();
+ok('a report about a deleted account goes away after a year, and other reports stay', reasons === 'newer,old, and the account exists', reasons);
+if (isSupabase) ok('the database forgets old reports each night', await count(`cron.job where jobname = 'forget-old-reports' and active`) === 1);
 
 // Only the login service may rename its own table, so LocalStackTests covers this on Supabase.
 if (!isSupabase) {

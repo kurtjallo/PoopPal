@@ -92,6 +92,16 @@ for (let n = 0; n < 9; n++) await alone(a, report);
 error = await overlap([a, report], [a, report]);
 ok('two reports at once: the limit of 10 holds', error === 'too_many_reports' && await count(`reports where reporter_id = '${a}'`) === 10, error);
 
+// The login service deletes the account, so this side is not a person who uses the app.
+const d = (await person());
+await admin.query('begin');
+await admin.query(`delete from auth.users where id = '${d}'`);
+await begin(first, b);
+await first.query(`select report_user('${d}', 'x')`);
+await first.query('commit');
+await admin.query('commit');
+ok('a report during the deletion of the reported account: it stays, with the name', await count(`reports where reported_id = '${d}' and reported_name = 'Test'`) === 1);
+
 await admin.query(`delete from auth.users where id in ('${a}', '${b}', '${c}')`);
 for (const client of [admin, first, second]) await client.end();
 console.log(bad ? `${bad} FAILED` : 'ALL PASSED');

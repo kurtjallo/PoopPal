@@ -213,7 +213,7 @@ struct LocalStackTests {
 	enum AppleStep: CaseIterable { case noCode, fails, works }
 
 	@Test(arguments: AppleStep.allCases)
-	func `deleting an account leaves nothing on the server`(apple: AppleStep) async throws {
+	func `deleting an account leaves only the reports about it on the server`(apple: AppleStep) async throws {
 		let (a, b) = try (stack.phone(), stack.phone())
 		try await stack.signIn(a, as: alex)
 		try await stack.signIn(b, as: bo)
@@ -248,7 +248,8 @@ struct LocalStackTests {
 		#expect(try await a.account.deleteAccount(appleCode: code2) == (apple == .works))
 		#expect(a.account.phase == .signedOut)
 		#expect(a.store.entries == [kept])
-		#expect(try await stack.tables(with: traces) == [])
+		// Only the report about this person stays.
+		#expect(try await stack.tables(with: traces) == ["public.reports"])
 
 		let calls = try await stack.appleCalls()
 		switch apple {
@@ -270,7 +271,7 @@ struct LocalStackTests {
 		await #expect(throws: ServerError.signedOut) { try await oldLogin.server.deleteAccount(owner, appleCode: nil) }
 		try oldLogin.expireLogin()
 		await #expect(throws: ServerError.signedOut) { try await oldLogin.server.profile(of: owner) }
-		#expect(try await stack.tables(with: traces) == [])
+		#expect(try await stack.tables(with: traces) == ["public.reports"])
 
 		// The same person can start again, with a new account.
 		try await a.account.signIn(with: stack.login(alex))

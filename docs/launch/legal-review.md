@@ -40,7 +40,7 @@ This list comes from the database file and the app's code.
 | Friends, and the sharing level in each direction | Removed, blocked, or account deleted | Each friend sees the friendship |
 | Invites, as scrambled codes | The next invite after they end, or account deletion | No |
 | Blocks | Unblocked, or **either** account deleted | No |
-| Reports: who, about whom, up to 500 characters of text, and when | **Either** account deleted. There is no other end date | No |
+| Reports: who, about whom, up to 500 characters of text, and when | The **reporter's** account deleted. A report about a deleted account is deleted one year after it was made. A report about an account that still exists has no end date | No |
 | Notification address of each phone | Turned off, signed out, or account deleted | No |
 | IP address and phone software name of each login | Sign-out or account deletion. By default, a login never ends ([Supabase](https://supabase.com/docs/guides/auth/sessions), [code](https://github.com/supabase/auth/blob/master/internal/models/sessions.go)) [Read] | No |
 | Supabase's technical logs | 1 to 90 days, depending on the plan ([Supabase](https://supabase.com/docs/guides/monitoring-and-debugging/logs)) [Read] | No |
@@ -182,7 +182,7 @@ Facts that point **away**: it names no disease, gives no diagnosis, treatment, o
 ## Part 6: Reports, retention, and safety
 
 - Anyone can report a friend with up to 500 characters. The app says that the team reads each report. It sends no alert to the team.
-- When either person deletes the account, the report disappears. A person can delete the account, return with a new one, and is no longer blocked.
+- When the reporter deletes the account, the report disappears. A report about a deleted account stays for up to one year after it was made, with the name at that time. A person can delete the account, return with a new one, and is no longer blocked.
 - A partner, parent, or employer could pressure someone to share. People can pause all sharing, and friends then see "Not sharing", the same as for the level Nothing.
 
 32. May we, or must we, keep reports and blocks after an account is deleted? For how long, and in what form?
