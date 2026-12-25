@@ -52,7 +52,8 @@ struct DonePage: View {
 					.labelsHidden()
 					.frame(maxWidth: .infinity)
 				}
-				.presentationDetents([.medium, .large])
+				// Next to very large text, half a screen would cut the wheel off.
+				.presentationDetents(textSize.isAccessibilitySize ? [.large] : [.medium, .large])
 			case .symptoms:
 				EditorSheet(title: "Any symptoms?") {
 					SymptomChoices(symptoms: $entry.symptoms)

@@ -112,6 +112,8 @@ private struct DayLogs: View {
 				}
 				.buttonStyle(.card())
 				.accessibilityHint("Edits this log")
+				// VoiceOver would read the trash button first, before the log it belongs to.
+				.accessibilitySortPriority(1)
 				.overlay(alignment: .trailing) {
 					Button("Delete", systemImage: "trash.fill") { delete(entry) }
 						.labelStyle(.tapTargetIcon)
@@ -120,6 +122,7 @@ private struct DayLogs: View {
 						.accessibilityLabel("Delete the log from \(entry.occurredAt.relativeText)")
 						.padding(.trailing, 8)
 				}
+				.accessibilityElement(children: .contain)
 			}
 			if canAdd {
 				Button("Add a poop") { open(.poop(on: isToday ? nil : day)) }
