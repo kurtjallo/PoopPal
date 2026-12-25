@@ -84,7 +84,7 @@ struct LogResultTests {
 		#expect(adviceIDs(result) == [.seriousSymptom, .unusualColor])
 	}
 
-	@Test func `self-care tips do not stop the celebration`() {
+	@Test func `information about constipation alone does not stop the celebration`() {
 		let entry = poop(.pebbles)
 		let history = [poop(.pebbles, hoursAgo: 24)]
 		#expect(checkHealth(history + [entry], now: now, timeZone: .gmt).advice.map(\.id) == [.constipation])

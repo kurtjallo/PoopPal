@@ -33,9 +33,8 @@ private func words(_ line: String, in file: String) -> String {
 
 private func title(_ urgency: Urgency) -> String {
 	switch urgency {
-	case .selfCare: words(#"case .selfCare: "Things you can try""#, in: card)
-	case .soon: words(#"case .soon: "Contact a doctor soon""#, in: card)
-	case .rightAway: words(#"case .rightAway: "Contact a doctor right away""#, in: card)
+	case .information, .soon: words(#"case .information, .soon: "Health information""#, in: card)
+	case .rightAway: words(#"case .rightAway: "Important health information""#, in: card)
 	case .emergency: words(#"case .emergency: "Get emergency help now""#, in: card)
 	}
 }
@@ -65,14 +64,14 @@ private func describe(_ id: Advice.ID) -> Description {
 	case .bleeding: Description(
 		name: "A blood sign",
 		when: "A blood sign in the last 7 days. A blood sign is \"visible blood\", \"tar-like poop\", or a red or black color with the answer \"I don't know\".",
-		source: "\"If you have symptoms of acute or severe GI bleeding, seek medical help right away.\" Black or tarry stool and red blood in stool are on the list.",
+		source: "\"Acute bleeding begins suddenly.\" \"If you have symptoms of acute or severe GI bleeding, seek medical help right away.\" Black or tarry stool and red blood in stool are on the list.",
 		ours: "The 7 days. One small streak of blood gives the same message as a lot of blood, because the app does not ask how much. The color answer \"food\" or \"medicine\" stops this message."
 	)
 	case .looseWithSymptoms: Description(
 		name: "Loose poop with a serious symptom",
 		when: "A type 6 or 7 poop in the last 48 hours, and one of these in the last 48 hours: \(list(.seriousWithLoosePoop)). They do not need to be in the same log.",
 		source: "With diarrhea, talk with a doctor right away for a change in mental state, frequent vomiting, severe pain, dehydration, or high fever.",
-		ours: "The 48 hours. One loose poop is enough, but the source means diarrhea, which it describes as three or more loose stools a day. The source says \"frequent vomiting\", and the app counts any vomiting. \"Feeling faint\" is our addition."
+		ours: "The 48 hours. One loose poop is enough, but the source means diarrhea, which it describes as three or more loose stools a day. The source says \"frequent vomiting\", and the app counts any vomiting. The source does not list feeling faint, but it lists feeling lightheaded as a symptom of dehydration."
 	)
 	case .sixLooseInADay: Description(
 		name: "Six loose poops in a day",
@@ -95,8 +94,8 @@ private func describe(_ id: Advice.ID) -> Description {
 	case .seriousSymptom: Description(
 		name: "A serious symptom without any poop",
 		when: "One of these in the last 48 hours, with or without a poop: \(list(.seriousAlone)).",
-		source: "The source lists severe pain, high fever, dehydration, and a change in mental state, but only together with diarrhea. It does not mention no gas. The constipation page does.",
-		ours: "The whole rule. We added it for people who feel ill but have no poop to log. The 48 hours are also ours."
+		source: "Each symptom has its own MedlinePlus page. The sentences come from its part \"When to Contact a Medical Professional\".",
+		ours: "The whole rule. We added it for people who feel ill but have no poop to log. The 48 hours are also ours. The app shows only the messages for the symptoms that were logged. It does not ask where the pain is, how high the fever is, or if confusion came on suddenly. The page about a blocked bowel does not say \"right away\"."
 	)
 	case .unusualColor: Description(
 		name: "No brown poop for more than three days",
@@ -107,14 +106,14 @@ private func describe(_ id: Advice.ID) -> Description {
 	case .symptomToMention: Description(
 		name: "Vomiting or weight loss without any poop",
 		when: "One of these in the last 48 hours, with or without a poop: \(list(.worthMentioning)).",
-		source: "The source lists both, but only together with constipation, and there it says \"right away\".",
-		ours: "The whole rule, the word \"soon\", and the 48 hours. The app does not ask how often someone vomits, or whether there is blood in it."
+		source: "Each symptom has its own MedlinePlus page. The sentences come from its part \"When to Contact a Medical Professional\".",
+		ours: "The whole rule, and the 48 hours. The app shows only the messages for the symptoms that were logged. The app does not ask how often someone vomits, or whether there is blood in it."
 	)
 	case .constipation: Description(
 		name: "Constipation alone",
 		when: "One of two patterns. (a) More than half of the poops in the last 7 days are type 1 or 2, and there are at least two of them. (b) There are fewer than 3 poops in the last 7 days, the log is at least 7 days old, and the person confirms that no poop is missing (question Q3).",
-		source: "\"Fewer than three bowel movements a week\" and \"stools that are hard, dry, or lumpy\". See a doctor if self-care does not help, or if colon or rectal cancer runs in the family. The treatment page lists fiber, water, and physical activity.",
-		ours: "\"More than half\" and \"at least two\". The advice never becomes stronger with time, also not after many days without a poop."
+		source: "\"Fewer than three bowel movements a week\" and \"stools that are hard, dry, or lumpy\". \"You should see a doctor if your symptoms do not go away with self-care or you have a family history of colon or rectal cancer.\"",
+		ours: "\"More than half\" and \"at least two\". The app does not say what self-care is. The message never becomes stronger with time, also not after many days without a poop."
 	)
 	}
 }
@@ -154,7 +153,7 @@ private func row(_ example: Example) -> String {
 	guard shown == example.expected else {
 		stop("\"\(example.text)\" now shows \(shown), not \(example.expected). Correct the example and the descriptions.")
 	}
-	var result = check.advice.map { "\(numbers[$0.id]!): \(title($0.urgency))" }
+	var result = check.advice.map { "\(numbers[$0.id]!): \(describe($0.id).name)" }
 	for question in check.questions {
 		switch question {
 		case .color(.red, _): result.append("Question Q1")
@@ -217,6 +216,19 @@ private let edges: [Example] = [
 
 private let answerLine = "**Your answer:** ☐ OK ☐ Change to: ______________________________"
 
+private func shown(_ message: SourcedMessage) -> String {
+	let link = words(#"Text("Read more about \(message.source.topic) from \(message.source.name)")"#, in: card)
+		.replacing(#"\(message.source.topic)"#, with: message.source.topic)
+		.replacing(#"\(message.source.name)"#, with: message.source.name)
+	return """
+	> \(message.logged)
+	>
+	> \(message.says)
+	>
+	> [\(link)](\(message.source.url.absoluteString))
+	"""
+}
+
 private func rule(_ advice: Advice) -> String {
 	let text = describe(advice.id)
 	return """
@@ -228,11 +240,9 @@ private func rule(_ advice: Advice) -> String {
 
 	> **\(title(advice.urgency))**
 	>
-	> \(advice.message)
-	>
-	> \(words(#"Text("Read more from \(advice.source.name)")"#, in: card).replacing(#"\(advice.source.name)"#, with: advice.source.name))
+	\(advice.messages.map(shown).joined(separator: "\n>\n"))
 
-	**Source:** [\(advice.source.name)](\(advice.source.url.absoluteString)). \(text.source)
+	**Source:** \(text.source)
 
 	**Our own choice, not from the source:** \(text.ours)
 
@@ -271,6 +281,8 @@ private func body() -> String {
 	## What you are reviewing
 
 	PoopPal is an iPhone app for adults. People log each poop: a shape (Bristol types 1 to 7), a size, a color, and optional symptoms. They can also log symptoms without a poop. Fixed rules on the phone then decide whether to show a message. There is no AI, and nobody at PoopPal reads the log to give advice.
+
+	Each message says what the person logged, and then what a named public source says. The app gives no advice of its own. The one exception is R1, which also says to call the local emergency number.
 
 	The app must never say that someone is healthy or sick. If no rule matches, it shows no health message, and it does not say that all is well.
 
@@ -367,20 +379,23 @@ private func body() -> String {
 
 	- There are five topics: bleeding (R1, R2), loose poops (R3 to R5), constipation (R6, R10), color (R8), and symptoms (R7, R9). Each topic shows only its first match.
 	- A bleeding, loose, or constipation message hides a symptom message of the same or lower urgency. A color message never hides one.
-	- The screen after a log says "\(words(#"Label("Your log is saved", systemImage"#, in: calm))" and shows the messages that this log helped to cause. R10 (self-care) does not appear there, only on the first screen.
+	- The screen after a log says "\(words(#"Label("Your log is saved", systemImage"#, in: calm))" and shows the messages that this log helped to cause. R10 does not appear there, only on the first screen.
 	- A new poop that causes none of R1 to R9 gets a cheerful drawing and "Logged!", also when R10 applies. A red or black poop never does.
 
 	\(answerLine)
 
 	## Part 7: What we most want to know (about 2 minutes)
 
-	1. Is "contact a doctor right away" correct for R2, or do some blood signs need emergency words without faintness or confusion?
-	2. Should severe pain with vomiting and no gas say "emergency"? Today it says "right away".
+	1. Is "seek medical help right away" enough for R2, or do some blood signs need emergency words without faintness or confusion?
+	2. Should severe pain with vomiting and no gas say "emergency"? Today R7 shows what the source says about pain and about no gas, and it hides R9 about vomiting.
 	3. Should pale poop have a faster rule than other colors?
-	4. Should many days without a poop lead to stronger advice than R10?
+	4. Should many days without a poop lead to a stronger message than R10?
 	5. Do people need an explanation of "high fever", "dehydration", or "confusion" to choose well?
-	6. Home and Settings always show this reminder: "PoopPal is not medical advice. Talk to a doctor before you make a medical decision." Is it right, or which words would you use?
-	7. Is anything here unsafe enough that the app must not launch with it?
+	6. Home and Settings always show this reminder: "PoopPal is a tracker. It does not give medical advice. Talk to a doctor before you make a medical decision." Is it right, or which words would you use?
+	7. MedlinePlus says to call the emergency number for sudden confusion. With a loose poop, R3 hides R7, so the person sees only "talk with a doctor right away" from NIDDK. Is that enough?
+	8. MedlinePlus says to get help right away or call the emergency number for abdominal pain with blood in the stool, or without being able to pass stool. R2 and R6 hide R7, so the person does not see that. Is that enough?
+	9. The titles of R2 to R10 no longer say "Contact a doctor". Do the messages still make clear how urgent they are?
+	10. Is anything here unsafe enough that the app must not launch with it?
 
 	Notes: ____________________________________________________________
 	"""
