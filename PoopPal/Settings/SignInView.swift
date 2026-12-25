@@ -13,7 +13,7 @@ struct SignInView: View {
 			Group {
 				switch account.question {
 				case nil: ConsentStep(logCount: account.store.entries.count, onLogin: signIn, onFailure: showAppleError)
-				case .name(let suggestion): NameStep(name: suggestion, onAnswer: saveName)
+				case .name(let suggestion): NameForm(name: suggestion, button: "Continue", onAnswer: saveName)
 				case .replaceLog: ReplaceLogStep(entries: account.store.entries, waitingCount: account.waitingCount, onReplace: replaceLog)
 				}
 			}
@@ -64,6 +64,8 @@ struct SignInView: View {
 			do {
 				try await step()
 				if account.phase == .signedIn { dismiss() }
+			} catch ServerError.nameNotAllowed {
+				errorText = DisplayName.notAllowed
 			} catch ServerError.noConnection {
 				errorText = "There is no connection. Your log is safe on this phone. Try again later."
 			} catch {
@@ -114,32 +116,6 @@ private struct ConsentStep: View {
 			.id(colorScheme)
 			.frame(height: 52)
 		}
-	}
-}
-
-private struct NameStep: View {
-	@State var name: String
-	let onAnswer: (String) -> Void
-
-	var body: some View {
-		CardPage {
-			CardGroup(note: "Friends you add will see this name. Use 1 to \(DisplayName.maxLength) characters.") {
-				TextField("Name", text: $name)
-					.font(.cardTitle)
-					.textContentType(.givenName)
-					.submitLabel(.done)
-					.onSubmit(save)
-					.cardRow()
-			}
-			Button("Continue", action: save)
-				.buttonStyle(.main)
-				.disabled(DisplayName.clean(name) == nil)
-		}
-		.pageBar("Your name")
-	}
-
-	private func save() {
-		if let name = DisplayName.clean(name) { onAnswer(name) }
 	}
 }
 

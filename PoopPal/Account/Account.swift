@@ -47,6 +47,7 @@ import Observation
 	private var couldReadWholeBackup = true
 	/// Goes up before and after each change of the pause switch.
 	private var pauseChanges = 0
+	private var nameChanges = 0
 
 	private struct SigningIn {
 		let user: UUID
@@ -212,6 +213,18 @@ extension Account {
 	}
 }
 
+// MARK: Change the name
+
+extension Account {
+	/// The profile shows the new name only after the server saved it.
+	func changeName(_ name: String) async throws {
+		guard phase == .signedIn, !isChangingAccount, let owner = store.owner else { throw ServerError.signedOut }
+		try await server.saveName(name, of: owner)
+		nameChanges += 1
+		if store.owner == owner { profile?.name = name }
+	}
+}
+
 // MARK: Pause sharing
 
 extension Account {
@@ -275,13 +288,14 @@ extension Account {
 			var refused = 0
 			while needsSync {
 				needsSync = false
-				let pauseChange = pauseChanges
+				let (pauseChange, nameChange) = (pauseChanges, nameChanges)
 				guard var current = try await server.profile(of: owner) else {
 					accountDisappeared = true
 					return await forgetAccount()
 				}
 				// This answer can be older than a change that finished in the meantime.
 				if pauseChange != pauseChanges, let profile { current.isSharingPaused = profile.isSharingPaused }
+				if nameChange != nameChanges, let profile { current.name = profile.name }
 				profile = current
 				await updateTimeZone(of: owner)
 				refused = try await log.upload()
