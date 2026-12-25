@@ -19,6 +19,8 @@ final class FakeServer: AccountServer {
 
 	var failure: ServerError?
 	var refusedEntries: Set<UUID> = []
+	/// A newer version of the app saved these, so this version cannot read them.
+	var unreadableEntries: Set<UUID> = []
 	/// These calls reach the server, but the answer gets lost.
 	var losesAnswers = false
 	var beforeUpload: (() async throws -> Void)?
@@ -103,7 +105,7 @@ final class FakeServer: AccountServer {
 		try check(owner)
 		try beforeDownload?()
 		return page(people[owner]!.entries.keys, after: last).map {
-			DownloadedEntry(id: $0, entry: people[owner]!.entries[$0])
+			DownloadedEntry(id: $0, entry: unreadableEntries.contains($0) ? nil : people[owner]!.entries[$0])
 		}
 	}
 
