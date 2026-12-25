@@ -76,7 +76,7 @@ private struct OwnCard: View {
 				Button("Not yet", action: notYet)
 					.buttonStyle(.quiet)
 			case .notYet:
-				intro("Nothing logged today", detail: "You can log at any time.")
+				intro("No poop logged today", detail: "You can log at any time.")
 				Button("Log a poop") { open(.poop) }
 					.buttonStyle(.main)
 			case .poops(let poops):

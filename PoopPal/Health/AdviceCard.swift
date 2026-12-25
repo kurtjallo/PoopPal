@@ -21,11 +21,11 @@ struct AdviceCard: View {
 			Link(destination: advice.source.url) {
 				Text("Read more from \(advice.source.name)")
 					.font(.supporting.bold())
+					.foregroundStyle(.action)
 					.multilineTextAlignment(.leading)
 					.frame(minHeight: 44)
 					.contentShape(.rect)
 			}
-			.tint(.action)
 		}
 		.frame(maxWidth: .infinity, alignment: .leading)
 		.foregroundStyle(.cocoa)

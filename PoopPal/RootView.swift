@@ -5,6 +5,12 @@ struct RootView: View {
 	@State private var loggedEveryPoop = LoggedEveryPoopAnswer()
 	@State private var timeZone = TimeZone.current
 
+	init() {
+		// SwiftUI has no way to color a navigation title.
+		UINavigationBar.appearance().largeTitleTextAttributes = [.foregroundColor: UIColor.cocoa]
+		UINavigationBar.appearance().titleTextAttributes = [.foregroundColor: UIColor.cocoa]
+	}
+
 	var body: some View {
 		TabView(selection: $selection) {
 			ForEach(AppTab.allCases) { tab in
