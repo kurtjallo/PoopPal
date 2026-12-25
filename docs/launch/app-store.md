@@ -1,6 +1,6 @@
 # App Store submission
 
-Draft from December 24, 2026. The screens and the notes for the reviewer were compared with the redesigned app on December 25. The answers come from the app's code, not from the privacy policy. Apple's pages change, so open each link again before you submit.
+Draft from December 24, 2026. The screens, the notes for the reviewer, and the App Privacy answers were compared with the redesigned app on December 25. The answers come from the app's code, not from the privacy policy. Apple's pages change, so open each link again before you submit.
 
 **OWNER** marks a choice for the owner. **LAWYER** marks a choice that a lawyer should confirm. Replace every `[[PLACEHOLDER]]`.
 
@@ -15,7 +15,7 @@ Draft from December 24, 2026. The screens and the notes for the reviewer were co
 PoopPal
 ```
 
-Risk 3 in [app-review-risks.md](app-review-risks.md) names an app with a similar name.
+Risk 3 in [app-review-risks.md](app-review-risks.md) names four apps with the same main name.
 
 ### Subtitle (30 characters at most)
 
@@ -103,21 +103,22 @@ First answer: **Yes, we collect data from this app.** For every type below, the 
 | Type in App Store Connect | What it is here | Proof in the code |
 |---|---|---|
 | Contact Info: Name | The name that Apple suggests, or the one you type | `AppleSignIn.swift:17`, `SupabaseServer.saveProfile` |
-| Contact Info: Email Address | The address from Sign in with Apple, which can be a hidden one | `AppleSignIn.swift:17`. Supabase Auth saves it |
+| Contact Info: Email Address | The address from Sign in with Apple, which can be a hidden one | `AppleSignIn.swift:17`. Supabase Auth saves it with the account, and in its login history |
 | Health & Fitness: Health | Every log, with symptoms | `ServerEntry` in `SupabaseServer.swift`, table `entries` |
-| Contacts: Contacts | Who your friends are, and who you block. Apple's definition includes a "social graph". The app never reads the address book | Tables `friend_links`, `blocks` |
-| User Content: Other User Content | The text of a report about a friend | `ReportView.swift`, table `reports` |
+| Contacts: Contacts | Who your friends are, who you block, and who you report. Apple's definition includes a "social graph". The app never reads the address book | Tables `friend_links`, `blocks`, `reports` |
+| User Content: Other User Content | The text of a report about a friend. Apple names this type for "generic free form text fields" | `ReportView.swift`, table `reports` |
 | Identifiers: User ID | The account ID, and Apple's ID for the person | `profiles.id`. Supabase Auth saves Apple's ID |
-| Identifiers: Device ID | The notification address of the phone. Also the IP address that Supabase Auth saves with each login | `Notifications.swift`, table `push_tokens`. [Supabase session model](https://github.com/supabase/auth/blob/master/internal/models/sessions.go) |
-| Other Data: Other Data Types | The time zone, and the settings for sharing | `Account.updateTimeZone`, table `profiles` |
+| Identifiers: Device ID | The notification address of the phone. Also the IP address that Supabase Auth saves with each login and in its login history | `Notifications.swift`, table `push_tokens`. [Supabase session model](https://github.com/supabase/auth/blob/master/internal/models/sessions.go) |
+| Other Data: Other Data Types | The time zone, and the settings for sharing. Also when each login started and was last used, and the name and version of the app and the system that it came from | `Account.updateTimeZone`, tables `profiles` and `friend_links`. The same session model |
 
-Do **not** select these, because the code sends nothing like them: Fitness, Location, Photos, Messages, Browsing or Search History, Purchases, Usage Data, Diagnostics, Sensitive Info.
+Do **not** select these, because the app does not ask for them and has no code that measures how people use it: Fitness, Location, Photos or Videos, Audio Data, Emails or Text Messages, Customer Support, Browsing or Search History, Purchases, Usage Data, Diagnostics, Sensitive Info. Decisions 1, 2, and 4 below say where a stricter reading is possible.
 
-Three answers need a decision:
+Four answers need a decision:
 
 1. **LAWYER: IP address.** Apple says to choose a type by how you use it. Supabase uses it for login security, so this draft puts it under Device ID. Nobody uses it as a location.
 2. **LAWYER: Time zone.** `America/Toronto` hints at a region. This draft uses Other Data Types. The stricter answer is Coarse Location.
 3. **LAWYER: Sensitive Info.** Apple's examples include pregnancy and disability, which the app never asks about. This draft treats all logs as Health only.
+4. **LAWYER: Technical logs.** Supabase logs each request with its time, the IP address, and often the account ID, so the logs show when a phone used the server. [Supabase's page about logs](https://supabase.com/docs/guides/telemetry/logs) says how long it keeps them. This draft assumes that nobody uses them to study how people use the app, so it counts them with the logins, under Other Data Types. The stricter answer is Usage Data: Other Usage Data, for App Functionality.
 
 If one answer changes, change `PoopPal/PrivacyInfo.xcprivacy` too.
 
@@ -127,14 +128,14 @@ If one answer changes, change `PoopPal/PrivacyInfo.xcprivacy` too.
 
 | Entry | Why | Proof |
 |---|---|---|
-| User defaults, reason `CA92.1` (data that only this app can read) | The answer to "18 or over", the day of the last "Not yet", and the notification choice | `AdultGate.swift:5`, `HomeView.swift:9`, `Notifications.swift:49` |
+| User defaults, reason `CA92.1` (data that only this app can read) | The answer to "18 or over", the notification choice, and which account you asked to delete, until the server confirms it | `@AppStorage` in `AdultGate.swift`, `UserDefaults` in `Notifications.swift` and `Account.swift` |
 
-How this was checked on December 24, 2026, with a Release build for iPhone. The redesign came later. A search of its code on December 25 found no new API of this kind and no new package, but nobody has repeated the checks of the built program:
+How this was checked on December 25, 2026, after the redesign, with a Release build for iPhone. Repeat it when a package or the storage code changes:
 
 - The built `PoopPal.app` contains `PrivacyInfo.xcprivacy`, and it equals the source file.
-- `nm -u` on the built program lists user defaults, but no file date, disk space, or start time function. No text for the keyboard list or for `systemUptime` is in the program.
+- `nm -u` on the built program lists user defaults, but no file date, disk space, or start time function from Apple's list. No text for the keyboard list, a file date, or `systemUptime` is in the program.
 - `supabase-swift` 2.56.0 has no manifest of its own. It is compiled into the app, so its code counts as the app's code. It calls `attributesOfItem` once, for a file size, which is not on Apple's list.
-- `supabase-swift` sends its version, the system name, and the iOS version with each request (`X-Client-Info`). It holds no analytics code. `swift-crypto` brings its own manifest, which declares nothing.
+- `supabase-swift` sends its version, the system name, and the iOS version with each request (`X-Client-Info`). It holds no analytics code. `swift-crypto` brings its own manifest, which declares nothing. The other five packages have no manifest, and their code uses nothing on Apple's list.
 
 ## Encryption
 

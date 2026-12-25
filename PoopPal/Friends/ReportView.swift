@@ -48,6 +48,8 @@ struct ReportView: View {
 			TextField("What happened?", text: $reason, axis: .vertical)
 				.font(.reading)
 				.lineLimit(4...10)
+				// The placeholder is the only name, and it goes away with the first letter.
+				.accessibilityLabel("What happened?")
 				.cardRow()
 		}
 		Button("Send report") {

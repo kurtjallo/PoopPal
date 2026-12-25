@@ -51,7 +51,7 @@ The website and the app changes can run at the same time.
 While the testers work:
 
 - [ ] Fill in App Store Connect from [app-store.md](app-store.md). Run `docs/launch/check-listing.sh` after each text change.
-- [ ] Compare the App Privacy answers with the final code. Ask the lawyer about the three marked answers.
+- [ ] Compare the App Privacy answers with the final code. Ask the lawyer about the four marked answers.
 - [ ] Take the screenshots.
 - [ ] Prepare the test friend, the review links, and the video.
 - [ ] Fill in the App Review contact: a name, an email, and a phone number that starts with + and the country code. Someone must answer during the review.

@@ -90,6 +90,15 @@ private struct PictureCard<Picture: View>: View {
 			}
 			.padding(12)
 			.frame(maxWidth: .infinity, minHeight: height ?? (isWide ? 88 : 118))
+			// The blue alone does not show the choice to everyone.
+			.overlay(alignment: .topTrailing) {
+				if isSelected {
+					Image(systemName: "checkmark.circle.fill")
+						.font(.system(size: 24, weight: .bold))
+						.padding(8)
+						.accessibilityHidden(true)
+				}
+			}
 		}
 		.buttonStyle(.card(isSelected: isSelected))
 		.accessibilityAddTraits(isSelected ? .isSelected : [])

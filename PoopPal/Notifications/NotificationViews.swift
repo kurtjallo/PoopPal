@@ -10,7 +10,7 @@ struct NotificationOffer: View {
 	var body: some View {
 		if notifications.isUnanswered {
 			VStack(alignment: .leading, spacing: 10) {
-				Text("Know when a friend has an update?").font(.heading)
+				Text("Know when a friend has an update?").font(.heading).accessibilityAddTraits(.isHeader)
 				Text(explanation).font(.supporting).foregroundStyle(.mutedText)
 				Button("Turn on notifications") { Task { await notifications.turnOn() } }
 					.buttonStyle(.main)
