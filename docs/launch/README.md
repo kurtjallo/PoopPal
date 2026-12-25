@@ -18,7 +18,7 @@ These take the longest because they depend on other people.
 
 - [ ] **Find a lawyer.** Fill in the placeholders at the top of [legal-review.md](legal-review.md) and send it. Ask for the four decisions in Part 2 first, and for the trademark check in question 40. Unlocks: company or person, countries, age check, medical device answer, domain.
 - [ ] **Find a doctor** who treats adults, such as a family doctor or a gastroenterologist. Send [doctor-review.md](doctor-review.md) as a PDF. Unlocks: TestFlight with other people.
-- [ ] **Fix the app items** that need no decision (POOP-016), in [app-review-risks.md](app-review-risks.md): 7, 9, 10, 12, and 17. Item 7 needs the doctor's words.
+- [x] **Fix the app items** that need no decision (POOP-016), in [app-review-risks.md](app-review-risks.md): 1, 7, 9, 10, 12, and 17. The doctor must approve the words of item 7, and the lawyer the words of item 12.
 
 **Do not pay Apple yet.** The lawyer's answer decides whether you join as a person or a company.
 
@@ -35,7 +35,7 @@ These take the longest because they depend on other people.
 The website and the app changes can run at the same time.
 
 - [ ] **Publish the website** (POOP-013, [website guide](../../website/README.md)), with the privacy policy that the lawyer approved. Unlocks: invite links, privacy link in the app, TestFlight for others.
-- [ ] **Add the privacy and support links to the app** (risks 1 and 10).
+- [ ] **Turn on the privacy and support links in the app** (risks 1 and 10). Set `INVITE_DOMAIN` in `Config/Local.xcconfig`. Then open both links in Settings.
 - [ ] **Apply the doctor's changes.** Then run `docs/launch/doctor-review.sh`. The packet gets a new version number. The doctor must confirm what changed.
 - [ ] **Apply the lawyer's changes** to the consent screen, the age check, and the policy.
 

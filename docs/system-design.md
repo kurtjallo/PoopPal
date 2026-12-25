@@ -81,7 +81,9 @@ If Alex has not logged anything, Bo sees "Nothing logged yet". The app does not 
 
 You can track without an account. Apple requires this when the main feature does not need one, and its rules do not count inviting friends as a main feature.
 
-You need an account to add a friend or to back up your log. Before the first upload, one screen says what the app will store and asks for consent.
+You need an account to add a friend or to back up your log. Before the first upload, one screen says what the app will store and asks for consent. It names every kind of data and Supabase. The privacy checks compare that screen with the database.
+
+You choose the name that friends see, and you can change it in Settings. Friends see the new name the next time their list loads. The database refuses a short list of offensive words, also in disguise. Real names such as Scunthorpe pass. The app cannot know the list, so it says when the server refuses a name.
 
 A log belongs to one account from its first upload. Signing out does not change this, and only that account can receive the log. If someone else signs in, they must first delete the log on the phone, or stay signed out. Deleting the account frees the log, so it can join a new account.
 
@@ -184,13 +186,14 @@ A doctor must review the conditions and wording before launch. The sources descr
 The app has four tabs.
 
 1. **Home** is about today.
-	- Before your first log of the day, the capybara asks "Did you poop today?" with **Yes, log it!** and **Not yet**. **Not yet** closes the question, saves nothing, and says "No rush!".
+	- Before your first log of the day, the capybara asks "Did you poop today?" with **Yes, log it!** and **Not yet**. **Not yet** closes the question and says "No rush!". Only the day is saved, next to the log on this phone.
 	- After a log, the screen turns blue and shows "2 times today!", each poop with its time, and **Log another**.
 	- **Log symptoms only** saves a check-in.
 	- A health question or advice comes first. The screen is then plain, without the capybara.
+	- The last line always says to talk to a doctor before a medical decision. It is below the buttons, away from the capybara.
 2. **Tracker** is about the past: a month calendar, your usual rhythm, and the logs of the chosen day. You can add, edit, and delete logs there. The rhythm card opens the charts: how often you go, and your common shapes, sizes, and colors.
 3. **Friends** has **Invite a friend** and one card for each friend, with the times and a count such as "2×", or "Nothing logged yet". A card opens what they share with you, and what you share with them.
-4. **Settings:** account and backup, pause sharing, blocked people, notifications, export, privacy, and delete account.
+4. **Settings:** account, name, and backup, pause sharing, blocked people, notifications, export, privacy, privacy policy, support, the doctor reminder, and delete account. The two links to the website show only if the build has its address.
 
 The log flow opens over the tabs. It asks for shape, size, and color, one question at a time. Symptoms are optional.
 
@@ -214,7 +217,7 @@ The usual rhythm is the middle gap between your recent poops. The app shows it a
 ## Privacy and safety
 
 - The app has no ads and no advertising or analytics kits from other companies.
-- The phone database must stay out of iCloud backup. The app keeps the database in its own folder and marks that folder with `isExcludedFromBackup`. Test this on a real iPhone first.
+- The log must stay out of iCloud backup. The app keeps the database and the day of the last **Not yet** in one folder, and marks that folder with `isExcludedFromBackup`. Test this on a real iPhone first.
 - **Delete account** removes all server data. The app asks for a new Apple sign-in at that moment, so it can also cancel (revoke) Apple's login token. Deletion continues even if that step fails.
 - Notifications say "You have an update from Alex". They do not mention poop, because other people can see a lock screen.
 - Supabase and the app team could technically read server data. The privacy policy must say so. End-to-end encryption would prevent this, but it makes account recovery much harder, so version 1 does not include it.

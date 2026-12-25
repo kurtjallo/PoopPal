@@ -29,6 +29,7 @@ Write the date, the build number, the iPhone model, the iOS version, and **pass*
 | 9 | B: delete the poop in Tracker, with the trash button. A: close the app and open it again | The poop is gone on A too |
 | 10 | A: turn on Airplane Mode. Log another poop | It saves at once. Settings says **Waiting for a connection** |
 | 11 | A: turn off Airplane Mode, and open the app again | **Backed up**. The poop appears on B after you open the app there |
+| 12 | A: open **Settings**, and tap **Privacy policy** and **Support** | Each opens the right page of your website |
 
 ## 2. Friends: invite link, with and without the app
 
@@ -44,6 +45,8 @@ Phone B now needs the **second** Apple Account. On B: **Settings > your name > S
 | 6 | A: make a new link. B: open it in Safari, and tap **Open in PoopPal** | The app opens and asks again. Tap **Not now** |
 | 7 | B: delete the app. Tap the link from step 6 again | The website opens and says how to get the app. It shows no error |
 | 8 | B: install the app again, answer the age question, sign in, and tap the link once more | The app opens and asks "Share with a friend?" |
+| 9 | A: tap **Settings > your name > Change name**. Type a very rude word, and tap **Save** | "This name is not allowed". The old name stays |
+| 10 | A: type a normal name, and tap **Save**. B: pull down on Friends | B sees the new name |
 
 If step 3 opens the website while the app is installed, run the check in [the website guide](../../website/README.md#publish), step 8. It also checks Apple's link file. iOS can need some hours after a first deploy.
 
@@ -116,7 +119,7 @@ For each screen, check four things: every item is read, the order makes sense, t
 - [ ] Change the time, and add symptoms after a log
 - [ ] Tracker: change the month, choose a day, edit, delete
 - [ ] Your patterns, from the card below the calendar in Tracker, with 10 or more poops on at least 4 days. The charts must say their numbers
-- [ ] Settings, your account, Privacy, export, sign-in, and the name screen
+- [ ] Settings, your account, change the name, Privacy, export, sign-in, and the name screen
 - [ ] Invite a friend, accept an invite, a friend's page, change a level
 - [ ] Report, block, and the list of blocked people
 - [ ] Delete account
