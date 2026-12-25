@@ -6,7 +6,7 @@ const simulator = Deno.args[0] ?? 'iPhone 17';
 const cli = 'supabase@3.8.0';
 const unused = 'studio,storage-api,realtime,imgproxy,logflare,vector,postgres-meta,supavisor';
 const id = `pooppal-test-${crypto.randomUUID().slice(0, 8)}`;
-const names = { db: `supabase_db_${id}`, auth: `supabase_auth_${id}`, functions: `supabase_edge_runtime_${id}`, mail: `supabase_inbucket_${id}`, apple: `${id}-apple` };
+const names = { db: `supabase_db_${id}`, auth: `supabase_auth_${id}`, rest: `supabase_rest_${id}`, gateway: `supabase_kong_${id}`, functions: `supabase_edge_runtime_${id}`, mail: `supabase_inbucket_${id}`, apple: `${id}-apple` };
 const folder = Deno.makeTempDirSync({ prefix: `${id}-` });
 const supabase = new URL('../', import.meta.url);
 
@@ -190,6 +190,13 @@ async function logs(name) {
 	return (out + error).replace(/\x1b\[\d*m/g, ''); // without colors
 }
 
+/** The names of the parts of the server that wrote one of these texts to their log. */
+async function logsWith(texts) {
+	const parts = ['db', 'auth', 'rest', 'gateway', 'functions'];
+	const all = await Promise.all(parts.map((part) => logs(names[part])));
+	return parts.filter((_, index) => texts.some((text) => all[index].includes(text))).join();
+}
+
 /** The HTML of each email to this address, the oldest first. */
 async function emails(address, mailPort) {
 	const mail = async (path) => (await fetch(`http://127.0.0.1:${mailPort}/api/v1/${path}`)).json();
@@ -208,6 +215,8 @@ function startControl(connection, mailPort) {
 				case '/function-logs': return new Response(await logs(names.functions));
 				case '/database-logs': return new Response(await logs(names.db));
 				case '/emails': return Response.json(await emails(body, mailPort));
+				case '/signing-key': return new Response(await must('docker', ['exec', names.auth, 'printenv', 'GOTRUE_JWT_KEYS']));
+				case '/logs-with': return new Response(await logsWith(JSON.parse(body)));
 				case '/uploads': return new Response(String(connection.uploads()));
 				case '/lose-answer': return new Response(connection.loseAnswer(Number(body)));
 				case '/restore': return new Response(connection.restore());
@@ -274,6 +283,13 @@ try {
 
 	connection = startConnection(apiPort);
 	control = startControl(connection, mailPort);
+	// The app builds in the meantime. The attacks go around the connection that the app's tests cut.
+	const attacks = run(Deno.execPath(), ['run', '-A', new URL('tests/attacks.mjs', supabase).href], {
+		env: {
+			LOCAL_STACK_API: api, LOCAL_STACK_KEY: key, LOCAL_STACK_APPLE: appleURL,
+			LOCAL_STACK_CONTROL: `http://127.0.0.1:${control.addr.port}`,
+		},
+	});
 	// xcodebuild passes on variables that start with TEST_RUNNER_.
 	const env = {
 		TEST_RUNNER_LOCAL_STACK_URL: connection.url,
@@ -287,6 +303,9 @@ try {
 		'-destination', `platform=iOS Simulator,name=${simulator}`, '-parallel-testing-enabled', 'NO',
 		'-only-testing:PoopPalTests/LocalStackTests', '-quiet', 'CODE_SIGNING_ALLOWED=NO',
 	], { env, inherit: true }));
+	const { ok: isSafe, out, error } = await attacks;
+	console.log(isSafe ? 'The server refused every attack.' : `The attack tests failed:\n${out.replace(/^PASS.*\n/gm, '')}${error}`);
+	ok &&= isSafe;
 } catch (error) {
 	// Ctrl+C also stops the commands that run at that moment, and their errors say nothing new.
 	if (!stopCode) console.error(error.message);
