@@ -24,7 +24,7 @@ struct SettingsView: View {
 				CardGroup(note: store.entries.isEmpty ? "There is nothing to export yet." : "The export is a spreadsheet file (CSV) with your whole log.") {
 					ExportLink(entries: store.entries)
 				}
-				CardGroup {
+				CardGroup(note: HomeView.doctorReminder) {
 					NavigationLink(value: Page.privacy) {
 						TileLabel(title: "Privacy", symbol: "lock.fill", color: .headerPurple, opensPage: true)
 					}

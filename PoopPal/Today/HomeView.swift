@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct HomeView: View {
+	static let doctorReminder = "PoopPal is not medical advice. Talk to a doctor before you make a medical decision."
+
 	@Environment(EntryStore.self) private var store
 	@Environment(LoggedEveryPoopAnswer.self) private var loggedEveryPoop
 	@Environment(\.timeZone) private var timeZone
@@ -152,6 +154,12 @@ private struct CardActions: View {
 			Button("Log symptoms only") { open(.checkIn()) }
 				.buttonStyle(.quiet)
 				.padding(.vertical, -4)
+			// Last, so the buttons are between it and the capybara.
+			Text(HomeView.doctorReminder)
+				.font(.supporting)
+				.foregroundStyle(.mutedText)
+				.multilineTextAlignment(.center)
+				.frame(maxWidth: .infinity)
 		}
 	}
 }
