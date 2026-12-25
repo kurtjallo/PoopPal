@@ -4,6 +4,7 @@ import Testing
 
 struct AccountTests {
 	private let server = FakeServer()
+	private let defaults = UserDefaults(suiteName: UUID().uuidString)!
 	private let alex = AppleLogin(idToken: "alex", nonce: "n", name: "Alex")
 	private let bo = AppleLogin(idToken: "bo", nonce: "n", name: "Bo")
 	private let earlier = Date(timeIntervalSince1970: 1_798_804_800)
@@ -15,7 +16,7 @@ struct AccountTests {
 	private func phone(_ entries: LogEntry...) throws -> Account {
 		let store = try EntryStore.inMemory()
 		for entry in entries { try store.save(entry) }
-		return Account(store: store, server: server)
+		return Account(store: store, server: server, defaults: defaults)
 	}
 
 	/// Signs in, answers the name question if there is one, and waits for the first backup.
@@ -436,6 +437,76 @@ struct AccountTests {
 		#expect(server.people[user] == nil)
 		#expect(account.phase == .signedOut)
 		#expect(account.store.entries.count == 1)
+	}
+
+	/// Asks for a deletion, but the connection breaks before the answer comes.
+	private func deleteWithoutAnswer(_ account: Account) async throws {
+		server.losesAnswers = true
+		server.readFailure = .noConnection
+		await #expect(throws: ServerError.noConnection) { try await account.deleteAccount(appleCode: "code") }
+		await account.waitForSync()
+		#expect(account.phase == .signedIn)
+		server.losesAnswers = false
+		server.readFailure = nil
+	}
+
+	@Test func `a second try after a lost answer finds that the account is already deleted`() async throws {
+		let account = try phone(poop())
+		try await signIn(account, as: alex)
+		try await deleteWithoutAnswer(account)
+		await account.appOpened()
+		await account.waitForSync()
+		#expect(account.accountDisappeared)
+		#expect(try await account.deleteAccount(appleCode: "code") == false)
+		#expect(account.store.owner == nil)
+	}
+
+	@Test func `if the app closes during a deletion, the log can join a new account even after the login ended`() async throws {
+		let entry = poop()
+		let store = try EntryStore.inMemory()
+		try store.save(entry)
+		let account = Account(store: store, server: server, defaults: defaults)
+		try await signIn(account, as: alex)
+		try await deleteWithoutAnswer(account)
+
+		// The server cannot renew the login of a deleted account. The same Apple login then makes a new account.
+		server.signedInUser = nil
+		server.appleUsers = [:]
+		let restarted = Account(store: store, server: server, defaults: defaults)
+		await restarted.appOpened()
+		#expect(restarted.phase == .signedOut)
+		try await signIn(restarted, as: alex)
+		#expect(restarted.question == nil)
+		#expect(restarted.phase == .signedIn)
+		#expect(store.entries == [entry])
+		#expect(try backup(of: alex) == [entry.id: entry])
+	}
+
+	@Test func `a deletion that did not happen leaves the log with its account`() async throws {
+		let account = try phone(poop())
+		try await signIn(account, as: alex)
+		server.failure = .unavailable
+		await #expect(throws: ServerError.unavailable) { try await account.deleteAccount(appleCode: "code") }
+		await account.waitForSync()
+		server.failure = nil
+		await sync(account)
+
+		server.signedInUser = nil
+		await sync(account)
+		#expect(account.phase == .signedOut)
+		try await account.signIn(with: bo)
+		#expect(account.question == .replaceLog)
+	}
+
+	@Test func `signing out after a deletion without an answer leaves the log with its account`() async throws {
+		let account = try phone(poop())
+		try await signIn(account, as: alex)
+		server.failure = .noConnection
+		await #expect(throws: ServerError.noConnection) { try await account.deleteAccount(appleCode: "code") }
+		try await account.signOut(erasingLog: false)
+		server.failure = nil
+		try await account.signIn(with: bo)
+		#expect(account.question == .replaceLog)
 	}
 
 	@Test func `an account deleted on another phone leaves the log here`() async throws {

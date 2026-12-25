@@ -38,6 +38,7 @@ import Observation
 	@ObservationIgnored var beforeSignOut: ((_ owner: UUID) async -> Void)?
 
 	private let server: any AccountServer
+	private let defaults: UserDefaults
 	private var signingIn: SigningIn?
 	private var isChangingAccount = false
 	private var syncTask: Task<Void, Never>?
@@ -45,6 +46,13 @@ import Observation
 	private var needsDownload = false
 	/// False if the last download had logs that this version of the app cannot read.
 	private var couldReadWholeBackup = true
+	/// The account that the person asked to delete, until the server shows that it still exists.
+	/// The app can close before the answer comes, and the login of a deleted account ends after a while.
+	/// Then nothing can prove the deletion, and the log must not stay locked to an account that is gone.
+	private var deletionAsked: UUID? {
+		get { defaults.string(forKey: "deletionAsked").flatMap(UUID.init) }
+		set { defaults.set(newValue?.uuidString, forKey: "deletionAsked") }
+	}
 	/// Goes up before and after each change of the pause switch.
 	private var pauseChanges = 0
 
@@ -55,9 +63,10 @@ import Observation
 		var mayReplaceLog = false
 	}
 
-	init(store: EntryStore, server: any AccountServer) {
+	init(store: EntryStore, server: any AccountServer, defaults: UserDefaults = .standard) {
 		self.store = store
 		self.server = server
+		self.defaults = defaults
 		phase = store.owner != nil && server.signedInUser == store.owner ? .signedIn : .signedOut
 	}
 
@@ -133,7 +142,8 @@ extension Account {
 	/// Asks the next open question, or links the log to the account and starts the backup.
 	private func finishSignIn() throws {
 		guard let signingIn else { return }
-		let isSomeoneElses = store.owner != nil && store.owner != signingIn.user
+		let isOther = store.owner != nil && store.owner != signingIn.user
+		let isSomeoneElses = isOther && store.owner != deletionAsked
 		if isSomeoneElses, !signingIn.mayReplaceLog, !store.entries.isEmpty || waitingCount > 0 {
 			question = .replaceLog
 			return
@@ -142,7 +152,7 @@ extension Account {
 			question = .name(suggestion: signingIn.suggestedName)
 			return
 		}
-		if isSomeoneElses { try store.eraseLog() }
+		if isSomeoneElses { try store.eraseLog() } else if isOther { try store.unlink() }
 		try store.link(to: signingIn.user)
 		self.profile = profile
 		self.signingIn = nil
@@ -161,6 +171,7 @@ extension Account {
 		if erasingLog { try store.eraseLog() }
 		await beforeSignOut?(owner)
 		await server.signOut()
+		deletionAsked = nil
 		phase = .signedOut
 		profile = nil
 	}
@@ -169,13 +180,16 @@ extension Account {
 // MARK: Delete the account
 
 extension Account {
-	/// Returns false if Apple still lists the app, so the person must remove it in the phone's settings.
+	/// Returns false if Apple may still list the app, so the person must remove it in the phone's settings.
 	/// The log on this phone stays. It is no longer linked, so it can join a new account later.
 	func deleteAccount(appleCode: String?) async throws -> Bool {
+		// An earlier try worked, but its answer got lost.
+		if accountDisappeared { return false }
 		guard phase == .signedIn, !isChangingAccount, let owner = store.owner else { throw ServerError.signedOut }
 		isChangingAccount = true
 		defer { isChangingAccount = false }
 		await stopSync()
+		deletionAsked = owner
 		var appleRevoked = false
 		do {
 			appleRevoked = try await server.deleteAccount(owner, appleCode: appleCode)
@@ -204,6 +218,7 @@ extension Account {
 		profile = nil
 		do {
 			try store.unlink()
+			deletionAsked = nil
 		} catch {
 			// The login stays, so the next start finds the missing account and tries this again.
 			return
@@ -283,6 +298,7 @@ extension Account {
 				// This answer can be older than a change that finished in the meantime.
 				if pauseChange != pauseChanges, let profile { current.isSharingPaused = profile.isSharingPaused }
 				profile = current
+				deletionAsked = nil
 				await updateTimeZone(of: owner)
 				refused = try await log.upload()
 				if needsDownload {
