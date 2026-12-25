@@ -140,7 +140,7 @@ await fails('name with a line break rejected', 'check constraint', A, `update pr
 const rename = (user, name) => as(user, 'update profiles set display_name = $1', 'authenticated', [name]);
 const nameError = (name) => rename(A, name).then(() => 'accepted', (error) => error.message);
 for (const name of [
-	'fuck', 'FUCK', 'Fuck You', 'motherfucker', 'MrFuckface', 'F.u-C_k', 'f u c k', 'fu ck', 'fuuuuck', 'fvck',
+	'fuck', 'FUCK', 'Fuck You', 'motherfucker', 'MrFuckface', 'F.u-C_k', 'f u c k', 'fu ck', 'Bo fu ck', 'f-u-c-k-s', 'fuuuuck', 'fvck',
 	'fu\u0308ck', 'f\u200Buck', '\u200Bfuck', 'ｆｕｃｋ', '𝐟𝐮𝐜𝐤', 'fuсk', 'fück', '   fuck', `${' '.repeat(40)}fuck`,
 	'shit', 'S H Í T', '5hit', 'sh1t', '$h!t', '5h17', 'shit99', '99shit', 'big shit', 'SHITS', 'sh.it', 'ѕһіт',
 	'Ana B1tch', 'cunt', 'ＣＵＮＴ', 'c-u-n-t', '@sshole', 'assh0le', 'a s s h o l e', 'N1gger', 'n i g g e r', 'f@ggot',
@@ -154,7 +154,7 @@ for (const name of [
 	'Γιώργος', 'محمد', 'दीक्षित', 'Alex 💩', '🏳️‍🌈 Sam', 'K8', 'A.J.', 'Bo 2', 'Al!',
 	// Real names and places that hold a listed word, or come close to one.
 	'Scunthorpe', 'Matsushita', 'Ashitaka', 'Dikshit', 'Díkshit', 'Shittu', 'Shital', 'Shi T.', 'Shi Ting', 'Josh Ito', 'Cash Ito', 'Acunto',
-	'Cass Hollen', 'Cass Hollis', 'Nigel', 'Nigerian Bo', 'Niger', 'Nigella', 'Fuchs', 'Fuk Kwan', 'Phuc Dat', 'Fu Chen', 'Fuke', 'Slutsky',
+	'Josef Uckermann', 'F. Uckermann', 'F.Uckermann', 'Wolf Uckert', 'Cass Hollen', 'Cass Hollis', 'Nigel', 'Nigerian Bo', 'Niger', 'Nigella', 'Fuchs', 'Fuk Kwan', 'Phuc Dat', 'Fu Chen', 'Fuke', 'Slutsky',
 	'Babitch', 'Whorf', 'Tran Ny', 'Faggioli', 'Fagan', 'The Therapist', 'Hitt', 'Whittler', 'Dick', 'Cockburn', 'Hancock',
 	'Van Dyke', 'Kike', 'Semen', 'Gaylord', 'Nazi Moradi', 'Siriporn', 'Cummings', 'Assad', 'Essex', 'Butts', 'Wang', 'Poopy',
 ]) {
@@ -319,8 +319,8 @@ const words = {
 	blocks: { blocked_id: 'who you block' },
 	reports: { reported_id: 'reports', reason: 'reports', created_at: 'reports' },
 	push_tokens: { token: 'address that Apple gives this phone', sandbox: 'address that Apple gives this phone', registered_at: 'address that Apple gives this phone' },
-	'private.new_poops': { entry_id: 'tell your friends about' },
-	'private.last_pushes': { sent_at: 'tell your friends about' },
+	'private.new_poops': { entry_id: 'have not been told about yet' },
+	'private.last_pushes': { sent_at: 'last handled a notification' },
 };
 // Whose row it is.
 const owners = ['id', 'owner_id', 'user_id', 'inviter_id', 'blocker_id', 'reporter_id'];

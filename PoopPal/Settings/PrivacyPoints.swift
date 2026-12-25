@@ -21,7 +21,7 @@ struct PrivacyPoints: View {
 			)
 			PointRow(
 				title: "Notifications", symbol: "bell.fill",
-				text: "Which new poops we must still tell your friends about, and when we last did. If you turn on notifications, also the address that Apple gives this phone for them. Apple delivers them, and they show your name to your friends."
+				text: "Which new poops your friends have not been told about yet, and when our server last handled a notification about you. If you turn on notifications, also the address that Apple gives this phone for them. Apple delivers them, and they show your name to your friends."
 			)
 			PointRow(
 				title: "What friends see", symbol: "eye.fill",

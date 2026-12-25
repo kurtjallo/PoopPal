@@ -59,7 +59,7 @@ language sql immutable set search_path = '' as $$
 			'pussy', 'rapist', 'retard', 'shit', 'shithead', 'slut', 'twat', 'wanker', 'whore'
 		]) word
 		union all
-		-- No real name holds these, so they also count inside a longer word and across spaces.
+		-- No real name holds these, so they also count inside a longer word.
 		select word, true from unnest(array['cocksucker', 'faggot', 'fuck', 'nigger']) word
 	), spelled as (
 		select anywhere, array_agg(case letter
@@ -71,7 +71,9 @@ language sql immutable set search_path = '' as $$
 	)
 	select not exists (
 		select 1 from plain, spelled
-		where case when anywhere then text ~ array_to_string(letters, '[^a-z]*')
+		-- Split letters must stand alone, because Josef Uckermann is a name.
+		where case when anywhere then text ~ array_to_string(letters, '')
+				or text ~ ('(^|[^a-z])' || array_to_string(letters, '[^a-z]*') || '(e?s)?($|[^a-z])')
 			-- Spaces count only between all letters ("s h i t"), because Shi T. is a name.
 			else text ~ ('(^|[^a-z])(' || array_to_string(letters, '[^a-z ]*') || '|' || array_to_string(letters, '[^a-z]+')
 				|| ')(e?s)?($|[^a-z])')
