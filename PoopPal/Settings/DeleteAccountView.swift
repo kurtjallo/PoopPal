@@ -98,7 +98,7 @@ struct DeleteAccountView: View {
 		CardGroup {
 			line("Your account is deleted, with everything it had on the server.")
 			if !appleRevoked {
-				line("The Apple login is not cancelled. To remove it, open the Settings app, tap your name, tap **Sign in with Apple**, and then choose PoopPal.")
+				line("The Apple login may not be cancelled. To remove it, open the Settings app, tap your name, and tap **Sign in with Apple**. If PoopPal is there, choose it, tap **Delete**, and confirm.")
 			}
 		}
 		CardGroup(note: "If you delete the log now, there is no copy left unless you exported one.") {
@@ -139,12 +139,11 @@ struct DeleteAccountView: View {
 		defer { isBusy = false }
 		do {
 			step = .deleted(appleRevoked: try await account.deleteAccount(appleCode: appleCode))
-		} catch ServerError.noConnection {
-			errorText = "There is no connection, so your account was not deleted. Try again later."
 		} catch ServerError.signedOut {
-			errorText = "Your login expired, so your account was not deleted. Sign in again, and then delete it."
+			errorText = "Your login ended, so the app could not delete your account. Sign in again, and then delete it. If the app then asks for your name, your account was already deleted."
 		} catch {
-			errorText = "Your account was not deleted. Try again later."
+			// The server can finish a deletion even if its answer never comes.
+			errorText = "The app could not confirm that your account is deleted. Check your connection, and then try again."
 		}
 	}
 

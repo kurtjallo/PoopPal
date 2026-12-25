@@ -154,6 +154,33 @@ test("delete-account does not claim success when Apple sends no token", async ({
 	equal([await response.json(), await accounts()], [{ apple_revoked: false }, [BO]]);
 });
 
+test("delete-account keeps Apple's tokens and keys out of the logs, also when Apple answers with nonsense", async ({ servers, logs }) => {
+	servers["appleid.apple.com"] = () => new Response("refresh-1");
+	equal((await call(deleteAccount, ALEX, withCode)).status, 200);
+	Deno.env.set("APPLE_SIGN_IN_KEY", "key-1");
+	try {
+		equal((await call(deleteAccount, BO, withCode)).status, 200);
+	} finally {
+		Deno.env.set("APPLE_SIGN_IN_KEY", p8);
+	}
+	equal([await accounts(), logs.length], [[], 2]);
+	for (const secret of ["refresh-1", "key-1", "code-1"]) equal(logs.filter((line) => line.includes(secret)), []);
+});
+
+test("delete-account can run twice at the same time, and again later", async ({ servers }) => {
+	const waiting: (() => void)[] = [];
+	servers["project.supabase.co"] = async (request) => {
+		if (request.method !== "DELETE") return supabase(request);
+		// Both calls checked the login before either one deletes. The second deletion then finds nobody.
+		const isFirst = waiting.length === 0;
+		await new Promise<void>((done) => waiting.push(done) === 2 && waiting.forEach((go) => go()));
+		return isFirst ? supabase(request) : Response.json({ code: "user_not_found" }, { status: 404 });
+	};
+	const answers = await Promise.all([call(deleteAccount, ALEX), call(deleteAccount, ALEX)]);
+	equal([answers.map((answer) => answer.status), await accounts()], [[200, 200], [BO]]);
+	equal((await call(deleteAccount, ALEX)).status, 401);
+});
+
 test("delete-account still deletes when Apple is down or its key is missing", async () => {
 	equal((await call(deleteAccount, ALEX, withCode)).status, 200);
 	Deno.env.delete("APPLE_SIGN_IN_KEY");

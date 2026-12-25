@@ -75,7 +75,7 @@ Test 3 ends with B signed out. First sign in again on B, and check that A is in 
 | 1 | A: open the iPhone's **Settings > your name > Sign in with Apple** | The app is in the list |
 | 2 | A: in the app, open **Settings > Delete account** | It says what will be deleted, and offers an export |
 | 3 | A: tap **Export your log**, and save the file. Open it in Numbers | One row for each log |
-| 4 | A: tap **Delete account**, and confirm with Apple | "Your account is deleted, with everything it had on the server." No sentence says that the Apple login is **not** cancelled |
+| 4 | A: tap **Delete account**, and confirm with Apple | "Your account is deleted, with everything it had on the server." No sentence says that the Apple login may not be cancelled |
 | 5 | A: tap **Keep the log on this phone** | The log is still in Tracker |
 | 6 | A: look at the iPhone's **Sign in with Apple** list again | The app is gone |
 | 7 | B: open the app, still signed in, and pull down on the Friends tab | A is no longer in the list of friends |
