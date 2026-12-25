@@ -341,7 +341,7 @@ const untold = stored.filter(({ table, column }) => {
 	return text ? !consent.toLowerCase().includes(text.toLowerCase()) : !owners.includes(column);
 });
 ok('the consent screen lists every table and column', untold.length === 0 && stored.length > 20, untold);
-for (const text of ['Supabase', 'email', 'IP address', 'ID from Apple']) ok(`the consent screen names: ${text}`, consent.includes(text));
+for (const text of ['Supabase', 'email', 'IP address', 'ID from Apple or Google', 'link to its picture', 'password']) ok(`the consent screen names: ${text}`, consent.includes(text));
 
 // Account deletion
 await as(A, `select register_push_token('${token(50)}', false)`);
