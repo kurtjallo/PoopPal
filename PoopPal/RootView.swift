@@ -37,7 +37,8 @@ struct RootView: View {
 		switch tab {
 		case .today: TodayView()
 		case .patterns: PatternsView()
-		case .history, .settings:
+		case .history: HistoryView()
+		case .settings:
 			ContentUnavailableView(
 				"Coming soon",
 				systemImage: tab.symbol,

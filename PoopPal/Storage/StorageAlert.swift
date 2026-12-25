@@ -2,11 +2,12 @@ import SwiftUI
 
 /// A change to the log that failed. The screen stays as it was, because the store did not change.
 enum FailedChange {
-	case save
+	case save, delete
 
 	var title: String {
 		switch self {
 		case .save: "That did not save"
+		case .delete: "That was not deleted"
 		}
 	}
 }
