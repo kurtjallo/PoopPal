@@ -26,8 +26,11 @@ nonisolated struct LogFlow {
 	private(set) var savedEntry: LogEntry?
 	private(set) var failedSaves = 0
 	let isEditing: Bool
+	/// When a new log happened. `nil` means the moment you save it.
+	private let newLogTime: Date?
 
-	init(_ start: Start) {
+	init(_ start: Start, at time: Date? = nil) {
+		newLogTime = time
 		switch start {
 		case .poop:
 			step = .shape
@@ -62,13 +65,13 @@ nonisolated struct LogFlow {
 		var poop = Poop(shape: shape, size: size, color: color)
 		let sameColor = [entry, savedEntry].compactMap { $0?.poop }.first { $0.color == color }
 		poop.colorCause = sameColor?.colorCause
-		var entry = entry ?? LogEntry(kind: .poop(poop), occurredAt: now, timeZone: timeZone)
+		var entry = entry ?? LogEntry(kind: .poop(poop), occurredAt: min(newLogTime ?? now, now), timeZone: timeZone)
 		entry.kind = .poop(poop)
 		store(entry, save: save)
 	}
 
 	mutating func checkIn(_ symptoms: Set<Symptom>, now: Date = .now, timeZone: TimeZone = .current, save: Save) {
-		var entry = entry ?? LogEntry(kind: .checkIn, occurredAt: now, timeZone: timeZone)
+		var entry = entry ?? LogEntry(kind: .checkIn, occurredAt: min(newLogTime ?? now, now), timeZone: timeZone)
 		entry.symptoms = symptoms
 		store(entry, save: save)
 	}

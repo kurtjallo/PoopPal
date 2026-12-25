@@ -2,7 +2,9 @@ import SwiftUI
 
 /// A log screen that a tab opens.
 enum LogRequest: Identifiable {
-	case poop, checkIn
+	/// A past day starts at noon there. Without a day, the time is now.
+	case poop(on: LocalDay? = nil)
+	case checkIn(on: LocalDay? = nil)
 	case edit(LogEntry)
 
 	var id: String {
@@ -31,8 +33,8 @@ private struct LogCover: ViewModifier {
 	func body(content: Content) -> some View {
 		content.fullScreenCover(item: $request) { request in
 			switch request {
-			case .poop: LogFlowView(followUp: followUp, onSave: store.save)
-			case .checkIn: CheckInView(followUp: followUp, onSave: store.save)
+			case .poop(let day): LogFlowView(at: day?.noon(in: timeZone), followUp: followUp, onSave: store.save)
+			case .checkIn(let day): CheckInView(at: day?.noon(in: timeZone), followUp: followUp, onSave: store.save)
 			case .edit(let entry): LogFlowView(editing: entry, followUp: followUp, onSave: store.save)
 			}
 		}
