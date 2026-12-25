@@ -3,7 +3,8 @@ import Foundation
 /// What your log shows, worked out for one moment in one time zone. Check-ins are never counted as poops.
 nonisolated struct PatternsSummary: Equatable, Sendable {
 	static let poopsForRhythm = 10
-	private static let daysForRhythm = 3
+	/// Four days give three gaps, so one odd day cannot move the median.
+	private static let daysForRhythm = 4
 	private static let recentPoops = 30
 
 	enum Rhythm: Equatable, Sendable {

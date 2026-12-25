@@ -70,12 +70,17 @@ struct PatternsSummaryTests {
 	}
 
 	@Test func `one busy day is not a rhythm`() {
-		let busyDay = (0..<9).map { poop(now - 2 * day - Double($0) * hour) }
-		let oneDay = busyDay + [poop(now - 2 * day - 9 * hour)]
-		let twoDays = busyDay + [poop(now - day)]
-		#expect(summary(oneDay).headline == "Your rhythm shows after poops on 2 more days")
-		#expect(summary(twoDays).headline == "Your rhythm shows after poops on 1 more day")
-		#expect(summary(twoDays + [poop(now)]).headline == "You usually go about once a day")
+		let busyDay = (0..<10).map { poop(now - 3 * day - Double($0) * hour) }
+		let threeDays = busyDay + [poop(now - 2 * day), poop(now - day)]
+		#expect(summary(busyDay).headline == "Your rhythm shows after poops on 3 more days")
+		#expect(summary(threeDays).headline == "Your rhythm shows after poops on 1 more day")
+	}
+
+	@Test(arguments: 0..<4)
+	func `one busy day does not change the rhythm, whichever day it is`(busyDay: Int) {
+		let daily = (0..<4).map { poop(now - Double($0) * day) }
+		let extra = (1..<8).map { poop(now - Double(busyDay) * day - Double($0) * hour) }
+		#expect(summary(daily + extra).rhythm == .every(day))
 	}
 
 	@Test func `a long break does not change the rhythm`() {
