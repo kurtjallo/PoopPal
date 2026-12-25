@@ -120,7 +120,7 @@ struct PatternsSummaryTests {
 		let result = summary(entries, at: flight + hour, in: losAngeles)
 		#expect(result.days.last?.firstDay.text == "2027-01-02")
 		#expect(result.days.suffix(3).map(\.poops) == [nil, 1, 1])
-		#expect(result.lastDayText == "Jan 2")
+		#expect(result.lastDayText == LocalDay(flight, in: tokyo).shortText)
 		#expect(summary(entries, at: flight + hour, in: tokyo).lastDayText == "Today")
 	}
 
