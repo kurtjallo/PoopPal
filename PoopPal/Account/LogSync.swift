@@ -38,11 +38,14 @@ struct LogSync {
 		}
 	}
 
-	func download() async throws {
+	/// Returns false if the backup has logs that this version of the app cannot read.
+	func download() async throws -> Bool {
 		var entries: [LogEntry] = []
+		var unreadable: Set<LogEntry.ID> = []
 		var last: UUID?
 		while case let page = try await server.entries(of: owner, after: last), !page.isEmpty {
 			entries += page.compactMap(\.entry)
+			unreadable.formUnion(page.filter { $0.entry == nil }.map(\.id))
 			last = page.last?.id
 		}
 		// Read after the entries, so an entry that another phone deletes in between still goes away.
@@ -54,5 +57,6 @@ struct LogSync {
 		}
 		try Task.checkCancellation()
 		try store.importBackup(entries, deleted: deleted)
+		return unreadable.isSubset(of: deleted)
 	}
 }
