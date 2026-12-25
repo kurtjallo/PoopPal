@@ -162,7 +162,11 @@ await as(A, `select remove_push_token('${token(1)}')`);
 ok("cannot remove another person's token", await count('push_tokens') === 1);
 await as(B, `select remove_push_token('${token(1)}')`);
 ok('can remove own token', await count('push_tokens') === 0);
-for (let n = 1; n <= 12; n++) await as(B, `select register_push_token('${token(n)}', false)`);
+for (let n = 1; n <= 12; n++) {
+	// Two calls can fall in the same millisecond, and then neither phone is newer.
+	await db.exec(`update push_tokens set registered_at = registered_at - interval '1 minute'`);
+	await as(B, `select register_push_token('${token(n)}', false)`);
+}
 tokens = (await db.query('select token from push_tokens')).rows.map((row) => row.token);
 ok('only the 10 newest phones are kept', tokens.length === 10 && !tokens.includes(token(2)) && tokens.includes(token(12)), tokens);
 await as(null, `select drop_push_tokens(array(select token from push_tokens where token <> '${token(12)}'))`, 'postgres');
