@@ -8,11 +8,17 @@ struct RootView: View {
 			ForEach(AppTab.allCases) { tab in
 				Tab(tab.title, systemImage: tab.symbol, value: tab) {
 					NavigationStack {
-						ContentUnavailableView(
-							"Coming soon",
-							systemImage: tab.symbol,
-							description: Text("\(tab.title) is not built yet.")
-						)
+						Group {
+							if tab == .settings {
+								SettingsView()
+							} else {
+								ContentUnavailableView(
+									"Coming soon",
+									systemImage: tab.symbol,
+									description: Text("\(tab.title) is not built yet.")
+								)
+							}
+						}
 						.navigationTitle(tab.title)
 					}
 				}
