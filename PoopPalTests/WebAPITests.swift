@@ -123,6 +123,15 @@ struct WebAPITests {
 		await #expect(throws: ServerError.refused) { try await bo.acceptInvite(code, owner: boID) }
 		#expect(try await bosView() == Friend(id: alexID, name: "Alex", myLevel: .times, sharing: .times([], last: nil)))
 
+		// A date that this app cannot read would break Bo's whole list, and he could not remove Alex from it.
+		for date in ["-infinity", "0001-12-31T00:00:00+00:00 BC"] {
+			_ = try? await alex.client.from("entries").insert([
+				"id": UUID().uuidString, "kind": "poop", "occurred_at": date, "local_day": "2026-12-31",
+				"shape": "4", "size": "medium", "color": "brown",
+			]).execute()
+			#expect(try await bosView().sharing == .times([], last: nil))
+		}
+
 		// Now is always today, also just after midnight.
 		let poop = Poop(shape: .smoothSnake, size: .medium, color: .brown)
 		let now = Date(timeIntervalSince1970: Date.now.timeIntervalSince1970.rounded(.down) + 0.125)

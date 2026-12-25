@@ -133,6 +133,9 @@ ok('color cause can be "I don\'t know"', (await one(A, `select color_cause from 
 await fails('poop needs shape', 'check constraint', A, `insert into entries (id, kind, occurred_at, local_day) values (gen_random_uuid(), 'poop', now(), current_date)`);
 await fails('poop needs size', 'check constraint', A, `insert into entries (id, kind, occurred_at, local_day, shape, color) values (gen_random_uuid(), 'poop', now(), current_date, 4, 'brown')`);
 await fails('shape 8 rejected', 'check constraint', A, poop(entry(5), 'now()', { shape: 8 }));
+for (const date of ['-infinity', '0001-01-01 BC']) {
+	await fails(`${date} rejected, because it would break the friend list of each friend`, 'check constraint', A, poop(entry(5), `'${date}'::timestamptz`));
+}
 await fails('bad time zone rejected', 'check constraint', A, `update profiles set time_zone = 'Mars/Base'`);
 await fails('name with a line break rejected', 'check constraint', A, `update profiles set display_name = E'Alex\\nhi'`);
 

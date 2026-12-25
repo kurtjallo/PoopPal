@@ -59,7 +59,7 @@ create table entries (
 	id uuid not null, -- made on the phone, so a retried upload cannot create a duplicate
 	owner_id uuid not null default auth.uid() references profiles (id) on delete cascade,
 	kind entry_kind not null,
-	occurred_at timestamptz not null,
+	occurred_at timestamptz not null check (occurred_at >= '0001-01-01 00:00Z'), -- the app cannot read an older date, and one would break the list of each friend
 	local_day date not null, -- for the owner's phone only; the server never trusts it
 	shape smallint check (shape between 1 and 7),
 	size stool_size,
