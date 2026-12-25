@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Poop tracker: first look</title>
+<style>
+:root{--teal:#0F766E;--teal-soft:#DDF3EF;--cocoa:#3A2116;--mute:#7A665C;--line:#EDE6E1;--poop:#7A4022;--poop-dark:#5A2B14;--sun:#FFC83D}
+body{margin:0}
+.wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(222px,1fr));gap:26px 14px;justify-items:center}
+figure{margin:0}
+figcaption{font:600 13px/1.35 ui-rounded,system-ui,sans-serif;color:var(--foreground,#222);margin:0 0 8px 6px}
+.phone{zoom:.6;width:370px;height:760px;box-sizing:border-box;background:#fff;color:var(--cocoa);border:1.5px solid #D9CFC8;border-radius:44px;padding:26px 22px 20px;display:flex;flex-direction:column;font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif;overflow:hidden}
+h1{font-size:30px;line-height:1.15;font-weight:800;margin:0;text-wrap:balance}
+.sub{font-size:18px;line-height:1.35;color:var(--mute);margin:6px 0 0;font-weight:500}
+.btn{height:60px;border-radius:30px;display:grid;place-items:center;font-size:20px;font-weight:700;margin-top:12px}
+.go{background:var(--teal);color:#fff}.quiet{color:var(--teal);height:48px}
+.top{display:flex;align-items:center;gap:16px;margin-bottom:24px}
+.x{width:24px;height:24px;flex:none}
+.bar{flex:1;height:14px;border-radius:7px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;border-radius:7px;background:var(--sun)}
+.row{display:flex;align-items:center;gap:16px;height:68px;padding:0 16px;border-radius:20px;font-size:19px;font-weight:700;margin-top:6px;background:#FAF7F5}
+.row svg{width:78px;height:42px;flex:none}
+.row.on,.size.on,.color.on{background:var(--teal-soft);box-shadow:inset 0 0 0 3px var(--teal)}
+.sizes{display:grid;gap:14px;margin-top:24px}
+.size{height:158px;border-radius:26px;background:#FAF7F5;display:grid;grid-template-columns:1fr 118px;align-items:center;font-size:22px;font-weight:700;padding-left:24px}
+.colors{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:24px}
+.color{height:158px;border-radius:26px;background:#FAF7F5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;font-size:19px;font-weight:700}
+.mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.friends{border-top:2px solid var(--line);margin-top:22px;padding-top:6px}
+.friend{display:flex;align-items:center;gap:14px;padding:11px 0;font-size:18px;font-weight:700}
+.friend small{display:block;font-size:16px;font-weight:500;color:var(--mute);margin-top:1px}
+.face{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:19px;font-weight:800;flex:none}
+.tabs{display:flex;justify-content:space-around;font-size:14px;font-weight:600;color:var(--mute);border-top:2px solid var(--line);margin:auto -22px 0;padding:14px 10px 2px}.tabs b{color:var(--teal);font-weight:800}
+.times{list-style:none;margin:20px 0 0;padding:0}
+.times li{display:flex;align-items:center;gap:16px;padding:10px 0;font-size:19px;font-weight:700}.times small{display:block;font-size:16px;font-weight:500;color:var(--mute)}
+.times svg{width:70px;height:40px}
+.count{font-size:76px;line-height:1;font-weight:800;color:var(--teal);font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<div class="wrap" id="w"></div>
+<script>
+const P='#7A4022',D='#5A2B14';
+const svg=(b,vb='0 0 96 52')=>`<svg viewBox="${vb}" aria-hidden="true">${b}</svg>`;
+const shapes=[
+['Pebbles',svg(`<g fill="${P}"><circle cx="16" cy="34" r="9"/><circle cx="36" cy="22" r="8"/><circle cx="46" cy="40" r="9"/><circle cx="62" cy="24" r="9"/><circle cx="80" cy="38" r="8"/></g>`)],
+['Lumpy log',svg(`<g fill="${P}"><circle cx="18" cy="28" r="13"/><circle cx="34" cy="24" r="14"/><circle cx="50" cy="30" r="14"/><circle cx="66" cy="24" r="14"/><circle cx="80" cy="29" r="12"/></g>`)],
+['Cracked log',svg(`<rect x="5" y="14" width="86" height="26" rx="13" fill="${P}"/><path d="M24 14l4 9-4 5M46 40l-3-9 5-6M66 14l3 8-5 6" stroke="${D}" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`)],
+['Smooth snake',svg(`<path d="M10 36C24 6 38 10 48 26s24 18 38-6" stroke="${P}" stroke-width="17" fill="none" stroke-linecap="round"/>`)],
+['Soft blobs',svg(`<g fill="${P}"><path d="M6 32c0-12 24-14 24 0s-24 12-24 0z"/><path d="M35 22c0-14 28-12 27 1s-27 13-27-1z"/><path d="M60 38c1-12 31-12 30 0s-31 11-30 0z"/></g>`)],
+['Mushy',svg(`<path d="M6 40c-3-8 6-9 9-14 4-7 12-3 17-9 6-7 13-1 19-2 8-2 9 6 16 8 7 1 6 8 14 9 9 2 12 12 3 13-9 2-14-3-22 0-9 3-14-2-22 0-11 3-31 4-34-5z" fill="${P}"/>`)],
+['Liquid',svg(`<ellipse cx="46" cy="38" rx="40" ry="9" fill="${P}"/><path d="M34 6c5 8 7 10 7 14a7 7 0 0 1-14 0c0-4 2-6 7-14zM60 12c4 6 5 8 5 11a5 5 0 0 1-10 0c0-3 1-5 5-11z" fill="${P}"/>`)]];
+const pal=(happy,w)=>`<svg viewBox="160 160 704 680" width="${w}" role="img" aria-label="Smiling poop character"><g fill="${P}"><path d="M356 480C318 392 382 338 462 308C528 283 548 236 520 172C640 206 716 318 676 430C668 456 656 472 648 484Z"/><rect x="262" y="430" width="500" height="206" rx="103"/><rect x="172" y="606" width="680" height="220" rx="110"/></g><g fill="none" stroke="${D}" stroke-width="26" stroke-linecap="round"><path d="M392 452C470 482 580 474 652 430"/><path d="M300 634C420 676 610 674 722 622"/></g>${happy
+?`<g fill="none" stroke="#FFF6E3" stroke-width="30" stroke-linecap="round"><path d="M384 568c18-46 70-46 88 0M552 568c18-46 70-46 88 0"/></g><path d="M424 704h176c0 104-176 104-176 0z" fill="#FFF6E3"/>`
+:`<g fill="#FFF6E3"><ellipse cx="428" cy="548" rx="60" ry="64"/><ellipse cx="596" cy="548" rx="60" ry="64"/></g><circle cx="446" cy="552" r="33" fill="#2B140A"/><circle cx="614" cy="552" r="33" fill="#2B140A"/><path d="M440 722c34 52 110 52 144 0" fill="none" stroke="#FFF6E3" stroke-width="30" stroke-linecap="round"/>`}</svg>`;
+const top_=n=>`<div class="top"><svg class="x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19" stroke="#7A665C" stroke-width="3.4" stroke-linecap="round"/></svg><div class="bar"><i style="width:${n}%"></i></div></div>`;
+const tabs=`<div class="tabs"><b>Today</b><span>History</span><span>Patterns</span><span>Settings</span></div>`;
+const friends=`<div class="friends"><div class="friend"><span class="face" style="background:#FFE7A3">B</span><span>Bo<small>2 times: 8:10 AM, 1:45 PM</small></span></div><div class="friend"><span class="face" style="background:#DDF3EF">S</span><span>Sam<small>Nothing logged yet</small></span></div></div>`;
+const snake=s=>`<svg viewBox="0 0 96 52" width="${s}" style="justify-self:center">${shapes[3][1].match(/<path.*\/>/)[0]}</svg>`;
+const hues=[['Brown',P],['Green','#5E7F2E'],['Yellow','#D9A521'],['Red','#B3322B'],['Black','#26201D'],['Pale','#D8CDBC']];
+const S=[
+['1. You open the app',`<div class="mid" style="flex:none;padding-top:20px">${pal(0,190)}<h1 style="margin-top:20px">Did you poop today?</h1></div><div class="btn go" style="margin-top:22px">Yes, log it</div><div class="btn quiet" style="margin-top:4px">Not yet</div>${friends}${tabs}`],
+['2. Tap the shape',`${top_(33)}<h1>What did it look like?</h1><div style="margin-top:14px">${shapes.map(([n,s],i)=>`<div class="row${i==3?' on':''}">${s}${n}</div>`).join('')}</div>`],
+['3. Tap the size',`${top_(66)}<h1>How big was it?</h1><div class="sizes"><div class="size">Small${snake(46)}</div><div class="size on">Medium${snake(74)}</div><div class="size">Large${snake(104)}</div></div>`],
+['4. Tap the color',`${top_(100)}<h1>What color was it?</h1><div class="colors">${hues.map(([n,c],i)=>`<div class="color${i==0?' on':''}"><svg width="72" height="58" viewBox="0 0 72 58"><path d="M6 40C2 24 18 20 24 12c8-12 26-8 30 4 14 2 18 18 10 28-10 12-52 14-58-4z" fill="${c}"/></svg>${n}</div>`).join('')}</div>`],
+['5. Done',`<div class="mid">${pal(1,230)}<h1 style="margin-top:28px;font-size:36px">Logged!</h1><p class="sub">Smooth snake, medium, brown<br>Today at 2:30 PM</p></div><div class="btn go">Done</div><div class="btn quiet" style="margin-top:4px">Add symptoms</div>`],
+['6. Back on Today',`<div style="display:flex;align-items:center;gap:16px;padding-top:12px"><span class="count">2</span><h1>times today</h1></div><ul class="times"><li>${shapes[3][1]}<span>2:30 PM<small>Smooth snake, medium</small></span></li><li>${shapes[2][1]}<span>8:05 AM<small>Cracked log, small</small></span></li></ul><div class="btn go" style="margin-top:18px">Add another</div>${friends}${tabs}`]];
+document.getElementById('w').innerHTML=S.map(([c,b])=>`<figure><figcaption>${c}</figcaption><div class="phone">${b}</div></figure>`).join('');
+</script>
+</body>
+</html>
