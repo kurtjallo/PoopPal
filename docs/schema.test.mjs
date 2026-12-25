@@ -12,10 +12,14 @@ await db.exec(`insert into auth.users values('${A}'),('${B}'),('${C}')`);
 const as=async(u,q,role='authenticated')=>{await db.exec(`select set_config('test.uid','${u??''}',false); set role ${role}`);try{return (await db.query(q)).rows}finally{await db.exec('reset role')}};
 let bad=0; const ok=(n,c,x='')=>{if(!c)bad++;console.log(c?'PASS':'FAIL',n,c?'':JSON.stringify(x))};
 const fails=async(n,u,q,role)=>{try{const r=await as(u,q,role);ok(n,false,r)}catch(e){ok(n+'  ['+e.message.slice(0,60)+']',true)}};
-for(const [u,n,z] of [[A,'Alex','Pacific/Kiritimati'],[B,'Bo','America/Los_Angeles'],[C,'Cy','UTC']]) await as(u,`insert into profiles values('${u}','${n}','${z}')`);
+// Alex lives where it is noon now, so "two hours ago" is always the same day.
+const start=Date.now(), offset=12-new Date(start).getUTCHours();
+const noonZone=offset===0?'Etc/GMT':`Etc/GMT${offset>0?'-':'+'}${Math.abs(offset)}`; // Etc names flip the sign
+const hoursAgo=h=>`'${new Date(start-h*3600e3).toISOString()}'::timestamptz`;
+for(const [u,n,z] of [[A,'Alex',noonZone],[B,'Bo','America/Los_Angeles'],[C,'Cy','UTC']]) await as(u,`insert into profiles values('${u}','${n}','${z}')`);
 const poop=(i,u,when,shape=1,color='brown',tz='UTC')=>`insert into entries(id,kind,occurred_at,local_day,shape,size,color) values('${i}','poop',${when},((${when}) at time zone '${tz}')::date,${shape},'large','${color}') on conflict(id) do update set shape=excluded.shape`;
 const e1='10000000-0000-4000-8000-000000000001';
-await as(A,poop(e1,A,'now()',1,'green','Pacific/Kiritimati'));await as(A,poop(e1,A,'now()',1,'green','Pacific/Kiritimati'));
+await as(A,poop(e1,A,hoursAgo(0),1,'green',noonZone));await as(A,poop(e1,A,hoursAgo(0),1,'green',noonZone));
 ok('retry makes no duplicate',(await as(A,'select * from entries')).length===1);
 await as(A,`insert into entries(id,kind,occurred_at,local_day,symptoms) values(gen_random_uuid(),'check_in',now(),current_date,'{vomiting}')`);
 ok('stranger sees no entries',(await as(B,'select * from entries')).length===0);
@@ -25,7 +29,7 @@ await fails('cannot accept own invite',A,`select accept_invite('${code}')`);
 await as(B,`select accept_invite('${code}')`);
 await fails('invite works once',C,`select accept_invite('${code}')`);
 const see=async()=>(await as(B,'select * from friends_today()'))[0];
-const e2='10000000-0000-4000-8000-000000000002'; await as(A,poop(e2,A,"now()-interval '1 second'",4,'brown','Pacific/Kiritimati'));
+const e2='10000000-0000-4000-8000-000000000002'; await as(A,poop(e2,A,hoursAgo(2),4,'brown',noonZone));
 const keys=r=>[...new Set((r.poops_today??[]).flatMap(p=>Object.keys(p)))].sort().join();
 let r=await see(); ok('default: count and times only',r.pooped_today===true&&r.poops_today.length===2&&r.last_pooped_at!==null&&keys(r)==='at',r);
 ok('times are oldest first',r.poops_today[0].at<r.poops_today[1].at,r);
@@ -44,7 +48,7 @@ await as(A,`update friend_links set level='details'`); r=await see(); ok('detail
 await as(A,`update profiles set sharing_paused=true`); r=await see(); ok('pause hides everything',r.pooped_today===null&&r.last_pooped_at===null&&r.poops_today===null,r);
 await as(A,`update profiles set sharing_paused=false`); await as(A,`update friend_links set level='off'`); r=await see(); ok('off hides everything',r.pooped_today===null&&r.last_pooped_at===null&&r.poops_today===null,r);
 await as(A,`update friend_links set level='times'`);
-await as(A,`update entries set occurred_at=now()-interval '30 hours', local_day=((now()-interval '30 hours') at time zone 'Pacific/Kiritimati')::date where kind='poop'`);
+await as(A,`update entries set occurred_at=${hoursAgo(30)}, local_day=(${hoursAgo(30)} at time zone '${noonZone}')::date where kind='poop'`);
 r=await see(); ok('older poop: none today, last time kept',r.pooped_today===false&&r.poops_today.length===0&&r.last_pooped_at!==null,r);
 await fails('poop needs shape',A,`insert into entries(id,kind,occurred_at,local_day) values(gen_random_uuid(),'poop',now(),current_date)`);
 await fails('poop needs size',A,`insert into entries(id,kind,occurred_at,local_day,shape,color) values(gen_random_uuid(),'poop',now(),current_date,4,'brown')`);
