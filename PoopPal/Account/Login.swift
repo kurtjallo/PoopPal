@@ -58,7 +58,12 @@ nonisolated enum CodePurpose: Equatable, Sendable {
 
 /// The same rules as the server, which counts the bytes. It can still refuse a password that is easy to guess.
 nonisolated enum NewPassword {
-	static let rule = "Use 8 to 72 characters. Letters such as é count as two, and an emoji counts as four or more."
+	/// Few people need the longer words, so they show only then.
+	static func rule(for password: String) -> String {
+		password.utf8.count > 72
+			? "This password is too long. Letters such as é count as two, and an emoji counts as four or more."
+			: "Use 8 to 72 characters."
+	}
 
 	static func isAllowed(_ password: String) -> Bool { password.count >= 8 && password.utf8.count <= 72 }
 }

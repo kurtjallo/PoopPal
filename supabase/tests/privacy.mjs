@@ -182,6 +182,35 @@ ok('a friend gets the 100 newest poops of a day at most, oldest first',
 	r.poops_today.length === 100 && r.poops_today[0].at < r.poops_today[99].at && new Date(r.poops_today[99].at).getTime() === r.last_pooped_at.getTime(), r.poops_today.length);
 for (const { id: old } of await as(A, `select id from entries where color = 'yellow'`)) await as(A, `select delete_entry('${old}')`);
 
+// Nobody can fill the disk, or make the friend list of someone else slow.
+const checkIns = (from, to) => `insert into entries (id, kind, occurred_at, local_day)
+	select gen_random_uuid(), 'check_in', now() - interval '1 day' - n * interval '1 second', current_date from generate_series(${from}, ${to}) n`;
+await fails('one request cannot save thousands of entries', 'too_many_changes', A, checkIns(1, 201));
+await fails('one request cannot change its own profile thousands of times', 'too_many_changes', A,
+	`do $$ begin for n in 1..201 loop update profiles set display_name = 'Alex' where id = '${A}'; end loop; end $$`);
+const own = `owner_id = '${A}'`;
+const [entriesBefore, deletedBefore] = [await count(`entries where ${own}`), await count(`deleted_entries where ${own}`)];
+await db.exec(`alter table entries disable trigger user;
+	insert into entries (id, owner_id, kind, occurred_at, local_day)
+		select md5('full' || n)::uuid, '${A}', 'check_in', now() - interval '1 day', current_date from generate_series(1, 20000 - ${entriesBefore}) n;
+	alter table entries enable trigger user;
+	insert into deleted_entries (owner_id, id) select '${A}', gen_random_uuid() from generate_series(1, 20000 - ${deletedBefore})`);
+await fails('a full account cannot save more', 'too_many_entries', A, poop(entry(20), 'now()'));
+await as(A, poop(e1, hoursAgo(0), { shape: 2, color: 'green' }));
+ok('a full account can still change an entry', (await one(A, `select shape from entries where id = '${e1}'`)).shape === 2);
+await as(A, `select delete_entry(md5('full1')::uuid)`);
+ok('a full account can still delete, and the list of deletions does not grow', await count(`entries where ${own}`) === 19999 && await count(`deleted_entries where ${own}`) === 20000);
+await as(A, poop(entry(20), 'now()'));
+ok('there is room again after a deletion', await count(`entries where ${own}`) === 20000);
+await db.exec(`delete from entries where ${own} and (id = '${entry(20)}' or id in (select md5('full' || n)::uuid from generate_series(1, 20000) n));
+	delete from deleted_entries where ${own}`);
+
+// Names that hide something
+for (const name of ['\u202Etihs', 'Al\u2066ex', '\u200B', '\u200D\u2060', '\u3164', '\u2800', 'Al\u2028ex']) {
+	const error = await as(A, 'update profiles set display_name = $1', 'authenticated', [name]).then(() => 'accepted', (error) => error.message);
+	ok(`unreadable name refused: ${JSON.stringify(name)}`, error.includes('"display_name_is_readable"'), error);
+}
+
 // Offensive names. Each one is refused by its own rule, so the app can say why.
 const rename = (user, name) => as(user, 'update profiles set display_name = $1', 'authenticated', [name]);
 const nameError = (name) => rename(A, name).then(() => 'accepted', (error) => error.message);
@@ -197,7 +226,7 @@ for (const name of [
 }
 for (const name of [
 	'Alex', 'Bo', 'Zoë', 'José', "Siobhán O'Brien", 'Jean-Luc', 'Łukasz', 'Søren', 'İpek', 'Nguyễn', '李小明', 'さくら', '민준', 'Анастасия', 'Семён', 'Сергей Щит',
-	'Γιώργος', 'محمد', 'दीक्षित', 'Alex 💩', '🏳️‍🌈 Sam', 'K8', 'A.J.', 'Bo 2', 'Al!',
+	'Γιώργος', 'محمد', 'علی\u200Cرضا', '👨\u200D👩\u200D👧 Zoë', '🏴\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}', 'दीक्षित', 'Alex 💩', '🏳️‍🌈 Sam', 'K8', 'A.J.', 'Bo 2', 'Al!',
 	// Real names and places that hold a listed word, or come close to one.
 	'Scunthorpe', 'Matsushita', 'Ashitaka', 'Dikshit', 'Díkshit', 'Shittu', 'Shital', 'Shi T.', 'Shi Ting', 'Josh Ito', 'Cash Ito', 'Acunto',
 	'Josef Uckermann', 'F. Uckermann', 'F.Uckermann', 'Wolf Uckert', 'Cass Hollen', 'Cass Hollis', 'Nigel', 'Nigerian Bo', 'Niger', 'Nigella', 'Fuchs', 'Fuk Kwan', 'Phuc Dat', 'Fu Chen', 'Fuke', 'Slutsky',

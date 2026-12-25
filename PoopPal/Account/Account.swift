@@ -170,6 +170,9 @@ extension Account {
 
 	func cancelSignIn() async {
 		guard signingIn != nil, !isChangingAccount else { return }
+		// The next sign-in must not start before this one is gone.
+		isChangingAccount = true
+		defer { isChangingAccount = false }
 		await dropSignIn()
 	}
 
@@ -321,6 +324,8 @@ extension Account {
 		syncTask = Task {
 			await runSync(for: owner)
 			syncTask = nil
+			// Another account can sign in while this one still ends.
+			if needsSync { sync() }
 		}
 	}
 

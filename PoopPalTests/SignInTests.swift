@@ -211,6 +211,21 @@ struct SignInTests {
 		#expect(server.passwords[email] == "password-1")
 	}
 
+	@Test func `a new sign-in waits until the one before it is gone`() async throws {
+		let account = app()
+		try await account.signIn(with: apple)
+		server.beforeSignOutArrives = {
+			try? await account.signIn(with: google)
+			#expect(account.question == nil)
+		}
+		await account.cancelSignIn()
+		#expect(server.signedInUser == nil)
+
+		server.beforeSignOutArrives = nil
+		try await account.signIn(with: google)
+		try await finish(account)
+	}
+
 	/// The log on the phone belongs to this very account, so the owner alone cannot tell the two apart.
 	@Test func `if the app closes during a reset, the login is dropped at the next start`() async throws {
 		try store.save(entry)

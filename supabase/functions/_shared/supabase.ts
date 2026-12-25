@@ -2,7 +2,7 @@ import { env } from "./env.ts";
 
 function request(path: string, init: RequestInit & { headers?: Record<string, string> } = {}): Promise<Response> {
 	const secretKey = JSON.parse(env("SUPABASE_SECRET_KEYS")).default;
-	return fetch(env("SUPABASE_URL") + path, { ...init, headers: { apikey: secretKey, ...init.headers } });
+	return fetch(env("SUPABASE_URL") + path, { signal: AbortSignal.timeout(10_000), ...init, headers: { apikey: secretKey, ...init.headers } });
 }
 
 /** Asks Supabase who sent this request, or returns null if the login is not valid. */

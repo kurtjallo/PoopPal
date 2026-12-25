@@ -61,6 +61,8 @@ struct AccountDataTests {
 	@Test(arguments: [
 		("  Alex ", "Alex"), ("A\u{7}l\nex", "Alex"), ("", nil), (" \n ", nil),
 		(String(repeating: "a", count: 30), String(repeating: "a", count: 30)),
+		("\u{202E}xelA", "xelA"), ("Al\u{2028}ex\u{2066}", "Alex"), ("\u{200B}", nil), ("\u{200D}\u{3164} \u{2800}", nil),
+		("علی\u{200C}رضا", "علی\u{200C}رضا"), ("👨‍👩‍👧 Zoë", "👨‍👩‍👧 Zoë"),
 		(String(repeating: "a", count: 31), nil), (String(repeating: "👨‍👩‍👧", count: 10), nil),
 	] as [(String, String?)])
 	func `names follow the server's rules`(text: String, expected: String?) {

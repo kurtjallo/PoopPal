@@ -11,6 +11,7 @@ struct PoopPalApp: App {
 	@State private var notifications: Notifications?
 	/// In memory only, because its code can add a friend.
 	@State private var invite: OpenedInvite?
+	@State private var cover = ScreenCover()
 	private let links = InviteLinks(Bundle.main.infoDictionary ?? [:])
 
 	var body: some Scene {
@@ -45,6 +46,8 @@ struct PoopPalApp: App {
 				await friends?.refresh()
 				await notifications?.refresh()
 			}
+			.onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in cover.show() }
+			.onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in cover.hide() }
 			.onOpenURL { url in
 				if let opened = links.open(url) { invite = opened }
 			}

@@ -22,6 +22,8 @@ final class FakeServer: AccountServer {
 	/// Runs when a code has signed the person in, and before the new password is saved.
 	var beforePasswordIsSaved: (() async throws -> Void)?
 	var signedInUser: UUID?
+	/// Runs after the login is gone from the phone, and before the server answers.
+	var beforeSignOutArrives: (() async -> Void)?
 	var pageSize = 2
 
 	var failure: ServerError?
@@ -103,7 +105,10 @@ final class FakeServer: AccountServer {
 
 	func loginKinds() async -> Set<LoginKind> { signedInUser.flatMap { kinds[$0] } ?? [] }
 
-	func signOut() async { signedInUser = nil }
+	func signOut() async {
+		signedInUser = nil
+		await beforeSignOutArrives?()
+	}
 
 	func profile(of owner: UUID) async throws -> Profile? {
 		try check(owner)
