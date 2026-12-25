@@ -14,7 +14,7 @@
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--text);font:500 1.125rem/1.55 ui-rounded,"SF Pro Rounded",system-ui,sans-serif}
 header,main,footer{max-width:68rem;margin:0 auto;padding-inline:1.375rem}
-h1,h2,h3{line-height:1.15;font-weight:800;text-wrap:balance;margin:0}
+h1,h2,h3{overflow-wrap:break-word;line-height:1.15;font-weight:800;text-wrap:balance;margin:0}
 h1{font-size:clamp(2.25rem,6vw,3.5rem)}
 h2{font-size:clamp(1.625rem,4vw,2.25rem)}
 h3{font-size:1.1875rem}
@@ -26,8 +26,9 @@ a:focus-visible,summary:focus-visible{outline:3px solid var(--teal-text);outline
 header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;column-gap:1.5rem;padding-block:1rem}
 header a,footer a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none;font-weight:700}
 header a:hover,footer a:hover{text-decoration:underline}
+.brand img{width:36px;height:36px}
 .brand{gap:.625rem;color:var(--text);font-size:1.25rem;font-weight:800}
-nav{display:flex;gap:1.5rem}
+nav{display:flex;flex-wrap:wrap;gap:0 1.5rem}
 [aria-current]{color:var(--text)}
 footer{margin-top:5rem;padding-block:1.5rem 2.5rem;border-top:2px solid var(--line);display:flex;flex-wrap:wrap;gap:0 1.5rem;align-items:center}
 footer p{margin:0;flex:1 1 16rem;color:var(--mute);font-size:1rem}
@@ -36,17 +37,22 @@ footer p{margin:0;flex:1 1 16rem;color:var(--mute);font-size:1rem}
 .btn:hover{background:#0B5F58}
 .note{background:var(--teal-soft);border-radius:20px;padding:1rem 1.25rem}
 
+/* The picture. Its shape can change, because it always fits inside these boxes. */
+.brand img,.pal{object-fit:contain}
+.pal{width:120px;height:120px}
+
 /* Home */
-.hero{display:grid;gap:3rem;align-items:center;padding-block:2rem 1rem}
+.hero{display:grid;grid-template-columns:minmax(0,1fr);gap:3rem;align-items:center;padding-block:2rem 1rem}
 .hero .pal{display:block;margin-bottom:1.25rem}
 .hero .lead{font-size:1.3125rem;max-width:32rem}
 .phone{width:100%;max-width:21rem;margin:0 auto;border:1.5px solid var(--line);border-radius:40px;padding:1.75rem 1.375rem 1.25rem;background:var(--bg);box-shadow:0 18px 50px -24px #3A211666}
-.count{display:flex;align-items:center;gap:1rem;font-size:1.75rem;font-weight:800;line-height:1.1}
+.count{display:flex;flex-wrap:wrap;align-items:center;gap:0 1rem;font-size:1.75rem;font-weight:800;line-height:1.1}
 .count b{font-size:4.5rem;line-height:1;color:var(--teal-text)}
-.phone .item{display:flex;align-items:center;gap:1rem;padding:.625rem 0;font-weight:700;line-height:1.3}
+.phone .item{display:flex;align-items:center;gap:.25rem 1rem;flex-wrap:wrap;padding:.625rem 0;font-weight:700;line-height:1.3}
+.phone .item>:last-child{flex:1 1 7rem}
 .phone small{display:block;font-size:1rem;font-weight:500;color:var(--mute)}
 .phone .item svg{width:66px;flex:none}
-.phone .btn{margin:.875rem 0 1.25rem;min-height:54px}
+.phone .btn{padding-inline:1rem;margin:.875rem 0 1.25rem;min-height:54px}
 .phone .btn:hover{background:var(--teal)}
 .phone .friends{border-top:2px solid var(--line);padding-top:.375rem}
 .face{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:800;flex:none;background:#FFE7A3;color:#3A2116}
@@ -55,14 +61,14 @@ section{margin-top:5rem}
 .shape{fill:var(--poop);color:var(--poop)}
 .crack{stroke:var(--crack)}
 ul.shapes,ul.colors,ul.levels{list-style:none;padding:0;margin:0}
-.asks{display:grid;gap:2.5rem;margin-top:2rem}
+.asks{display:grid;grid-template-columns:minmax(0,1fr);gap:2.5rem;margin-top:2rem}
 .asks ul{margin-top:1rem}
-.shapes{display:grid;gap:.375rem}
-.shapes li{display:flex;align-items:center;gap:1rem;min-height:60px;padding:.5rem 1rem;background:var(--card);border-radius:20px;font-weight:700}
+.shapes{display:grid;grid-template-columns:minmax(0,1fr);gap:.375rem}
+.shapes li{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem 1rem;min-height:60px;padding:.5rem 1rem;background:var(--card);border-radius:20px;font-weight:700}
 .shapes svg{width:70px;flex:none}
 .sizes li{justify-content:space-between}
 .sizes svg{width:auto}
-.colors{display:grid;grid-template-columns:repeat(3,1fr);gap:.375rem}
+.colors{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,5.5rem),1fr));gap:.375rem}
 .colors li{display:grid;justify-items:center;gap:.5rem;padding:1rem .25rem;background:var(--card);border-radius:20px;font-weight:700}
 .colors path{stroke:var(--mute);stroke-width:1.5}
 .levels{margin-top:2rem!important;border-top:2px solid var(--line)}
@@ -76,8 +82,8 @@ ul.shapes,ul.colors,ul.levels{list-style:none;padding:0;margin:0}
 .text{max-width:44rem;margin:2rem auto 0}
 .text h2{margin-top:3rem;font-size:1.625rem}
 .text h3{margin-top:1.5rem}
-.text li{margin-top:.5rem}
-.text ul,.text ol{padding-left:1.375rem;margin:.75rem 0 0}
+.text li,.invite ul li{margin-top:.5rem}
+.text ul,.text ol,.invite ul{padding-left:1.375rem;margin:.75rem 0 0}
 .text li,.text p{overflow-wrap:break-word}
 details{border-bottom:2px solid var(--line)}
 summary{padding:1rem 0;font-weight:700;cursor:pointer}
@@ -98,6 +104,7 @@ details p:first-of-type{margin-top:0}
 	section{margin-top:7rem}
 	.asks{grid-template-columns:1.15fr 1fr;column-gap:3rem}
 	.asks>:first-child{grid-row:span 2}
+	.colors{grid-template-columns:repeat(3,1fr)}
 	.levels li{grid-template-columns:12rem 1fr;align-items:baseline}
 	.facts{grid-template-columns:1fr 1fr;column-gap:3rem}
 }

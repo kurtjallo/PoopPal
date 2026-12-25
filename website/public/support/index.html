@@ -4,30 +4,31 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>Support – PoopPal</title>
+<title>Support – {{APP_NAME}}</title>
 <meta name="description" content="Answers to common questions, and how to delete your data.">
 <link rel="icon" href="/pal.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <header>
-	<a class="brand" href="/"><img src="/pal.svg" alt="" width="36" height="35">PoopPal</a>
+	<a class="brand" href="/"><img src="/pal.svg" alt="">{{APP_NAME}}</a>
 	<nav aria-label="Main"><a href="/support/" aria-current="page">Support</a><a href="/privacy/">Privacy</a></nav>
 </header>
 <main class="text">
 	<h1>Support</h1>
-	<p>If your question is not here, email <a href="mailto:[[CONTACT_EMAIL]]">[[CONTACT_EMAIL]]</a>. Please leave health details out of your email.</p>
+	<p>If your question is not here, email <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a>. Please leave health details out of your email.</p>
 	<p class="note">We cannot give medical advice. If you are worried about your health, contact a doctor. In an emergency, call your local emergency number.</p>
 
 	<h2 id="delete">Delete your data</h2>
 	<ol>
-		<li>If you want a copy of your logs, open <strong>Settings</strong> and export them first.</li>
-		<li>In <strong>Settings</strong>, choose <strong>Delete account</strong>.</li>
-		<li>Sign in with Apple when the app asks. This also cancels Apple’s login token.</li>
-		<li>Delete the app from your phone to remove the copy there.</li>
+		<li>In <strong>Settings</strong>, tap <strong>Delete account</strong>. You must be signed in.</li>
+		<li>If you want a copy of your log, tap <strong>Export your log</strong> on that screen.</li>
+		<li>Tap <strong>Delete account</strong> again, and sign in with Apple when the app asks. This also cancels the app’s Apple login. If the Apple sign-in does not finish, you can still delete your account.</li>
+		<li>Choose <strong>Delete the log on this phone</strong>, or keep it.</li>
 	</ol>
-	<p>If you only delete the app, your account and its data stay on our server. If you never made an account, deleting the app is enough.</p>
-	<p>To delete one log, open it in <strong>History</strong>. The <a href="/privacy/#delete">privacy policy</a> has more about deletion.</p>
+	<p>If you only delete the app, your account and its data stay on our server. If you never made an account, delete the app to delete your log.</p>
+	<p>To delete one log, find it in <strong>History</strong> and tap the trash button next to it.</p>
+	<p>A few things can remain after you delete your account. The <a href="/privacy/#remains">privacy policy</a> lists them.</p>
 
 	<h2>Your log</h2>
 	<details>
@@ -36,33 +37,42 @@
 	</details>
 	<details>
 		<summary>I lost my phone. Can I get my log back?</summary>
-		<p>Yes, if you had an account and your log was uploaded. Sign in on the new phone with the same Apple account.</p>
+		<p>Yes, if you had an account and your log was backed up. Sign in on the new phone with the same Apple Account.</p>
 		<p>Without an account, the log was only on the lost phone, and we cannot restore it.</p>
 	</details>
 	<details>
 		<summary>Can I fix a mistake?</summary>
-		<p>Yes. Open the log in <strong>History</strong>, then edit or delete it.</p>
+		<p>Yes. In <strong>History</strong>, tap a log to edit it, or tap the trash button next to it to delete it.</p>
 	</details>
 	<details>
 		<summary>Can I log symptoms without a poop?</summary>
-		<p>Yes. Save a check-in, which has symptoms only.</p>
+		<p>Yes. Tap <strong>Log symptoms only</strong> on the Today screen. This saves a check-in, which has symptoms but no poop.</p>
+	</details>
+
+	<details>
+		<summary>The app says that the log is not mine</summary>
+		<p>The log on that phone belongs to another account, so the app does not add it to yours. You can stay signed out and keep it. Or you can delete it from the phone and continue with your own account.</p>
+	</details>
+	<details>
+		<summary>Can I change my name?</summary>
+		<p>Not in the app yet. Email us from the address of your account, and tell us the new name.</p>
 	</details>
 
 	<h2 id="invites">Invites</h2>
 	<details>
 		<summary>My invite link does not work</summary>
-		<p>A link works once and expires after 48 hours. Ask your friend for a new one.</p>
+		<p>A link works once and expires after 48 hours. Ask your friend for a new one. The app does not say why a link failed.</p>
 		<p>Check that you opened the full link. If the message app cut off the end, the code is missing.</p>
 	</details>
 	<details>
 		<summary>The link opens a web page and not the app</summary>
-		<p>If you have the app, tap <strong>Open in PoopPal</strong> on that page. If nothing opens, check that the app is installed on the iPhone you are using.</p>
+		<p>If you have the app, tap <strong>Open in {{APP_NAME}}</strong> on that page. If nothing opens, check that the app is installed on the iPhone you are using.</p>
 	</details>
 
 	<h2>Friends and sharing</h2>
 	<details>
 		<summary>What can my friends see?</summary>
-		<p>You choose a level for each friend: off, yes or no, times, or details. The default is times, which shows how many times you went today, and when. If you have not gone today, it shows the time of your last poop.</p>
+		<p>They see your name. You also choose a level for each friend: <strong>Nothing</strong>, <strong>Yes or no</strong>, <strong>Times</strong>, or <strong>Times and details</strong>. New friends start with Times, which shows how many times you went today, and when. If there are none today, it shows the time of your last poop.</p>
 		<p>Friends never see your symptoms or health messages.</p>
 	</details>
 	<details>
@@ -71,15 +81,30 @@
 	</details>
 	<details>
 		<summary>How do I stop sharing?</summary>
-		<p>To stop for everyone, pause sharing in <strong>Settings</strong>. To stop for one friend, set their level to off or remove them.</p>
+		<p>To stop for everyone, turn on <strong>Pause sharing</strong> in Settings. To stop for one friend, tap them on the Today screen, and choose <strong>Nothing</strong> or <strong>Remove friend</strong>.</p>
 	</details>
 	<details>
 		<summary>Someone is bothering me</summary>
-		<p>Open that friend in the app. You can remove, block, or report them. A blocked person cannot add you again.</p>
+		<p>Tap that person on the Today screen. You can remove, block, or report them. If you want to do both, report them first, because you cannot report someone in the app after you block them.</p>
+		<p>After a block, neither of you can add the other. To undo it, go to <strong>Settings</strong> and tap <strong>Blocked people</strong>.</p>
+	</details>
+
+	<h2>Notifications</h2>
+	<details>
+		<summary>What does a notification say?</summary>
+		<p>Only “You have an update from” and your friend’s name. It never mentions poop.</p>
+	</details>
+	<details>
+		<summary>How do I turn notifications on or off?</summary>
+		<p>Use <strong>Friend updates</strong> in Settings. You need at least one friend to turn it on. If your iPhone does not allow notifications from the app, that screen has a button that opens your iPhone settings.</p>
+	</details>
+	<details>
+		<summary>I did not get a notification</summary>
+		<p>The app sends one only for a new log of a poop from the last hour, and at most one every 5 minutes for each friend. If a friend shares <strong>Yes or no</strong> with you, you hear only about their first poop of the day.</p>
 	</details>
 </main>
 <footer>
-	<p>PoopPal is not medical advice. It never says that you are healthy or sick.</p>
+	<p>{{APP_NAME}} is not medical advice. It never says that you are healthy or sick.</p>
 	<a href="/support/">Support</a>
 	<a href="/privacy/">Privacy policy</a>
 </footer>

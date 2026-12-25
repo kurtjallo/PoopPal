@@ -1,90 +1,59 @@
 # Website
 
-A static site for Cloudflare Pages: plain HTML and CSS, with one small script on the invite page. Cloudflare serves the `public/` folder as it is. There is no build step.
+A static site for Cloudflare Pages: plain HTML and CSS, with one small script on the invite page. You fill in one file, and two commands do the rest. You need Node.js 22 or later. There is nothing to install.
 
 | Path | Purpose |
 |---|---|
-| `/` | What the app does |
-| `/i/` | Opens when someone taps an invite link and does not have the app |
-| `/privacy/` | Privacy policy. A lawyer must review it before launch. |
-| `/support/` | Common questions, and how to delete data |
-| `/.well-known/apple-app-site-association` | Tells iPhones that the app opens `/i/` links |
-| `_headers` | Security headers, and the JSON type for the file above |
+| `settings.txt` | Every value that only the owner knows, such as the app name and the domain |
+| `public/` | The pages, with `{{NAME}}` where a value from `settings.txt` goes |
+| `build.mjs` | Checks the values and writes the finished site to `dist/`, which Git ignores |
+| `check.mjs` | Compares a running site with `dist/`: pages, links, headers, and the Apple link file |
+| `publish.sh` | Builds, runs every check, asks you, and puts the site online |
+| `tests/` | Tests for all of this, and for the words and links that must match the app |
 
-## Before launch
+The pages are `/`, `/privacy/`, `/support/`, and `/i/`. The last one opens when someone taps an invite link and does not have the app. `/.well-known/apple-app-site-association` tells iPhones that the app opens `/i/` links.
 
-Run this check from the repository root. It lists what is missing, and fails until nothing is left:
+## Publish
 
-```sh
-website/check-placeholders.sh
-```
+1. Fill in `settings.txt`. Notes in the file explain each value.
+2. Run `node website/build.mjs`. It lists each missing or wrong value. Repeat until it says that the site is built.
+3. **Get the privacy policy reviewed by a lawyer.** Nobody has reviewed it yet. The note at the top of `public/privacy/index.html` lists what to ask. The build removes that note.
+4. One time only, connect Cloudflare and create the project:
 
-| Placeholder | What to supply |
-|---|---|
-| `PoopPal` | The final app name. This is a working name, so the check reports it too. |
-| `[[DOMAIN]]` | The website domain, without `https://` |
-| `[[APPLE_TEAM_ID]]` | The 10-character team ID from the Apple Developer account |
-| `[[LEGAL_NAME]]` | The person or company that runs the app |
-| `[[CONTACT_EMAIL]]` | The address for support and privacy requests |
-| `[[POSTAL_ADDRESS]]` | The postal address for the privacy policy |
-| `[[EFFECTIVE_DATE]]`, `[[LAST_UPDATED]]` | The privacy policy dates |
-| `[[HOSTING_REGION]]` | Where Supabase stores the data, such as a country |
-| `[[LOG_RETENTION]]` | How long Supabase and Cloudflare keep technical logs |
-| `[[BACKUP_RETENTION]]` | How long deleted data stays in Supabase backups |
-| `[[APP_STORE_LINK]]` | See "Add the App Store link" below |
+	```sh
+	npx wrangler@4 login
+	npx wrangler@4 pages project create <PAGES_PROJECT> --production-branch main
+	```
 
-To replace a value everywhere, for example the domain:
+5. Run `website/publish.sh`. It shows the target, and it uploads only after you type the domain.
+6. The first time, the last check fails, because the domain is not connected yet. In the Cloudflare dashboard, open the Pages project and add the domain under **Custom domains**. Keep Web Analytics off. If the domain is on Cloudflare, also turn off **Email Address Obfuscation**, because it changes the pages.
+7. When the domain is active, run `node website/check.mjs https://<domain>`.
+8. Add `INVITE_DOMAIN = <domain>` to `Config/Local.xcconfig`, and build the app again. On a real iPhone, tap an invite link in Messages, once with the app installed and once without it.
 
-```sh
-grep -rl '\[\[DOMAIN\]\]' website/public | xargs perl -pi -e 's/\[\[DOMAIN\]\]/example.com/g'
-```
-
-In a Perl replacement, write `@` as `\@` and `/` as `\/`.
-
-To replace the working name but keep the bundle ID `com.kurtjallo.PoopPal`:
-
-```sh
-grep -rl PoopPal website/public | xargs perl -pi -e 's/(?<!\.)PoopPal/New Name/g'
-```
+For every later change, run `website/publish.sh` again. Apple can take a day to notice a change in its link file.
 
 ### Add the App Store link
 
-`index.html` and `i/index.html` say that the app cannot be downloaded yet. When it can be, replace each `[[APP_STORE_LINK]]` comment and the paragraph after it with this, using the real address:
+App Store review needs a live privacy policy and support page, so the site goes live first and says that the app cannot be downloaded yet. When it can be, fill in `APP_STORE_LINK` and publish again.
 
-```html
-<p><a href="https://apps.apple.com/app/idAPP_ID">Get the app on the App Store</a></p>
-```
+## Change things
 
-App Store review needs a live privacy policy and support page, so the site goes live before this step. Until then, `[[APP_STORE_LINK]]` is the only item that the check may still list.
+- **The name:** change `APP_NAME` in `settings.txt`. The bundle ID and the link type `com.kurtjallo.pooppal` stay the same.
+- **The picture:** replace `public/pal.svg`. Any shape fits, because the CSS keeps it inside a square box.
+- **The privacy policy:** compare it with the code each time the app or the server stores something new. Update `LAST_UPDATED`.
+- **A part that depends on a value:** `<!-- if NAME -->`, `<!-- else -->`, and `<!-- end -->`. See `build.mjs`.
 
-## Deploy
+Run the tests with `node --test website/tests/*.test.mjs`.
 
-1. Fill in the placeholders and get the privacy policy reviewed.
-2. Run `npx wrangler login`, and then `npx wrangler pages project create <project>`.
-3. Run `npx wrangler pages deploy website/public --project-name <project>`.
-4. In the Cloudflare dashboard, add the domain to the Pages project.
-5. Keep Cloudflare Web Analytics off. In the domain's settings, turn off **Email Address Obfuscation**, which adds a script to pages with an email address.
-6. Check the app link file. The answer must be status 200 with `content-type: application/json`, and no redirect:
-
-	```sh
-	curl -i https://<domain>/.well-known/apple-app-site-association
-	```
-
-7. On a real iPhone, tap an invite link in Messages, once with the app installed and once without it.
+To look at the built site, run `npx wrangler@4 pages dev website/dist --port 8788`, and then open `http://localhost:8788`.
 
 ## Invite links
 
 A link looks like `https://<domain>/i/#<code>`. Browsers do not send the part after `#`, so the code never reaches the server or its logs. Do not move it into the path or after a `?`.
 
-The app must support both ways in:
+The app opens an invite in two ways:
 
-- **The link itself.** Add the Associated Domains entry `applinks:<domain>`.
-- **The button on `/i/`.** It opens `com.kurtjallo.pooppal://i/#<code>`. Register the URL scheme `com.kurtjallo.pooppal` in the app. The button cannot use the `https` link, because Safari keeps links to the same site in the browser.
+- **The link itself,** through the Associated Domains entry `applinks:<domain>`.
+- **The button on `/i/`,** which opens `com.kurtjallo.pooppal://i/#<code>`. The button cannot use the `https` link, because Safari keeps links to the same site in the browser.
 
-Another app could register the same scheme and receive the code. The code works once and expires after 48 hours, and the app must still ask before it accepts an invite.
-
-## Preview
-
-```sh
-npx wrangler pages dev website/public --port 8788
-```
+Another app could register the same link type and receive the code. The code works once and expires after 48 hours, and the app asks before it accepts an invite.

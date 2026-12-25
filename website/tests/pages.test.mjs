@@ -1,0 +1,84 @@
+// The site must match the app, load nothing from elsewhere, and stay readable.
+import assert from "node:assert/strict";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { test } from "node:test";
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+const html = readdirSync(new URL("../public/", import.meta.url), { recursive: true })
+	.filter((path) => path.endsWith(".html")).map((path) => [path, read(`../public/${path}`)]);
+const css = read("../public/style.css");
+// Tests also run on copies of website/, which have no app next to them.
+const hasApp = existsSync(new URL("../../PoopPal/Friends/InviteLink.swift", import.meta.url));
+
+test("links and IDs match the app", { skip: !hasApp }, () => {
+	const app = read("../../PoopPal/Friends/InviteLink.swift");
+	const scheme = app.match(/appScheme = "([^"]+)"/)[1];
+	const script = read("../public/i/invite.js");
+	assert.ok(app.includes('"https://\\($0)/i/#" } ?? "\\(Self.appScheme)://i/#"'), "the link form changed");
+	assert.ok(script.includes(`\`${scheme}://i/#\${code}\``));
+	assert.ok(read("../../Config/Info.plist").includes(`<string>${scheme}</string>`));
+	const codeRule = app.match(/wholeMatch\(of: \/(.+?)\/\)/)[1];
+	assert.ok(script.includes(`/^${codeRule}$/`));
+
+	const bundle = read("../../PoopPal.xcodeproj/project.pbxproj").match(/PRODUCT_BUNDLE_IDENTIFIER = (.+);/)[1];
+	const [details] = JSON.parse(read("../public/.well-known/apple-app-site-association")).applinks.details;
+	assert.deepEqual(details, { appIDs: [`{{APPLE_TEAM_ID}}.${bundle}`], components: [{ "/": "/i" }, { "/": "/i/*" }] });
+});
+
+test("words that the site quotes are still in the app", { skip: !hasApp }, () => {
+	const quotes = {
+		"Friends/AcceptInviteView": ["Add friend"],
+		"Friends/Friend": ["Nothing", "Yes or no", "Times", "Times and details", "Not sharing", "Pooped today", "Nothing logged yet"],
+		"Friends/FriendView": ["Remove friend"],
+		"Today/TodayView": ["Log symptoms only", "Not yet", "Add another"],
+		"Settings/SettingsView": ["Delete account", "Export your log"],
+		"Settings/SharingSection": ["Pause sharing", "Blocked people"],
+		"Settings/DeleteAccountView": ["Delete the log on this phone"],
+		"Notifications/NotificationViews": ["Friend updates"],
+	};
+	const site = html.map(([, text]) => text).join();
+	for (const [file, words] of Object.entries(quotes)) {
+		const swift = read(`../../PoopPal/${file}.swift`);
+		for (const text of words) {
+			assert.ok(swift.includes(`"${text}"`), `the app no longer says "${text}"`);
+			assert.ok(site.includes(text), `the site no longer says "${text}"`);
+		}
+	}
+});
+
+test("the pages load files from this site only", () => {
+	for (const [path, text] of html) {
+		for (const [, target] of text.matchAll(/(?:src|<link[^>]*href)="([^"]*)"/g)) assert.match(target, /^\/(?!\/)/, `${path}: ${target}`);
+		assert.doesNotMatch(text, /\sstyle=|\son\w+=|<style|<script>/, `${path}: the security headers block inline code`);
+	}
+	assert.doesNotMatch(css, /url\(|@import/);
+});
+
+test("the name is only in the settings", () => {
+	for (const [path, text] of html) assert.doesNotMatch(text, /PoopPal/, path);
+});
+
+test("text has enough contrast in light and dark mode", () => {
+	const colors = (text) => Object.fromEntries([...text.matchAll(/--([\w-]+):(#[0-9A-Fa-f]{3,6})/g)].map(([, name, value]) => [name, value]));
+	const [light, dark] = css.match(/:root\{[^}]*\}/g).map(colors);
+	const luminance = (hex) => {
+		const full = hex.length === 4 ? hex.replace(/[^#]/g, "$&$&") : hex;
+		const [r, g, b] = [1, 3, 5].map((at) => parseInt(full.slice(at, at + 2), 16) / 255)
+			.map((c) => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+		return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+	};
+	const contrast = (a, b) => {
+		const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+		return (high + 0.05) / (low + 0.05);
+	};
+	for (const [mode, c] of [["light", light], ["dark", { ...light, ...dark }]]) {
+		const pairs = [
+			[c.text, c.bg], [c.text, c.card], [c.text, c["teal-soft"]], [c.mute, c.bg], [c["teal-text"], c.bg],
+			["#fff", c.teal], ["#fff", "#0B5F58"], ["#3A2116", c.sun], ["#3A2116", "#FFE7A3"], ["#3A2116", "#DDF3EF"],
+		];
+		for (const [text, back] of pairs) {
+			const ratio = contrast(text, back);
+			assert.ok(ratio >= 4.5, `${mode}: ${text} on ${back} is ${ratio.toFixed(2)}`);
+		}
+	}
+});

@@ -4,29 +4,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>PoopPal: a private poop tracker for iPhone</title>
+<title>{{APP_NAME}}: a private poop tracker for iPhone</title>
 <meta name="description" content="Log a poop in a few taps, see your own patterns, and choose what each friend can see.">
 <link rel="icon" href="/pal.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <header>
-	<a class="brand" href="/"><img src="/pal.svg" alt="" width="36" height="35">PoopPal</a>
+	<a class="brand" href="/"><img src="/pal.svg" alt="">{{APP_NAME}}</a>
 	<nav aria-label="Main"><a href="/support/">Support</a><a href="/privacy/">Privacy</a></nav>
 </header>
 <main>
 	<div class="hero">
 		<div>
-			<img class="pal" src="/pal.svg" alt="" width="112" height="108">
+			<img class="pal" src="/pal.svg" alt="">
 			<h1>Did you poop today?</h1>
-			<p class="lead">PoopPal is a private poop tracker for iPhone. Log it in a few taps, see your own patterns, and choose what each friend can see.</p>
-			<!-- [[APP_STORE_LINK]] When the app is on the App Store, replace the next paragraph. See website/README.md. -->
-			<p class="note">We are still building PoopPal. You cannot download it yet.</p>
+			<p class="lead">{{APP_NAME}} is a private poop tracker for iPhone. Log it in a few taps, see your own patterns, and choose what each friend can see.</p>
+			<!-- if APP_STORE_LINK -->
+			<p><a class="btn" href="{{APP_STORE_LINK}}">Get the app on the App Store</a></p>
+			<!-- else -->
+			<p class="note">We are still building {{APP_NAME}}. You cannot download it yet.</p>
+			<!-- end -->
 		</div>
 		<div class="phone" role="img" aria-label="Example of the Today screen. It shows 2 times today, at 2:30 PM and 8:05 AM. Below, your friend Bo went 2 times, and Sam has nothing logged yet.">
 			<div class="count"><b>2</b>times today</div>
-			<div class="item"><svg class="shape" viewBox="0 0 96 52" aria-hidden="true"><path d="M10 36C24 6 38 10 48 26s24 18 38-6" stroke="currentColor" stroke-width="17" fill="none" stroke-linecap="round"/></svg><span>2:30 PM<small>Smooth snake, medium</small></span></div>
-			<div class="item"><svg class="shape" viewBox="0 0 96 52" aria-hidden="true"><rect x="5" y="14" width="86" height="26" rx="13"/><path d="M24 14l4 9-4 5M46 40l-3-9 5-6M66 14l3 8-5 6" class="crack" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>8:05 AM<small>Cracked log, small</small></span></div>
+			<div class="item"><svg class="shape" viewBox="0 0 96 52" aria-hidden="true"><path d="M10 36C24 6 38 10 48 26s24 18 38-6" stroke="currentColor" stroke-width="17" fill="none" stroke-linecap="round"/></svg><span>2:30 PM<small>Smooth snake, medium, brown</small></span></div>
+			<div class="item"><svg class="shape" viewBox="0 0 96 52" aria-hidden="true"><rect x="5" y="14" width="86" height="26" rx="13"/><path d="M24 14l4 9-4 5M46 40l-3-9 5-6M66 14l3 8-5 6" class="crack" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>8:05 AM<small>Cracked log, small, brown</small></span></div>
 			<div class="btn">Add another</div>
 			<div class="friends">
 				<div class="item"><span class="face">B</span><span>Bo<small>2 times: 8:10 AM, 1:45 PM</small></span></div>
@@ -75,28 +78,28 @@
 
 	<section>
 		<h2>Friends see only what you choose</h2>
-		<p>You pick a level for each friend. Say that Alex pooped once today, at 8:10 AM. This is what Bo sees at each level:</p>
+		<p>You pick a level for each friend. Say that Alex pooped once today, at 8:10 AM. This is what Bo sees on Alex’s card at each level:</p>
 		<ul class="levels">
-			<li><h3>Off</h3><p>Nothing about Alex’s day.</p></li>
-			<li><h3>Yes or no</h3><p>Alex pooped today.</p></li>
-			<li><h3>Times <em>Default</em></h3><p>Alex pooped once today, at 8:10 AM.</p></li>
-			<li><h3>Details</h3><p>Once today, at 8:10 AM: smooth snake, medium, brown.</p></li>
+			<li><h3>Nothing</h3><p>“Not sharing”</p></li>
+			<li><h3>Yes or no</h3><p>“Pooped today”, but not how many times or when.</p></li>
+			<li><h3>Times <em>Default</em></h3><p>“1 time: 8:10 AM”. If there are none today, Bo sees the time of the last one.</p></li>
+			<li><h3>Times and details</h3><p>“1 time: 8:10 AM”, and “Smooth snake, medium, brown”.</p></li>
 		</ul>
-		<p>Friends never see your symptoms or health messages. One switch pauses all sharing.</p>
+		<p>Friends also see your name. They never see your symptoms or health messages. One switch pauses all sharing.</p>
 	</section>
 
 	<section>
 		<h2>Good to know</h2>
 		<div class="facts">
-			<div><h3>You can use it without an account</h3><p>Your log then stays only on your phone. If you lose the phone, you lose the log. You need an account to back up your log or add a friend.</p></div>
+			<div><h3>You can use it without an account</h3><p>Your log then stays only on your phone. If you lose the phone or delete the app, you lose the log. You need an account to back up your log or add a friend.</p></div>
 			<div><h3>No ads and no analytics kits</h3><p>The app has no advertising or analytics code from other companies. <a href="/privacy/">Read the privacy policy</a>.</p></div>
-			<div><h3>No streaks and no leaderboards</h3><p>PoopPal does not score how often you go. It shows how often you go, and your common shapes, sizes, and colors.</p></div>
+			<div><h3>No streaks and no leaderboards</h3><p>{{APP_NAME}} does not score how often you go. It shows how often you go, and your common shapes, sizes, and colors.</p></div>
 			<div><h3>It is not a doctor</h3><p>The app can say when to contact a doctor. It never says that you are healthy or sick. It is for people aged 18 and over.</p></div>
 		</div>
 	</section>
 </main>
 <footer>
-	<p>PoopPal is not medical advice. It never says that you are healthy or sick.</p>
+	<p>{{APP_NAME}} is not medical advice. It never says that you are healthy or sick.</p>
 	<a href="/support/">Support</a>
 	<a href="/privacy/">Privacy policy</a>
 </footer>

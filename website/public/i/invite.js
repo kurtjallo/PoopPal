@@ -5,7 +5,7 @@ const missing = document.getElementById("missing");
 
 function showInvite() {
 	const code = location.hash.slice(1);
-	const usable = /^[A-Za-z0-9_-]+$/.test(code);
+	const usable = /^[A-Za-z0-9_-]{1,128}$/.test(code);
 	// Safari keeps a tap on an https link to this same site in the browser,
 	// so the button needs the app's own link type.
 	if (usable) button.href = `com.kurtjallo.pooppal://i/#${code}`;
