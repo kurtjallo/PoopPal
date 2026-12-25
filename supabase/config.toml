@@ -1,0 +1,29 @@
+project_id = "pooppal"
+
+[api]
+enabled = true
+schemas = ["public"]
+extra_search_path = ["public"]
+max_rows = 1000
+
+[db]
+major_version = 17
+
+[auth]
+enabled = true
+site_url = "http://127.0.0.1:3000" # required by Supabase, not used by the app
+enable_signup = true
+
+[auth.email]
+enable_signup = false
+
+# The app signs in with Apple on the phone, so Supabase needs the bundle ID and no secret.
+[auth.external.apple]
+enabled = true
+client_id = "com.kurtjallo.PoopPal"
+
+[functions.delete-account]
+verify_jwt = true
+
+[functions.notify-friends]
+verify_jwt = true

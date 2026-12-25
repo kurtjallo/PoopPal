@@ -20,5 +20,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - run: npm install --no-save @electric-sql/pglite@0.6.4
-      - run: node docs/schema.test.mjs
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno run -A supabase/tests/privacy.mjs
+      - run: deno test -A supabase/tests
