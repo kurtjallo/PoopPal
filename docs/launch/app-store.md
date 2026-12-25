@@ -1,0 +1,255 @@
+# App Store submission
+
+Draft from December 24, 2026. The answers come from the app's code on that day, not from the privacy policy. Apple's pages were read on the same day, and they change, so open each link again before you submit.
+
+**OWNER** marks a choice for the owner. **LAWYER** marks a choice that a lawyer should confirm. Replace every `[[PLACEHOLDER]]`. The final name must also replace "PoopPal" in the app and on the website.
+
+## Listing
+
+[Name and subtitle limits](https://developer.apple.com/help/app-store-connect/reference/app-information/app-information/), [other limits](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/). `docs/launch/check-listing.sh` counts every text below and fails if one is too long.
+
+### Name (30 characters at most) — OWNER
+
+<!-- limit 30 characters -->
+```text
+[[APP_NAME]]
+```
+
+"PoopPal" is taken on the App Store. Guideline 4.1(c) forbids another developer's product name. See POOP-014.
+
+### Subtitle (30 characters at most)
+
+<!-- limit 30 characters -->
+```text
+Private poop log for adults
+```
+
+### Promotional text (170 characters at most)
+
+<!-- limit 170 characters -->
+```text
+Log a poop in a few taps and see your own patterns. No account needed. Add a friend only if you want to, and choose exactly what they see.
+```
+
+### Keywords (100 bytes at most)
+
+<!-- limit 100 bytes -->
+```text
+stool,tracker,bowel,bathroom,diary,toilet,habit,digestion,gut,journal,calendar,symptom,movement
+```
+
+These repeat no word from the subtitle, and they name no other app, company, or disease. "Bristol" is missing on purpose. See the copyright question in [legal-review.md](legal-review.md).
+
+### Description (4,000 characters at most)
+
+<!-- limit 4000 characters -->
+```text
+[[APP_NAME]] is a private poop log for adults.
+
+LOG IN A FEW TAPS
+Choose a shape, a size, and a color from simple pictures. Add symptoms if you want to. You can also save symptoms without a poop, change a log, or add one for an earlier day.
+
+SEE YOUR OWN PATTERNS
+Look back at your calendar. After enough logs, see how often you usually go, and your most common shapes, sizes, and colors.
+
+KNOW WHEN TO ASK A DOCTOR
+For some logs, the app suggests that you contact a doctor, and it links to the public health page behind that message. It never says that you are healthy or sick, and it can miss things. It does not replace a doctor. Always ask a doctor before you make a medical decision. In an emergency, call your local emergency number.
+
+PRIVATE BY DEFAULT
+You do not need an account. Without one, your log stays on your iPhone. There are no ads and no tracking.
+
+SHARE ONLY IF YOU WANT TO
+With an account, you can back up your log and add friends with a private link. You choose what each friend sees: nothing, yes or no, times, or times and details. Friends never see your symptoms. You can pause sharing, or remove, block, or report a friend at any time.
+
+YOUR DATA IS YOURS
+Export your whole log as a spreadsheet file. Delete your account and its server data in the app.
+
+If you create an account, your log is stored on our server. It is not end-to-end encrypted, so our team and our hosting company could technically read it. If you do not want that, use the app without an account.
+
+For people who are 18 or over.
+```
+
+If the release has no accounts, remove every line about accounts, backup, and friends. Guideline 2.3.1 forbids text about features that the app does not offer.
+
+### Other fields
+
+| Field | Value | Who decides |
+|---|---|---|
+| Primary category | Health & Fitness | OWNER |
+| Secondary category | Lifestyle | OWNER |
+| Support URL | `https://[[DOMAIN]]/support/` | Needs POOP-013 |
+| Marketing URL (optional) | `https://[[DOMAIN]]/` | OWNER |
+| Privacy policy URL | `https://[[DOMAIN]]/privacy/` | Needs POOP-013 and LAWYER |
+| Copyright | `[[YEAR]] [[LEGAL_NAME]]` | OWNER |
+| Price | Free. The app has no purchases | OWNER |
+| Version | `1.0`. The project says `0.1.0` (`MARKETING_VERSION`) | OWNER |
+| Content rights | LAWYER, because of the Bristol chart question | LAWYER |
+| License agreement | Apple's standard one, unless the lawyer wants another | LAWYER |
+| Countries | See [legal-review.md](legal-review.md) | OWNER and LAWYER |
+| What's New | Not used for a first version | |
+
+Why not Medical: the app is a log, and that category invites the closer look of guideline 1.4.1. Health & Fitness still brings the medical device question below.
+
+## App Privacy answers
+
+[Apple's definitions](https://developer.apple.com/app-store/app-privacy-details/). "Collect" means to send data off the phone and keep it longer than one request needs. Data that people send only if they create an account still counts.
+
+First answer: **Yes, we collect data from this app.** For every type below, the answers are the same:
+
+- **Used for:** App Functionality only
+- **Linked to the user:** Yes
+- **Used for tracking:** No
+
+| Type in App Store Connect | What it is here | Proof in the code |
+|---|---|---|
+| Contact Info: Name | The name that Apple suggests, or the one you type | `AppleSignIn.swift:17`, `SupabaseServer.saveProfile` |
+| Contact Info: Email Address | The address from Sign in with Apple, which can be a hidden one | `AppleSignIn.swift:17`. Supabase Auth saves it |
+| Health & Fitness: Health | Every log, with symptoms | `ServerEntry` in `SupabaseServer.swift`, table `entries` |
+| Contacts: Contacts | Who your friends are, and who you block. Apple's definition includes a "social graph". The app never reads the address book | Tables `friend_links`, `blocks` |
+| User Content: Other User Content | The text of a report about a friend | `ReportView.swift`, table `reports` |
+| Identifiers: User ID | The account ID, and Apple's ID for the person | `profiles.id`. Supabase Auth saves Apple's ID |
+| Identifiers: Device ID | The notification address of the phone. Also the IP address that Supabase Auth saves with each login | `Notifications.swift`, table `push_tokens`. [Supabase session model](https://github.com/supabase/auth/blob/master/internal/models/sessions.go) |
+| Other Data: Other Data Types | The time zone, and the settings for sharing | `Account.updateTimeZone`, table `profiles` |
+
+Do **not** select these, because the code sends nothing like them: Fitness, Location, Photos, Messages, Browsing or Search History, Purchases, Usage Data, Diagnostics, Sensitive Info.
+
+Three answers need a decision:
+
+1. **LAWYER: IP address.** Apple says to choose a type by how you use it. Supabase uses it for login security, so this draft puts it under Device ID. Nobody uses it as a location.
+2. **LAWYER: Time zone.** `America/Toronto` hints at a region. This draft uses Other Data Types. The stricter answer is Coarse Location.
+3. **LAWYER: Sensitive Info.** Apple's examples include pregnancy and disability, which the app never asks about. This draft treats all logs as Health only.
+
+If one answer changes, change `PoopPal/PrivacyInfo.xcprivacy` too.
+
+## Privacy manifest
+
+`PoopPal/PrivacyInfo.xcprivacy` holds the same answers in the form that Xcode reads ([Apple's guide](https://developer.apple.com/documentation/bundleresources/privacy-manifest-files)). It also names one [required reason API](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api):
+
+| Entry | Why | Proof |
+|---|---|---|
+| User defaults, reason `CA92.1` (data that only this app can read) | The answer to "18 or over", the day of the last "Not yet", and the notification choice | `AdultGate.swift:5`, `TodayView.swift:9`, `Notifications.swift:47` |
+
+How this was checked on December 24, 2026, with a Release build for iPhone:
+
+- The built `PoopPal.app` contains `PrivacyInfo.xcprivacy`, and it equals the source file.
+- `nm -u` on the built program lists user defaults, but no file date, disk space, or start time function. No text for the keyboard list or for `systemUptime` is in the program.
+- `supabase-swift` 2.56.0 has no manifest of its own. It is compiled into the app, so its code counts as the app's code. It calls `attributesOfItem` once, for a file size, which is not on Apple's list.
+- `supabase-swift` sends its version, the system name, and the iOS version with each request (`X-Client-Info`). It holds no analytics code. `swift-crypto` brings its own manifest, which declares nothing.
+
+## Encryption
+
+`Config/Info.plist` now says `ITSAppUsesNonExemptEncryption = false`, so App Store Connect does not ask at each upload. [Apple's rule](https://developer.apple.com/documentation/security/complying-with-encryption-export-regulations): use `NO` if the app only uses exempt encryption, such as HTTPS from the system.
+
+Proof: the app uses HTTPS through `URLSession`, and SHA-256 from Apple's CryptoKit for the login. The built program links Apple's `CryptoKit` and `Security`, and holds no BoringSSL code from `swift-crypto`.
+
+**OWNER:** Apple says that the owner is responsible for this answer, and that exempt apps may still owe the US government a yearly report. Apple also lists extra rules for France. See [Apple's overview](https://developer.apple.com/help/app-store-connect/manage-app-information/overview-of-export-compliance).
+
+## Age rating
+
+[Definitions](https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions/), [how to answer](https://developer.apple.com/help/app-store-connect/manage-app-information/set-an-app-age-rating/).
+
+| Question | Answer | Why |
+|---|---|---|
+| Parental Controls | No | The app has none |
+| Age Assurance | No | The app only asks "Are you 18 or over?". It confirms nothing. This changes if the app adds the Declared Age Range API |
+| Unrestricted Web Access | No | Links open in Safari |
+| User-Generated Content | No. **OWNER** | Apple means "broad distribution". Here, only accepted friends see a name and poop times |
+| Social Media | No | No feed |
+| Messaging and Chat | No | Friends cannot write to each other |
+| Shared Location | No | |
+| Advertising | No | |
+| Profanity or Crude Humor | Infrequent. **OWNER** | Apple's examples include "jokes about bodily functions". The app tells no jokes, but it has a cheerful poop character |
+| Horror, Alcohol, Tobacco, or Drugs | None | |
+| Dating and Relationships | No | |
+| Medical or Treatment Information | Infrequent. **LAWYER** | Some logs show "Get emergency help now" or "Contact a doctor right away". "Frequent" gives 16+ |
+| Health or Wellness Topics | Yes | Tips about fiber, water, and moving more |
+| Sexuality, Nudity, Violence, Weapons | None | |
+| Gambling, Contests, Loot Boxes | None | |
+
+By Apple's table, these answers give **13+**. Then choose **Override to Higher Age Rating: 18+**, because the app does not open for people under 18. **OWNER and LAWYER.**
+
+What 18+ changes: since February 24, 2026, Apple blocks 18+ apps in Australia, Brazil, and Singapore until it has confirmed that the person is an adult ([Apple's news](https://developer.apple.com/news/?id=f5zj08ey)). An 18+ rating does **not** replace the age checks in the code that some laws require ([Apple's answer](https://developer.apple.com/support/age-assurance/)).
+
+## Regulated medical device
+
+[Apple's page](https://developer.apple.com/help/app-store-connect/manage-app-information/declare-regulated-medical-device-status/). The question appears for Health & Fitness apps in the US, UK, EU, and EEA.
+
+**LAWYER.** The draft answer is **No**. As a fact, nobody has cleared, registered, or marked this app as a device. That does not settle whether it should be one, because it suggests medical care based on symptoms. Do not save an answer before the lawyer has read [legal-review.md](legal-review.md).
+
+## Notes for the reviewer (4,000 bytes at most)
+
+Set **Sign-in required** to off, because the main features work without an account. Then paste this:
+
+<!-- limit 4000 bytes -->
+```text
+WHAT THE APP IS
+A private poop log for adults (18+). No purchases, no ads, no tracking, no AI. The main features need no account.
+
+START
+1. Tap "Yes, I am 18 or over".
+2. On Today, tap "Yes, log it", then choose a shape, a size, and a color.
+3. Patterns shows a rhythm after 10 logs. To add older logs, open History, choose a day, and tap "Add a poop".
+
+HEALTH MESSAGES
+Fixed rules on the phone decide when to suggest a doctor. Each message links to its public source (NIDDK or Cleveland Clinic). To see one: tap "Log symptoms only", choose "High fever", and tap "Save check-in". The app does not diagnose, measure, or treat anything, and does not use HealthKit. Logs are kept out of iCloud backup.
+
+ACCOUNT
+Accounts are optional and use only Sign in with Apple, so we cannot give you a password. Please use your own Apple Account: Settings > Back up your log > Continue with Apple. The app then asks for the name that friends will see. It fills in the name that Apple shares, and you can change it.
+
+FRIENDS (one iPhone is enough)
+We run a test friend named "[[TEST_FRIEND_NAME]]", who logs every day during the review. After you sign in, open one of these links on the iPhone and tap "Add friend". Each link works once:
+[[REVIEW_LINK_1]]
+[[REVIEW_LINK_2]]
+[[REVIEW_LINK_3]]
+The test friend then appears on Today. Tap the friend to choose what you share.
+
+REPORT AND BLOCK
+Today > tap the friend > "Report" or "Block". A block ends the friendship at once. To undo it: Settings > Blocked people. Our team reads reports within [[REPORT_HOURS]] hours. Friends cannot send messages, photos, or posts. They see only a name and what each person chose to share. There is no public search or profile.
+
+NOTIFICATIONS
+Optional. After you add the test friend, tap "Turn on notifications" on Today. A notification says only "You have an update from" and the name.
+
+DELETE THE ACCOUNT
+Settings > Delete account > Delete account, then confirm with Apple. This deletes all server data and cancels the Apple login. The app then asks whether to delete the log on the phone too.
+
+CONTACT DURING REVIEW
+[[CONTACT_NAME]], [[CONTACT_PHONE]], [[CONTACT_EMAIL]]
+
+VIDEO OF THE FRIEND FEATURES ON TWO IPHONES
+[[VIDEO_LINK]]
+```
+
+### Prepare the test friend
+
+A normal invite ends after 48 hours, and a review can take longer. This needs no change in the app:
+
+1. Sign in on a second iPhone with an account that holds no real log. Use a made-up name.
+2. Create one invite for each link in the notes. Send each link to yourself. The app allows 10 open invites.
+3. In the Supabase dashboard, open **SQL Editor** and run this with the test account's ID. It extends only that account's open invites:
+
+	```sql
+	update public.invites set expires_at = now() + interval '30 days'
+	where inviter_id = '<test-account-id>' and accepted_at is null;
+	```
+
+4. Do not create another invite before you run step 3, and do not use the links yourself.
+5. Log a brown poop on the test phone every day until the review ends. Set the level for each reviewer to **Times and details**.
+6. After the review, remove the reviewers as friends.
+
+## Screenshots
+
+[Sizes](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/): one set for the 6.9-inch iPhone, 1320 × 2868 pixels, portrait. Apple scales it for smaller phones. You can upload 1 to 10.
+
+| | Screen | Caption |
+|---|---|---|
+| 1 | Today, with 2 logs | Log in a few taps |
+| 2 | The shape question | Simple pictures, no typing |
+| 3 | History, with a filled month | Look back at any day |
+| 4 | Patterns, with 30 or more logs | See your own patterns |
+| 5 | A friend, with the four levels | Choose what each friend sees |
+| 6 | Settings > Privacy | Private by default |
+
+- Use the final name and icon, so wait for POOP-014. Use the simulator "iPhone 17 Pro Max", light mode, and the time 9:41.
+- Use invented data and names (2.3.9). Use brown only. Guideline 2.3.8 asks for pictures that suit all ages.
+- Show no health warning. A picture of one can look like a medical claim.
+- Shots 5 and 6 need a build with a server. Take them again after each change to those screens.
