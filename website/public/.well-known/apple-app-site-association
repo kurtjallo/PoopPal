@@ -2,8 +2,8 @@
 	"applinks": {
 		"details": [
 			{
-				"appIDs": ["[[APPLE_TEAM_ID]].com.kurtjallo.PoopPal"],
-				"components": [{ "/": "/i/*" }]
+				"appIDs": ["{{APPLE_TEAM_ID}}.com.kurtjallo.PoopPal"],
+				"components": [{ "/": "/i" }, { "/": "/i/*" }]
 			}
 		]
 	}
