@@ -1,6 +1,6 @@
 // Checks steps that two phones do at the same moment. The privacy checks cannot, because they have one connection.
 // Run: deno run -A supabase/tests/races.mjs <address of a throwaway Postgres or Supabase on this computer>
-// It leaves test people behind, so it refuses any other address.
+// It empties whole tables, so it refuses any other address, and a database that has users.
 import pg from 'npm:pg@8.16.3';
 import { migrate } from './db.mjs';
 
@@ -16,6 +16,10 @@ const connect = async () => {
 };
 const [admin, first, second] = [await connect(), await connect(), await connect()];
 if (!(await admin.query(`select to_regclass('auth.users') as users`)).rows[0].users) await migrate((sql) => admin.query(sql));
+if ((await admin.query('select 1 from auth.users limit 1')).rowCount) {
+	console.error('This database has users already. The race checks would delete their friends, blocks, and invites. Nothing was changed.');
+	Deno.exit(2);
+}
 
 const count = async (sql) => (await admin.query(`select count(*)::int n from ${sql}`)).rows[0].n;
 const person = async () => {

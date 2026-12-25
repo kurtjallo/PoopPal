@@ -25,6 +25,7 @@ The tests need no Supabase or Apple account.
 
 ```sh
 docker run --rm -d --name pooppal-races -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:54399:5432 postgres:17
+until docker exec pooppal-races pg_isready -q -h 127.0.0.1; do sleep 1; done
 deno run -A supabase/tests/races.mjs postgresql://postgres:postgres@127.0.0.1:54399/postgres
 docker rm -f pooppal-races
 ```
