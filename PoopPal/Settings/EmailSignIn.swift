@@ -69,7 +69,7 @@ private struct PasswordPage: View {
 
 	var body: some View {
 		CardPage {
-			CardGroup(note: isNew ? NewPassword.rule : nil) {
+			CardGroup(note: isNew ? NewPassword.rule(for: password) : nil) {
 				EmailField(email: $email)
 				SecureField("Password", text: $password)
 					.textContentType(isNew ? .newPassword : .password)
@@ -133,7 +133,7 @@ private struct CodePage: View {
 				? "Check your email. If this address has an account, it gets a 10-digit code."
 				: "Check your email. If this address is new here, it gets a 10-digit code.")
 				.font(.reading)
-			CardGroup(note: password == nil ? NewPassword.rule : nil) {
+			CardGroup(note: password == nil ? NewPassword.rule(for: newPassword) : nil) {
 				if password == nil {
 					// The iPhone saves the new password together with this email.
 					TextField("Email", text: .constant(email))

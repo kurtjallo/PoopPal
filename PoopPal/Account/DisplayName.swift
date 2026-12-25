@@ -6,11 +6,17 @@ nonisolated enum DisplayName {
 	static let maxLength = 30
 	static let notAllowed = "This name is not allowed, because it has a word that can offend people. Choose another name."
 
-	/// Nil if nothing usable is left.
+	/// Nil if nothing usable is left. A name must not turn the words around it backwards, and must have something to see.
 	static func clean(_ text: String) -> String? {
-		let visible = text.unicodeScalars.filter { $0.properties.generalCategory != .control }
-		let trimmed = String(String.UnicodeScalarView(visible)).trimmingCharacters(in: .whitespacesAndNewlines)
+		let allowed = text.unicodeScalars.filter {
+			let kind = $0.properties.generalCategory
+			return ![.control, .lineSeparator, .paragraphSeparator].contains(kind) && !$0.properties.isBidiControl
+		}
+		let trimmed = String(String.UnicodeScalarView(allowed)).trimmingCharacters(in: .whitespacesAndNewlines)
+		let isVisible = trimmed.unicodeScalars.contains {
+			!$0.properties.isDefaultIgnorableCodePoint && !$0.properties.isWhitespace && $0 != "\u{2800}" // an empty Braille letter
+		}
 		// Postgres counts code points. One emoji can be several.
-		return (1...maxLength).contains(trimmed.unicodeScalars.count) ? trimmed : nil
+		return isVisible && trimmed.unicodeScalars.count <= maxLength ? trimmed : nil
 	}
 }

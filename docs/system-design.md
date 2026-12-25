@@ -155,7 +155,7 @@ The server follows these rules:
 - **An entry ID belongs to one person.** Two people can hold the same ID, so nobody can overwrite or detect another person's entry.
 - **The server decides what "today" is.** It uses the time of each poop and the owner's time zone. A wrong `local_day` from a phone changes nothing for friends.
 - **Errors give nothing away.** A used, expired, blocked, or wrong invite gives the same error. Blocking or reporting an ID with no account looks like success.
-- **Limits:** 10 open invites, 10 reports a day, and 10 phones for each person.
+- **Limits:** 10 open invites, 10 reports a day, 10 phones, 20,000 entries, and 200,000 deletions for each person, and 200 changed rows in each request. So one account cannot fill the disk or slow down the friend list of someone else.
 
 Notifications work in two steps, so a failed one cannot affect a saved log:
 
@@ -245,6 +245,7 @@ The usual rhythm is the middle gap between your recent poops. The app shows it a
 ## Privacy and safety
 
 - The app has no ads and no advertising or analytics kits from other companies.
+- iOS saves a picture of the last screen for the app switcher. `ScreenCover` hides the app before that, so the picture never shows the log.
 - The log must stay out of iCloud backup. The app keeps the database and the day of the last **Not yet** in one folder, and marks that folder with `isExcludedFromBackup`. Test this on a real iPhone first.
 - **Delete account** removes all server data, except reports about that person. Each of those is deleted one year after it was made. If the account uses Apple, the app asks for a new Apple sign-in at that moment, so it can also cancel (revoke) Apple's login token. Other accounts get one more question. Deletion continues even if that step fails.
 - Notifications say "You have an update from Alex". They do not mention poop, because other people can see a lock screen.

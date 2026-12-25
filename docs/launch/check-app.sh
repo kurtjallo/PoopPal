@@ -14,6 +14,11 @@ for key in SupabaseURL SupabasePublishableKey InviteDomain CFBundleIcons.CFBundl
 		failed=1
 	fi
 done
+# The log and the login go to this address.
+if [[ $(plutil -extract SupabaseURL raw "$app/Info.plist" 2>/dev/null) != https://* ]]; then
+	echo "WRONG    SupabaseURL must start with https://"
+	failed=1
+fi
 if plutil -lint -s "$app/PrivacyInfo.xcprivacy" 2>/dev/null; then
 	echo "OK       PrivacyInfo.xcprivacy"
 else

@@ -63,7 +63,8 @@ export async function openSupabase(address) {
 /** Runs SQL as one person, with the login that the web API would pass on. */
 const actingOn = (db) => async (user, sql, role = 'authenticated', params = []) => {
 	const claims = user ? JSON.stringify({ sub: user, role }) : '';
-	await db.exec(`select set_config('request.jwt.claims', '${claims}', false); set role ${role}`);
+	// Each call stands for one request, so it also starts the count of changed rows again.
+	await db.exec(`select set_config('request.jwt.claims', '${claims}', false), set_config('pooppal.changed_rows', '', false); set role ${role}`);
 	try {
 		return (await db.query(sql, params)).rows;
 	} finally {

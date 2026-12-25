@@ -39,6 +39,7 @@ struct FriendWordsTests {
 		let words = words(now: at(24, 15))
 		let two = Friend.Sharing.times([SharedPoop(date: at(24, 8, 10)), SharedPoop(date: at(24, 13, 45))], last: nil)
 		#expect(words.countAndTimes(of: two)?.count == "2×")
+		#expect(words.count(of: [SharedPoop(date: at(24, 9))]) == "1 time")
 		#expect(plain(words.countAndTimes(of: two)?.times) == "8:10 AM, 1:45 PM")
 		#expect(words.countAndTimes(of: .times([], last: at(23, 9))) == nil)
 		#expect(words.countAndTimes(of: .yesNo(poopedToday: true)) == nil)

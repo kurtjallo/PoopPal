@@ -86,7 +86,9 @@ struct SignInView: View {
 	}
 
 	private func cancel() {
+		isBusy = true
 		Task {
+			defer { isBusy = false }
 			await account.cancelSignIn()
 			dismiss()
 		}

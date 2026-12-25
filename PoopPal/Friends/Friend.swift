@@ -46,10 +46,12 @@ nonisolated struct FriendWords {
 		case .yesNo(poopedToday: true): isFromToday ? "Pooped today" : "Pooped before the last update"
 		case .yesNo(poopedToday: false): nothingLogged
 		case .times(let poops, _) where poops.isEmpty: nothingLogged
-		case .times(let poops, _):
-			"\(poops.count) \(poops.count == 1 ? "time" : "times"): \(times(of: poops))"
+		case .times(let poops, _): "\(count(of: poops)): \(times(of: poops))"
 		}
 	}
+
+	/// Such as "2 times", for a page that lists each time below it.
+	func count(of poops: [SharedPoop]) -> String { "\(poops.count) \(poops.count == 1 ? "time" : "times")" }
 
 	/// For a card that shows the count on its own, such as "2×".
 	func countAndTimes(of sharing: Friend.Sharing) -> (count: String, times: String)? {

@@ -601,4 +601,20 @@ struct AccountTests {
 		#expect(account.store.entries == [entry])
 		#expect(account.store.owner == nil)
 	}
+
+	@Test func `a sign-in while a deleted account still signs out backs up the log`() async throws {
+		let account = try phone(poop())
+		try await signIn(account, as: alex)
+		server.people[try #require(server.signedInUser)]?.profile = nil
+		server.beforeSignOutArrives = { [server] in
+			server.beforeSignOutArrives = nil
+			try? await account.signIn(with: bo)
+			try? await account.answerName("Bo")
+		}
+		await account.appOpened()
+		await account.waitForSync()
+		await account.waitForSync()
+		#expect(account.phase == .signedIn)
+		#expect(try backup(of: bo).count == 1)
+	}
 }

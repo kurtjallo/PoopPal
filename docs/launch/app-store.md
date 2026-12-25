@@ -82,7 +82,7 @@ If the release has no accounts, remove every line about accounts, backup, and fr
 | Privacy policy URL | `https://[[DOMAIN]]/privacy/` | Needs POOP-013 and LAWYER |
 | Copyright | `[[YEAR]] [[LEGAL_NAME]]` | OWNER |
 | Price | Free. The app has no purchases | OWNER |
-| Version | `1.0`. The project says `0.1.0` (`MARKETING_VERSION`) | OWNER |
+| Version | `1.0`, the same as `MARKETING_VERSION` in the project | OWNER |
 | Content rights | LAWYER, because of the Bristol chart question. The title font, Baloo 2, has an open license (`PoopPal/Design/Fonts/Baloo2-OFL.txt`) | LAWYER |
 | License agreement | Apple's standard one, unless the lawyer wants another | LAWYER |
 | Countries | See [legal-review.md](legal-review.md) | OWNER and LAWYER |
