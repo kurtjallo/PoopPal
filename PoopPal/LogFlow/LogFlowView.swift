@@ -8,39 +8,45 @@ typealias LogFollowUp = (Binding<LogEntry>) -> AnyView?
 /// Editing a check-in opens the check-in screen.
 struct LogFlowView: View {
 	private let start: LogFlow.Start
+	private let time: Date?
 	private let followUp: LogFollowUp
 	private let onSave: (LogEntry) throws -> Void
 
 	init(
 		editing entry: LogEntry? = nil,
+		at time: Date? = nil,
 		followUp: @escaping LogFollowUp = { _ in nil },
 		onSave: @escaping (LogEntry) throws -> Void
 	) {
 		start = if let entry { .editing(entry) } else { .poop }
+		self.time = time
 		self.followUp = followUp
 		self.onSave = onSave
 	}
 
 	var body: some View {
-		LogFlowScreen(flow: LogFlow(start), followUp: followUp, onSave: onSave)
+		LogFlowScreen(flow: LogFlow(start, at: time), followUp: followUp, onSave: onSave)
 	}
 }
 
 /// Saves symptoms without a poop. Show it as a full-screen cover.
 struct CheckInView: View {
+	private let time: Date?
 	private let followUp: LogFollowUp
 	private let onSave: (LogEntry) throws -> Void
 
 	init(
+		at time: Date? = nil,
 		followUp: @escaping LogFollowUp = { _ in nil },
 		onSave: @escaping (LogEntry) throws -> Void
 	) {
+		self.time = time
 		self.followUp = followUp
 		self.onSave = onSave
 	}
 
 	var body: some View {
-		LogFlowScreen(flow: LogFlow(.checkIn), followUp: followUp, onSave: onSave)
+		LogFlowScreen(flow: LogFlow(.checkIn, at: time), followUp: followUp, onSave: onSave)
 	}
 }
 

@@ -32,7 +32,9 @@ nonisolated enum LogResult: Hashable, Sendable {
 			.filter { $0.urgency >= .soon && $0.id.involves(entry) }
 		let shown = checkHealth(entries, now: now, timeZone: timeZone, loggedEveryPoop: loggedEveryPoop).advice
 			.filter(causedByEntry.contains)
-		return shown.isEmpty ? Array(causedByEntry.prefix(1)) : shown
+		// The table is in order of urgency, so the first match is the one that must never be missing.
+		guard let mostUrgent = causedByEntry.first else { return [] }
+		return shown.contains { $0.urgency >= mostUrgent.urgency } ? shown : [mostUrgent] + shown
 	}
 }
 

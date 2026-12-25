@@ -9,10 +9,16 @@ struct DeleteAccountView: View {
 		case deleted(appleRevoked: Bool)
 	}
 
+	/// Deleting the account deletes the only copy of logs that are not on this phone yet.
+	private enum WholeLog {
+		case downloading, here, maybeIncomplete
+	}
+
 	let account: Account
 	@Environment(\.dismiss) private var dismiss
 	@Environment(\.authorizationController) private var authorizationController
 	@State private var step = Step.confirm
+	@State private var wholeLog = WholeLog.downloading
 	@State private var isBusy = false
 	@State private var errorText: String?
 
@@ -36,6 +42,7 @@ struct DeleteAccountView: View {
 				}
 			}
 		}
+		.task { await downloadWholeLog() }
 		.tint(.action)
 		.interactiveDismissDisabled(isBusy)
 		.alert("That did not work", isPresented: Binding { errorText != nil } set: { if !$0 { errorText = nil } }) {
@@ -54,12 +61,26 @@ struct DeleteAccountView: View {
 			Text("The log on this phone stays. You can decide about it in the next step.")
 		}
 		Section {
-			ExportLink(entries: account.store.entries)
+			switch wholeLog {
+			case .downloading:
+				HStack(spacing: 12) {
+					ProgressView()
+					Text("Getting your whole log")
+				}
+				.accessibilityElement(children: .combine)
+			case .here:
+				ExportLink(entries: account.store.entries)
+			case .maybeIncomplete:
+				Text("The app could not get your whole backup. Logs from another phone may be missing here. If you delete your account now, those logs are gone for good.")
+				Button("Try again") { Task { await downloadWholeLog() } }
+				ExportLink(entries: account.store.entries)
+			}
 		} footer: {
 			Text("Save a copy first if you want to keep one.")
 		}
 		Section {
 			Button("Delete account", role: .destructive) { Task { await askApple() } }
+				.disabled(wholeLog == .downloading)
 		} footer: {
 			Text("Apple asks you to sign in once more, so the app can also cancel its Apple login.")
 		}
@@ -88,6 +109,11 @@ struct DeleteAccountView: View {
 		} footer: {
 			Text("If you delete the log now, there is no copy left unless you exported one.")
 		}
+	}
+
+	private func downloadWholeLog() async {
+		wholeLog = .downloading
+		wholeLog = await account.downloadWholeLog() ? .here : .maybeIncomplete
 	}
 
 	private func askApple() async {

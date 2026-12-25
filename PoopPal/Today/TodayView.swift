@@ -74,13 +74,13 @@ private struct OwnCard: View {
 			switch card {
 			case .question:
 				intro("Did you poop today?")
-				Button("Yes, log it") { open(.poop) }
+				Button("Yes, log it") { open(.poop()) }
 					.buttonStyle(.main)
 				Button("Not yet", action: notYet)
 					.buttonStyle(.quiet)
 			case .notYet:
 				intro("No poop logged today", detail: "You can log at any time.")
-				Button("Log a poop") { open(.poop) }
+				Button("Log a poop") { open(.poop()) }
 					.buttonStyle(.main)
 			case .poops(let poops):
 				PoopCount(count: poops.count)
@@ -92,10 +92,10 @@ private struct OwnCard: View {
 					}
 				}
 				.padding(.vertical, 16)
-				Button("Add another") { open(.poop) }
+				Button("Add another") { open(.poop()) }
 					.buttonStyle(.main)
 			}
-			Button("Log symptoms only") { open(.checkIn) }
+			Button("Log symptoms only") { open(.checkIn()) }
 				.buttonStyle(.quiet)
 		}
 	}

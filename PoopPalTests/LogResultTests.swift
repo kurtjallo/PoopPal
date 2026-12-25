@@ -77,6 +77,13 @@ struct LogResultTests {
 		#expect(adviceIDs(result(poop(.smoothSnake, .brown, [.vomiting]), after: blood)) == [.symptomToMention])
 	}
 
+	@Test func `a less urgent message never replaces the urgent one that this log causes`() {
+		let blood = poop(.smoothSnake, .red, cause: .unknown, hoursAgo: 48)
+		let green = (1...5).map { poop(.smoothSnake, .green, hoursAgo: Double($0) * 24) }
+		let result = result(poop(.smoothSnake, .green, [.severePain]), after: green + [blood])
+		#expect(adviceIDs(result) == [.seriousSymptom, .unusualColor])
+	}
+
 	@Test func `self-care tips do not stop the celebration`() {
 		let entry = poop(.pebbles)
 		let history = [poop(.pebbles, hoursAgo: 24)]

@@ -2,7 +2,9 @@ import SwiftUI
 
 /// A log screen that a tab opens.
 enum LogRequest: Identifiable {
-	case poop, checkIn
+	/// A past day starts at noon there. Without a day, the time is now.
+	case poop(on: LocalDay? = nil)
+	case checkIn(on: LocalDay? = nil)
 	case edit(LogEntry)
 
 	var id: String {
@@ -12,6 +14,11 @@ enum LogRequest: Identifiable {
 		case .edit(let entry): entry.id.uuidString
 		}
 	}
+}
+
+extension EnvironmentValues {
+	/// True while a log screen is open.
+	@Entry var isLogging = Binding.constant(false)
 }
 
 extension View {
@@ -27,14 +34,19 @@ private struct LogCover: ViewModifier {
 	@Environment(EntryStore.self) private var store
 	@Environment(LoggedEveryPoopAnswer.self) private var loggedEveryPoop
 	@Environment(\.timeZone) private var timeZone
+	@Environment(\.isLogging) private var isLogging
 
 	func body(content: Content) -> some View {
 		content.fullScreenCover(item: $request) { request in
-			switch request {
-			case .poop: LogFlowView(followUp: followUp, onSave: store.save)
-			case .checkIn: CheckInView(followUp: followUp, onSave: store.save)
-			case .edit(let entry): LogFlowView(editing: entry, followUp: followUp, onSave: store.save)
+			Group {
+				switch request {
+				case .poop(let day): LogFlowView(at: day?.noon(in: timeZone), followUp: followUp, onSave: store.save)
+				case .checkIn(let day): CheckInView(at: day?.noon(in: timeZone), followUp: followUp, onSave: store.save)
+				case .edit(let entry): LogFlowView(editing: entry, followUp: followUp, onSave: store.save)
+				}
 			}
+			.onAppear { isLogging.wrappedValue = true }
+			.onDisappear { isLogging.wrappedValue = false }
 		}
 	}
 

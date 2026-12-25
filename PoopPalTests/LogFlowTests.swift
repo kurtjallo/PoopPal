@@ -142,4 +142,19 @@ struct LogFlowTests {
 		#expect(flow.step == .checkIn)
 		#expect(LogFlow(.editing(entry)).step == .checkIn)
 	}
+
+	@Test func `a log for a past day keeps that time, and never a future one`() throws {
+		var saved: [LogEntry] = []
+		let lastWeek = noon.addingTimeInterval(-7 * 86_400)
+		var flow = LogFlow(.poop, at: lastWeek)
+		flow.choose(.smoothSnake)
+		flow.choose(.medium)
+		flow.choose(.brown, now: noon, timeZone: .gmt) { saved.append($0) }
+		#expect(saved.last?.occurredAt == lastWeek)
+		#expect(saved.last?.localDay.text == "2026-12-24")
+
+		var checkIn = LogFlow(.checkIn, at: noon.addingTimeInterval(60))
+		checkIn.checkIn([.fever], now: noon, timeZone: .gmt) { saved.append($0) }
+		#expect(saved.last?.occurredAt == noon)
+	}
 }

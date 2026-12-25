@@ -73,3 +73,16 @@ extension ButtonStyle where Self == PictureCardStyle {
 	}
 	.padding()
 }
+
+/// Shows only the icon. The frame is inside the label, because a frame around a button does not make it easier to tap.
+struct TapTargetIconStyle: LabelStyle {
+	func makeBody(configuration: Configuration) -> some View {
+		configuration.icon
+			.frame(width: 44, height: 44)
+			.contentShape(.rect)
+	}
+}
+
+extension LabelStyle where Self == TapTargetIconStyle {
+	static var tapTargetIcon: TapTargetIconStyle { TapTargetIconStyle() }
+}

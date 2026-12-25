@@ -4,6 +4,7 @@ struct RootView: View {
 	@Binding var invite: OpenedInvite?
 	@Environment(Friends.self) private var friends: Friends?
 	@State private var selection = AppTab.today
+	@State private var isLogging = false
 	@State private var loggedEveryPoop = LoggedEveryPoopAnswer()
 	@State private var timeZone = TimeZone.current
 
@@ -27,10 +28,14 @@ struct RootView: View {
 				}
 			}
 		}
-		.sheet(item: $invite) { AcceptInviteView(invite: $0, friends: friends) }
+		// A sheet from here closes an open log, so the invite waits.
+		.sheet(item: Binding { isLogging ? nil : invite } set: { invite = $0 }) {
+			AcceptInviteView(invite: $0, friends: friends)
+		}
 		.foregroundStyle(.cocoa)
 		.fontDesign(.rounded)
 		.environment(loggedEveryPoop)
+		.environment(\.isLogging, $isLogging)
 		.environment(\.timeZone, timeZone)
 		.onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange).receive(on: RunLoop.main)) { _ in
 			timeZone = .current
@@ -41,13 +46,8 @@ struct RootView: View {
 		switch tab {
 		case .today: TodayView()
 		case .patterns: PatternsView()
+		case .history: HistoryView()
 		case .settings: SettingsView()
-		case .history:
-			ContentUnavailableView(
-				"Coming soon",
-				systemImage: tab.symbol,
-				description: Text("\(tab.title) is not built yet.")
-			)
 		}
 	}
 }
