@@ -14,6 +14,12 @@ enum LogRequest: Identifiable {
 		case .edit(let entry): entry.id.uuidString
 		}
 	}
+
+	/// The same request with the saved values, because a page can still show old ones. Nil if the log is gone.
+	func current(in entries: [LogEntry]) -> LogRequest? {
+		guard case .edit(let shown) = self else { return self }
+		return entries.first { $0.id == shown.id }.map { .edit($0) }
+	}
 }
 
 extension EnvironmentValues {

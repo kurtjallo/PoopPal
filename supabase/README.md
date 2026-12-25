@@ -89,9 +89,9 @@ Check this once on the real project. Sign in with a test account, log something,
 A simulator cannot receive real notifications or open links from a website. You need two iPhones, two Apple Accounts, the server above, and the website with its domain. In the Apple Developer portal, turn on **Associated Domains** and **Push Notifications** for the app.
 
 1. Set `INVITE_DOMAIN` in `Config/Local.xcconfig`, and then run the app from Xcode on both phones.
-2. On phone A, tap **Add a friend** and send the link to phone B in Messages. On phone B, tap the link. The app must open and ask before it adds the friend. Tap the same link again: it must say that the invite does not work.
+2. On phone A, tap **Invite a friend** and send the link to phone B in Messages. On phone B, tap the link. The app must open and ask before it adds the friend. Tap the same link again: it must say that the invite does not work.
 3. Send a new link. On phone B, open it in Safari, and then tap **Open in PoopPal**. The app must open and ask again.
-4. On phone B, turn on notifications under the friends on the Today screen, and then lock the phone. On phone A, log a poop. Phone B must show "You have an update from" and the name, and nothing else. Tap it: the Today screen must open with the new time.
+4. On phone B, turn on notifications on the Friends tab, and then lock the phone. On phone A, log a poop. Phone B must show "You have an update from" and the name, and nothing else. Tap it: the Friends tab must open with the new time.
 5. On phone A, edit that log. Phone B must stay silent.
 6. Wait 5 minutes between two logs, because the server sends at most one notification in that time. Turn off **Friend updates** on phone B and log again on phone A. Then turn it on, sign out on phone B, and log again. Phone B must stay silent both times.
 7. Repeat step 4 with a TestFlight build on phone B. Xcode builds use Apple's Sandbox service, and TestFlight and App Store builds use Production. In the `push_tokens` table, `sandbox` must be true for the first and false for the second.

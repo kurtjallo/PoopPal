@@ -181,15 +181,18 @@ A doctor must review the conditions and wording before launch. The sources descr
 
 ## Screens
 
-1. **Today:** your own card, then one card for each friend.
-	- Before your first log of the day, your card asks "Did you poop today?" with **Yes, log it** and **Not yet**. **Not yet** closes the question and saves nothing.
-	- After a log, your card shows "2 times today" with the time of each, and an **Add another** button.
-	- A friend's card shows the same count and times, or "Nothing logged yet".
-2. **Log:** shape, size, and color, then optional symptoms.
-3. **History:** a calendar and a list of past logs.
-4. **Patterns:** how often you go, and your common shapes, sizes, and colors.
-5. **Friend:** what they share with you, and what you share with them.
-6. **Settings:** pause sharing, export, delete account, and privacy.
+The app has four tabs.
+
+1. **Home** is about today.
+	- Before your first log of the day, the capybara asks "Did you poop today?" with **Yes, log it!** and **Not yet**. **Not yet** closes the question, saves nothing, and says "No rush!".
+	- After a log, the screen turns blue and shows "2 times today!", each poop with its time, and **Log another**.
+	- **Log symptoms only** saves a check-in.
+	- A health question or advice comes first. The screen is then plain, without the capybara.
+2. **Tracker** is about the past: a month calendar, your usual rhythm, and the logs of the chosen day. You can add, edit, and delete logs there. The rhythm card opens the charts: how often you go, and your common shapes, sizes, and colors.
+3. **Friends** has **Invite a friend** and one card for each friend, with the times and a count such as "2×", or "Nothing logged yet". A card opens what they share with you, and what you share with them.
+4. **Settings:** account and backup, pause sharing, blocked people, notifications, export, privacy, and delete account.
+
+The log flow opens over the tabs. It asks for shape, size, and color, one question at a time. Symptoms are optional.
 
 The usual rhythm is the middle gap between your recent poops. The app shows it after 10 logs.
 
@@ -199,9 +202,14 @@ The usual rhythm is the middle gap between your recent poops. The app shows it a
 
 - Ask one question per screen, with large picture choices and few words.
 - Move to the next question on tap. A **Next** button is not needed.
-- Use teal for actions, brown for text and drawings, and yellow for progress.
+- Each tab has its own strong color at the top. It is the same in light and dark mode. Below it, dark mode uses warm, dark browns.
+- Home and Friends show the capybara in a tiled bathroom. The tiles and the floor are drawn in the color of the header.
+- Buttons and cards are thick, with a solid edge under them. A pressed button moves down onto its edge.
+- Use blue for actions, and yellow for progress and the chosen day. Text on a header color is dark brown, never white.
+- Titles and big numbers use Baloo 2, the typeface of the logo. All other text uses the rounded system font. `Typography.swift` lists every style.
 - Celebrate the log, not how often someone goes. Do not add streaks, leaderboards, or guilt reminders.
-- Do not celebrate a log that triggers a health question or warning. Show a calm screen instead.
+- Do not celebrate a log that triggers a health question or warning. Show a calm screen instead, without the capybara. It also stays away when a log with a health answer does not save.
+- Next to very large text, the picture shrinks and then goes away before any words are cut off.
 
 ## Privacy and safety
 

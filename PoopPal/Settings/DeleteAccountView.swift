@@ -24,7 +24,7 @@ struct DeleteAccountView: View {
 
 	var body: some View {
 		NavigationStack {
-			List {
+			CardPage {
 				switch step {
 				case .confirm: confirm
 				case .appleDidNotFinish: appleDidNotFinish
@@ -33,7 +33,7 @@ struct DeleteAccountView: View {
 			}
 			.disabled(isBusy)
 			.overlay { if isBusy { ProgressView().controlSize(.large) } }
-			.navigationTitle(isDeleted ? "Deleted" : "Delete?")
+			.pageBar(isDeleted ? "Deleted" : "Delete account?")
 			.toolbar {
 				if !isDeleted {
 					ToolbarItem(placement: .cancellationAction) {
@@ -56,59 +56,59 @@ struct DeleteAccountView: View {
 	}
 
 	@ViewBuilder private var confirm: some View {
-		Section {
-			Text("This deletes your account, your backup, your name, your friends, and everything else on the server. It cannot be undone.")
-			Text("The log on this phone stays. You can decide about it in the next step.")
+		CardGroup {
+			line("This deletes your account, your backup, your name, your friends, and everything else on the server. It cannot be undone.")
+			line("The log on this phone stays. You can decide about it in the next step.")
 		}
-		Section {
+		CardGroup(note: "Save a copy first if you want to keep one.") {
 			switch wholeLog {
 			case .downloading:
 				HStack(spacing: 12) {
 					ProgressView()
-					Text("Getting your whole log")
+					Text("Getting your whole log").font(.reading)
 				}
+				.cardRow()
 				.accessibilityElement(children: .combine)
 			case .here:
 				ExportLink(entries: account.store.entries)
 			case .maybeIncomplete:
-				Text("The app could not get your whole backup. Logs from another phone may be missing here. If you delete your account now, those logs are gone for good.")
-				Button("Try again") { Task { await downloadWholeLog() } }
+				line("The app could not get your whole backup. Logs from another phone may be missing here. If you delete your account now, those logs are gone for good.")
+				Button("Try again") { Task { await downloadWholeLog() } }.buttonStyle(.row(.action))
 				ExportLink(entries: account.store.entries)
 			}
-		} footer: {
-			Text("Save a copy first if you want to keep one.")
 		}
-		Section {
+		CardGroup(note: "Apple asks you to sign in once more, so the app can also cancel its Apple login.") {
 			Button("Delete account", role: .destructive) { Task { await askApple() } }
+				.buttonStyle(.row(.danger))
 				.disabled(wholeLog == .downloading)
-		} footer: {
-			Text("Apple asks you to sign in once more, so the app can also cancel its Apple login.")
 		}
 	}
 
 	@ViewBuilder private var appleDidNotFinish: some View {
-		Section {
-			Text("The Apple sign-in did not finish. You can still delete your account. You then remove the app from your Apple Account yourself.")
+		CardGroup {
+			line("The Apple sign-in did not finish. You can still delete your account. You then remove the app from your Apple Account yourself.")
 		}
-		Section {
-			Button("Try the Apple sign-in again") { Task { await askApple() } }
-			Button("Delete account anyway", role: .destructive) { Task { await delete(appleCode: nil) } }
+		CardGroup {
+			Button("Try the Apple sign-in again") { Task { await askApple() } }.buttonStyle(.row(.action))
+			Button("Delete account anyway", role: .destructive) { Task { await delete(appleCode: nil) } }.buttonStyle(.row(.danger))
 		}
 	}
 
 	@ViewBuilder private func deleted(_ appleRevoked: Bool) -> some View {
-		Section {
-			Text("Your account is deleted, with everything it had on the server.")
+		CardGroup {
+			line("Your account is deleted, with everything it had on the server.")
 			if !appleRevoked {
-				Text("The Apple login is not cancelled. To remove it, open the Settings app, tap your name, tap **Sign in with Apple**, and then choose PoopPal.")
+				line("The Apple login is not cancelled. To remove it, open the Settings app, tap your name, tap **Sign in with Apple**, and then choose PoopPal.")
 			}
 		}
-		Section {
-			Button("Keep the log on this phone") { dismiss() }
-			Button("Delete the log on this phone", role: .destructive, action: eraseLog)
-		} footer: {
-			Text("If you delete the log now, there is no copy left unless you exported one.")
+		CardGroup(note: "If you delete the log now, there is no copy left unless you exported one.") {
+			Button("Keep the log on this phone") { dismiss() }.buttonStyle(.row(.action))
+			Button("Delete the log on this phone", role: .destructive, action: eraseLog).buttonStyle(.row(.danger))
 		}
+	}
+
+	private func line(_ text: LocalizedStringKey) -> some View {
+		Text(text).font(.reading).cardRow()
 	}
 
 	private func downloadWholeLog() async {

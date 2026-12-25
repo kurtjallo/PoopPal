@@ -81,44 +81,38 @@ private struct ConsentStep: View {
 	@State private var nonce = Nonce()
 
 	var body: some View {
-		List {
-			Section {
-				PrivacyPoints()
-			} header: {
-				Text("Nothing is sent until you continue.")
-					.textCase(nil)
-			} footer: {
-				if logCount > 0 {
-					Text("\(logCount == 1 ? "The log" : "All \(logCount) logs") on this phone will be added to your account.")
-				}
+		CardPage {
+			MascotView(mood: .privacy)
+				.frame(maxWidth: .infinity, maxHeight: 150)
+			Text("Nothing is sent until you continue.").font(.heading).accessibilityAddTraits(.isHeader)
+			PrivacyPoints()
+			if logCount > 0 {
+				Text("\(logCount == 1 ? "The log" : "All \(logCount) logs") on this phone will be added to your account.")
+					.font(.reading)
 			}
 		}
-		.navigationTitle("Backup")
-		.safeAreaInset(edge: .bottom) {
-			VStack(spacing: 8) {
-				Text("If you continue, you agree that we store this data for you.")
-					.font(.footnote)
-					.multilineTextAlignment(.center)
-				SignInWithAppleButton(.continue) { request in
-					nonce = Nonce()
-					request.prepareSignIn(nonce)
-				} onCompletion: { result in
-					switch result {
-					case .success(let authorization):
-						if let login = AppleLogin(authorization, nonce: nonce) {
-							onLogin(login)
-						} else {
-							onFailure(ServerError.unavailable)
-						}
-					case .failure(let error): onFailure(error)
+		.pageBar("Backup")
+		.bottomBar {
+			Text("If you continue, you agree that we store this data for you.")
+				.font(.supporting)
+				.multilineTextAlignment(.center)
+			SignInWithAppleButton(.continue) { request in
+				nonce = Nonce()
+				request.prepareSignIn(nonce)
+			} onCompletion: { result in
+				switch result {
+				case .success(let authorization):
+					if let login = AppleLogin(authorization, nonce: nonce) {
+						onLogin(login)
+					} else {
+						onFailure(ServerError.unavailable)
 					}
+				case .failure(let error): onFailure(error)
 				}
-				.signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
-				.id(colorScheme)
-				.frame(height: 52)
 			}
-			.padding()
-			.background(.bar)
+			.signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
+			.id(colorScheme)
+			.frame(height: 52)
 		}
 	}
 }
@@ -128,22 +122,20 @@ private struct NameStep: View {
 	let onAnswer: (String) -> Void
 
 	var body: some View {
-		Form {
-			Section {
+		CardPage {
+			CardGroup(note: "Friends you add will see this name. Use 1 to \(DisplayName.maxLength) characters.") {
 				TextField("Name", text: $name)
+					.font(.cardTitle)
 					.textContentType(.givenName)
 					.submitLabel(.done)
 					.onSubmit(save)
-			} footer: {
-				Text("Friends you add will see this name. Use 1 to \(DisplayName.maxLength) characters.")
+					.cardRow()
 			}
 			Button("Continue", action: save)
 				.buttonStyle(.main)
 				.disabled(DisplayName.clean(name) == nil)
-				.listRowInsets(EdgeInsets())
-				.listRowBackground(Color.clear)
 		}
-		.navigationTitle("Your name")
+		.pageBar("Your name")
 	}
 
 	private func save() {
@@ -158,25 +150,28 @@ private struct ReplaceLogStep: View {
 	@State private var isConfirming = false
 
 	var body: some View {
-		List {
-			Section {
+		CardPage {
+			CardGroup {
 				Text("The log on this phone belongs to another account. To keep it private, the app will not add it to yours.")
+					.font(.reading)
+					.cardRow()
 				if waitingCount > 0 {
 					Text("\(waitingCount == 1 ? "1 change is" : "\(waitingCount) changes are") not in the other account's backup yet.")
+						.font(.reading)
+						.cardRow()
 				}
 			}
-			Section {
+			CardGroup(note: "Tap Not now to keep the log and stay signed out.") {
 				ExportLink(entries: entries)
 				Button("Delete the log on this phone and continue", role: .destructive) { isConfirming = true }
+					.buttonStyle(.row(.danger))
 					.confirmationDialog("Delete the log on this phone?", isPresented: $isConfirming, titleVisibility: .visible) {
 						Button("Delete the log", role: .destructive, action: onReplace)
 					} message: {
 						Text("The other account's backup does not change.")
 					}
-			} footer: {
-				Text("Tap Not now to keep the log and stay signed out.")
 			}
 		}
-		.navigationTitle("Not your log")
+		.pageBar("Not your log")
 	}
 }

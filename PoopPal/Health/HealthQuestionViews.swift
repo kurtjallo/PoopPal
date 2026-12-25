@@ -41,14 +41,14 @@ struct HealthQuestionCard<Answers: View>: View {
 	@ViewBuilder let answers: Answers
 
 	var body: some View {
-		VStack(alignment: .leading, spacing: 6) {
+		VStack(alignment: .leading, spacing: 10) {
 			Text(title)
 				.font(.screenTitle)
 				.accessibilityAddTraits(.isHeader)
 			Text(detail)
-				.font(.supporting)
+				.font(.reading)
 				.foregroundStyle(.mutedText)
-				.padding(.bottom, 12)
+				.padding(.bottom, 6)
 			answers
 		}
 		.foregroundStyle(.cocoa)
@@ -77,7 +77,7 @@ struct AnswerButton: View {
 			.padding(.horizontal, 16)
 			.padding(.vertical, 12)
 		}
-		.buttonStyle(.pictureCard())
+		.buttonStyle(.card())
 	}
 }
 

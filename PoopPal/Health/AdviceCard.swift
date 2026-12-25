@@ -3,24 +3,24 @@ import SwiftUI
 struct AdviceCard: View {
 	let advice: Advice
 
+	@Environment(\.dynamicTypeSize) private var textSize
+
 	var body: some View {
 		VStack(alignment: .leading, spacing: 12) {
-			Label {
+			HStack(spacing: 12) {
+				if !textSize.isAccessibilitySize { IconTile(symbol: advice.urgency.symbol, color: .adviceIcon) }
 				Text(advice.urgency.title)
-			} icon: {
-				Image(systemName: advice.urgency.symbol)
-					.foregroundStyle(advice.urgency.color)
+					.font(.heading)
+					.accessibilityAddTraits(.isHeader)
 			}
-			.font(.cardTitle)
-			.accessibilityAddTraits(.isHeader)
 
 			Text(advice.message)
-				.font(.supporting)
+				.font(.reading)
 				.fixedSize(horizontal: false, vertical: true)
 
 			Link(destination: advice.source.url) {
 				Text("Read more from \(advice.source.name)")
-					.font(.supporting.bold())
+					.font(.reading.weight(.heavy))
 					.foregroundStyle(.action)
 					.multilineTextAlignment(.leading)
 					.frame(minHeight: 44)
@@ -30,7 +30,7 @@ struct AdviceCard: View {
 		.frame(maxWidth: .infinity, alignment: .leading)
 		.foregroundStyle(.cocoa)
 		.padding(20)
-		.background(.softCard, in: .rect(cornerRadius: 26))
+		.chunky(advice.urgency == .selfCare ? .sun : .advice)
 	}
 }
 
@@ -50,14 +50,6 @@ private extension Urgency {
 		case .soon: "calendar"
 		case .rightAway: "stethoscope"
 		case .emergency: "phone.fill"
-		}
-	}
-
-	var color: Color {
-		switch self {
-		case .selfCare, .soon: .action
-		case .rightAway: .orange
-		case .emergency: .red
 		}
 	}
 }

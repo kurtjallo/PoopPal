@@ -4,45 +4,43 @@ struct RootView: View {
 	@Binding var invite: OpenedInvite?
 	@Environment(Friends.self) private var friends: Friends?
 	@Environment(PushInbox.self) private var inbox: PushInbox?
-	@State private var selection = AppTab.today
-	/// The friend that is open on the Today tab.
-	@State private var openFriend: [Friend.ID] = []
+	@State private var selection = AppTab.home
+	/// The pages that are open on top of each tab.
+	@State private var openPages: [AppTab: NavigationPath] = [:]
 	@State private var isLogging = false
 	@State private var loggedEveryPoop = LoggedEveryPoopAnswer()
 	@State private var timeZone = TimeZone.current
 
-	init(invite: Binding<OpenedInvite?>) {
-		_invite = invite
-		// SwiftUI has no way to color a navigation title.
-		UINavigationBar.appearance().largeTitleTextAttributes = [.foregroundColor: UIColor.cocoa]
-		UINavigationBar.appearance().titleTextAttributes = [.foregroundColor: UIColor.cocoa]
-	}
-
 	var body: some View {
-		TabView(selection: $selection) {
-			ForEach(AppTab.allCases) { tab in
-				Tab(tab.title, systemImage: tab.symbol, value: tab) {
-					if tab == .today {
-						NavigationStack(path: $openFriend) { root(of: tab) }
-					} else {
-						NavigationStack { root(of: tab) }
+		VStack(spacing: 0) {
+			TabView(selection: $selection) {
+				ForEach(AppTab.allCases) { tab in
+					Tab(tab.title, systemImage: "circle", value: tab) {
+						NavigationStack(path: pages(of: tab)) { screen(for: tab) }
+							.toolbarVisibility(.hidden, for: .tabBar)
 					}
 				}
 			}
+			TabBar(selection: selection) { tab in
+				if tab == selection { openPages[tab] = nil }
+				selection = tab
+			}
 		}
+		.ignoresSafeArea(.keyboard)
 		// A sheet from here closes an open log, so the invite waits.
 		.sheet(item: Binding { isLogging ? nil : invite } set: { invite = $0 }) {
 			AcceptInviteView(invite: $0, friends: friends)
 		}
 		.onChange(of: inbox?.taps ?? 0, initial: true) { _, taps in
 			guard taps > 0 else { return }
-			selection = .today
-			openFriend = []
+			selection = .friends
+			openPages[.friends] = nil
 			Task { await friends?.refresh() }
 		}
 		.onChange(of: inbox?.arrivals) { Task { await friends?.refresh() } }
 		.foregroundStyle(.cocoa)
-		.fontDesign(.rounded)
+		.font(.reading)
+		.tint(.action)
 		.environment(loggedEveryPoop)
 		.environment(\.isLogging, $isLogging)
 		.environment(\.timeZone, timeZone)
@@ -51,18 +49,15 @@ struct RootView: View {
 		}
 	}
 
-	private func root(of tab: AppTab) -> some View {
-		screen(for: tab)
-			.frame(maxWidth: .infinity, maxHeight: .infinity)
-			.background(.screen)
-			.navigationTitle(tab.title)
+	private func pages(of tab: AppTab) -> Binding<NavigationPath> {
+		Binding { openPages[tab] ?? NavigationPath() } set: { openPages[tab] = $0 }
 	}
 
 	@ViewBuilder private func screen(for tab: AppTab) -> some View {
 		switch tab {
-		case .today: TodayView()
-		case .patterns: PatternsView()
-		case .history: HistoryView()
+		case .home: HomeView()
+		case .tracker: TrackerView()
+		case .friends: FriendsView()
 		case .settings: SettingsView()
 		}
 	}

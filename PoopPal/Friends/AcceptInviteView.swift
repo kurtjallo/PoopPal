@@ -44,7 +44,8 @@ struct AcceptInviteView: View {
 			case (_, .done(let friend)): done(friend)
 			case (.broken, _), (_, .failed): message(
 				"This invite does not work",
-				"Ask your friend for a new link. A link works once and expires after 48 hours."
+				"Ask your friend for a new link. A link works once and expires after 48 hours.",
+				mood: .oops
 			)
 			}
 		} else {
@@ -53,54 +54,46 @@ struct AcceptInviteView: View {
 	}
 
 	private func confirm(_ code: String, _ friends: Friends) -> some View {
-		List {
-			Section {
-				InvitePoints(isSharingPaused: friends.account.profile?.isSharingPaused == true)
-			} header: {
-				Text("Someone sent you an invite. Accept it only if you know who it is from.").textCase(nil)
-			}
+		CardPage {
+			Text("Someone sent you an invite. Accept it only if you know who it is from.").font(.reading)
+			InvitePoints(isSharingPaused: friends.account.profile?.isSharingPaused == true)
 		}
-		.navigationTitle("Share with a friend?")
-		.navigationBarTitleDisplayMode(.inline)
-		.safeAreaInset(edge: .bottom) {
-			VStack(spacing: 8) {
-				if friends.owner == nil {
-					Text("You need an account to add a friend. After you sign in, you can still say no.")
-						.font(.footnote)
-						.multilineTextAlignment(.center)
-					Button("Sign in") { isSigningIn = true }
-						.buttonStyle(.main)
-						.sheet(isPresented: $isSigningIn) { SignInView(account: friends.account) }
-				} else {
-					Button("Add friend") { accept(code, friends) }
-						.buttonStyle(.main)
-						.disabled(isBusy)
-				}
+		.pageBar("Share with a friend?")
+		.bottomBar {
+			if friends.owner == nil {
+				Text("You need an account to add a friend. After you sign in, you can still say no.")
+					.font(.supporting)
+					.multilineTextAlignment(.center)
+				Button("Sign in") { isSigningIn = true }
+					.buttonStyle(.main)
+					.sheet(isPresented: $isSigningIn) { SignInView(account: friends.account) }
+			} else {
+				Button("Add friend") { accept(code, friends) }
+					.buttonStyle(.main)
+					.disabled(isBusy)
 			}
-			.padding()
-			.background(.bar)
 		}
 	}
 
 	private func done(_ friend: Friend?) -> some View {
 		message(
 			friend.map { "You and \($0.name) are friends" } ?? "You are friends",
-			"Tap your friend on the Today screen to change what you share."
+			"Tap your friend on the Friends tab to change what you share."
 		)
 	}
 
-	private func message(_ title: String, _ text: String) -> some View {
-		VStack(spacing: 12) {
-			Spacer()
-			Text(title).font(.screenTitle).accessibilityAddTraits(.isHeader)
-			Text(text).font(.supporting).foregroundStyle(.mutedText)
-			Spacer()
-			Button("Done") { dismiss() }.buttonStyle(.main)
+	private func message(_ title: String, _ text: String, mood: MascotView.Mood = .friends) -> some View {
+		CardPage {
+			VStack(spacing: 14) {
+				MascotView(mood: mood).frame(height: 240)
+				Text(title).font(.screenTitle).accessibilityAddTraits(.isHeader)
+				Text(text).font(.reading).foregroundStyle(.mutedText)
+			}
+			.multilineTextAlignment(.center)
+			.frame(maxWidth: .infinity)
+			.padding(.top, 24)
 		}
-		.multilineTextAlignment(.center)
-		.foregroundStyle(.cocoa)
-		.padding(22)
-		.frame(maxWidth: .infinity)
+		.bottomBar { Button("Done") { dismiss() }.buttonStyle(.main) }
 	}
 
 	private func accept(_ code: String, _ friends: Friends) {

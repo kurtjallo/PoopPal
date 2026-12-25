@@ -1,56 +1,123 @@
 import SwiftUI
 
-struct AccountSection: View {
+/// The card at the top of Settings.
+struct AccountCard: View {
 	static let onlyOnThisPhone = "Your log is only on this phone. If you lose the phone or delete the app, you lose the log."
 
-	let account: Account
+	/// Nil if this build has no server.
+	let account: Account?
 	@State private var isSigningIn = false
-	@State private var isSigningOut = false
-	@State private var signOutFailed = false
 
 	var body: some View {
-		Section {
+		if let account {
 			switch account.phase {
-			case .signedOut: signedOut
-			case .signedIn: signedIn
+			case .signedOut:
+				Button { isSigningIn = true } label: {
+					row(account.isBackupPaused ? "Sign in again" : "Back up your log", signedOutNote(account), opensPage: true)
+				}
+				.buttonStyle(.card())
+				.sheet(isPresented: $isSigningIn) { SignInView(account: account) }
+			case .signedIn:
+				NavigationLink(value: SettingsView.Page.account) {
+					row(account.profile?.name ?? "Your account", BackupWords(account: account).title, opensPage: true)
+				}
+				.buttonStyle(.card())
 			}
-		} header: {
-			Text("Account and backup")
-		} footer: {
-			if account.phase == .signedOut {
-				Text(signedOutNote)
-			}
-		}
-		.sheet(isPresented: $isSigningIn) { SignInView(account: account) }
-		.alert("Your log could not be deleted", isPresented: $signOutFailed) {} message: {
-			Text("You are still signed in. Try again.")
+		} else {
+			row("Accounts are not available yet", Self.onlyOnThisPhone, opensPage: false)
+				.chunky(.card)
+				.accessibilityElement(children: .combine)
 		}
 	}
 
-	private var signedOutNote: String {
+	private func signedOutNote(_ account: Account) -> String {
 		if account.accountDisappeared { return "Your account was deleted. " + Self.onlyOnThisPhone }
 		if account.isBackupPaused { return "You are signed out. New logs stay on this phone until you sign in again." }
 		return Self.onlyOnThisPhone
 	}
 
-	private var signedOut: some View {
-		Button(account.isBackupPaused ? "Sign in again" : "Back up your log", systemImage: "icloud.and.arrow.up") {
-			isSigningIn = true
+	private func row(_ title: String, _ detail: String, opensPage: Bool) -> some View {
+		HStack(spacing: 14) {
+			MascotFace()
+			VStack(alignment: .leading, spacing: 2) {
+				Text(title).font(.cardTitle)
+				Text(detail).font(.supporting).foregroundStyle(.mutedText)
+			}
+			.multilineTextAlignment(.leading)
+			.frame(maxWidth: .infinity, alignment: .leading)
+			if opensPage { Chevron() }
+		}
+		.padding(.horizontal, 16)
+		.padding(.vertical, 12)
+	}
+}
+
+/// The capybara as a profile picture.
+private struct MascotFace: View {
+	@Environment(\.dynamicTypeSize) private var textSize
+
+	var body: some View {
+		if !textSize.isAccessibilitySize {
+			Image(.mascotLaughing)
+				.resizable()
+				.scaledToFit()
+				.frame(width: 130, height: 150)
+				.offset(x: -3, y: 46)
+				.frame(width: 62, height: 62)
+				.background(.headerBlue)
+				.clipShape(.circle)
+				.accessibilityHidden(true)
+		}
+	}
+}
+
+/// Your name, the backup, and sign out.
+struct AccountView: View {
+	let account: Account
+	@State private var isSigningOut = false
+	@State private var signOutFailed = false
+
+	var body: some View {
+		let backup = BackupWords(account: account)
+		CardPage {
+			CardGroup(title: "Backup") {
+				if let name = account.profile?.name {
+					detailRow("Name", name)
+				}
+				detailRow(backup.title, backup.detail)
+				if backup.canRetry {
+					Button { account.sync(downloading: true) } label: {
+						TileLabel(title: "Back up now", symbol: "arrow.clockwise", color: .actionFill)
+					}
+					.buttonStyle(.row)
+				}
+			}
+			CardGroup {
+				Button { isSigningOut = true } label: {
+					TileLabel(title: "Sign out", symbol: "rectangle.portrait.and.arrow.right", color: .tileOrange)
+				}
+				.buttonStyle(.row)
+				.confirmationDialog("Sign out?", isPresented: $isSigningOut, titleVisibility: .visible) {
+					Button("Sign out and keep the log here") { signOut(erasingLog: false) }
+					Button("Sign out and delete the log here", role: .destructive) { signOut(erasingLog: true) }
+				} message: {
+					Text(signOutMessage)
+				}
+			}
+		}
+		.pageBar("Your account", color: .blue)
+		.alert("Your log could not be deleted", isPresented: $signOutFailed) {} message: {
+			Text("You are still signed in. Try again.")
 		}
 	}
 
-	@ViewBuilder private var signedIn: some View {
-		if let name = account.profile?.name {
-			LabeledContent("Name", value: name)
+	private func detailRow(_ title: String, _ detail: String?) -> some View {
+		VStack(alignment: .leading, spacing: 2) {
+			Text(title).font(.cardTitle)
+			if let detail { Text(detail).font(.supporting).foregroundStyle(.mutedText) }
 		}
-		BackupStatus(account: account)
-		Button("Sign out", systemImage: "rectangle.portrait.and.arrow.right") { isSigningOut = true }
-			.confirmationDialog("Sign out?", isPresented: $isSigningOut, titleVisibility: .visible) {
-				Button("Sign out and keep the log here") { signOut(erasingLog: false) }
-				Button("Sign out and delete the log here", role: .destructive) { signOut(erasingLog: true) }
-			} message: {
-				Text(signOutMessage)
-			}
+		.cardRow()
+		.accessibilityElement(children: .combine)
 	}
 
 	private var signOutMessage: String {
@@ -72,28 +139,17 @@ struct AccountSection: View {
 	}
 }
 
-private struct BackupStatus: View {
+private struct BackupWords {
 	let account: Account
 
-	var body: some View {
-		VStack(alignment: .leading, spacing: 2) {
-			Text(title)
-			if let detail { Text(detail).font(.footnote).foregroundStyle(.secondary) }
-		}
-		.accessibilityElement(children: .combine)
-		if canRetry {
-			Button("Back up now", systemImage: "arrow.clockwise") { account.sync(downloading: true) }
-		}
-	}
-
-	private var canRetry: Bool {
+	var canRetry: Bool {
 		switch account.backup {
 		case .waitingForConnection, .failed: true
 		case .running, .done: false
 		}
 	}
 
-	private var title: String {
+	var title: String {
 		switch account.backup {
 		case .running: "Backing up"
 		case .done: "Backed up"
@@ -102,7 +158,7 @@ private struct BackupStatus: View {
 		}
 	}
 
-	private var detail: String? {
+	var detail: String? {
 		switch account.backup {
 		case .running: return nil
 		case .done(let date): return date.formatted(date: .abbreviated, time: .shortened)

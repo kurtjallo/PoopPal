@@ -1,38 +1,41 @@
 import SwiftUI
 
-/// The app's character, as a rounded picture card. The drawings are in `Assets.xcassets/Mascot`.
-/// The card keeps its colored background, because the white toilet disappears on a white screen.
-/// VoiceOver skips it.
+/// The app's character, without a background. VoiceOver skips it.
+///
+/// It fills the space it gets. Next to very large text it shrinks and then goes away, so it never pushes words off the screen.
 struct MascotView: View {
-	enum Pose: CaseIterable {
-		case waiting, celebrating, friends
+	enum Mood: CaseIterable {
+		case hello, waiting, laughing, celebrating, friends, privacy, oops
+	}
 
-		/// Smaller next to very large text, so the picture does not push the words off the screen.
-		/// Smaller above the invite, so more of what a friend can see stays in view.
-		func width(at textSize: DynamicTypeSize) -> CGFloat {
-			if textSize.isAccessibilitySize { return 96 }
-			return self == .friends ? 130 : 200
+	let mood: Mood
+	@Environment(\.dynamicTypeSize) private var textSize
+
+	static func isShown(at textSize: DynamicTypeSize) -> Bool { textSize <= .accessibility2 }
+
+	static func maxHeight(at textSize: DynamicTypeSize) -> CGFloat {
+		textSize.isAccessibilitySize ? 110 : .infinity
+	}
+
+	var body: some View {
+		if Self.isShown(at: textSize) {
+			Image(picture)
+				.resizable()
+				.scaledToFit()
+				.frame(maxHeight: Self.maxHeight(at: textSize))
+				.accessibilityHidden(true)
 		}
 	}
 
-	let pose: Pose
-	@Environment(\.dynamicTypeSize) private var textSize
-
-	var body: some View {
-		let width = pose.width(at: textSize)
-		Image(picture)
-			.resizable()
-			.scaledToFit()
-			.frame(width: width)
-			.clipShape(.rect(cornerRadius: width * 0.2, style: .continuous))
-			.accessibilityHidden(true)
-	}
-
 	private var picture: ImageResource {
-		switch pose {
+		switch mood {
+		case .hello: .mascotHello
 		case .waiting: .mascotWaiting
+		case .laughing: .mascotLaughing
 		case .celebrating: .mascotCelebrating
 		case .friends: .mascotFriends
+		case .privacy: .mascotPrivacy
+		case .oops: .mascotOops
 		}
 	}
 }
@@ -42,8 +45,18 @@ extension HealthCheck {
 	var allowsMascot: Bool { questions.isEmpty && advice.isEmpty }
 }
 
+extension LogEntry {
+	/// False if the log holds a health answer or leads to a health question.
+	/// The character then stays away, also when the log does not save.
+	var allowsMascot: Bool {
+		guard let poop else { return false }
+		return symptoms.isEmpty && poop.colorCause == nil && poop.color != .red && poop.color != .black
+	}
+}
+
 #Preview {
 	ScrollView {
-		ForEach(MascotView.Pose.allCases, id: \.self) { MascotView(pose: $0) }
+		ForEach(MascotView.Mood.allCases, id: \.self) { MascotView(mood: $0).frame(height: 200) }
 	}
+	.background(.headerBlue)
 }

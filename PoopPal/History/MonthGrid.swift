@@ -7,23 +7,30 @@ struct MonthGrid: View {
 
 	@Environment(\.calendar) private var localCalendar
 
+	private var hasCheckIns: Bool {
+		month.weeks(firstWeekday: 1).joined().contains { day in
+			day.map { calendar.entries(on: $0).contains { $0.poop == nil } } ?? false
+		}
+	}
+
 	var body: some View {
-		VStack(spacing: 8) {
+		VStack(spacing: 6) {
 			HStack {
 				arrow("Previous month", "chevron.left") { month = month.previous }
-				Text(month.firstDay.monthText)
-					.font(.cardTitle)
+				Text(month.firstDay.year == calendar.today.year ? month.firstDay.monthName : month.firstDay.monthText)
+					.font(.heading)
 					.frame(maxWidth: .infinity)
+					.accessibilityLabel(month.firstDay.monthText)
 					.accessibilityAddTraits(.isHeader)
 				arrow("Next month", "chevron.right") { month = month.next }
 					.disabled(month >= calendar.lastMonth)
 					.opacity(month >= calendar.lastMonth ? 0.35 : 1)
 			}
-			Grid(horizontalSpacing: 0, verticalSpacing: 4) {
+			Grid(horizontalSpacing: 3, verticalSpacing: 5) {
 				GridRow {
 					ForEach(0..<7, id: \.self) { column in
 						Text(weekdayLetter(column))
-							.font(.supporting)
+							.font(.supporting.weight(.heavy))
 							.foregroundStyle(.mutedText)
 							.frame(maxWidth: .infinity)
 					}
@@ -41,6 +48,15 @@ struct MonthGrid: View {
 					}
 				}
 			}
+			if hasCheckIns {
+				HStack(spacing: 6) {
+					CheckInMark()
+					Text("Check-in")
+				}
+				.font(.supporting)
+				.foregroundStyle(.mutedText)
+				.accessibilityHidden(true)
+			}
 		}
 		// Seven columns cannot hold larger numbers. Touch and hold shows the date in large text.
 		.dynamicTypeSize(...DynamicTypeSize.accessibility1)
@@ -53,8 +69,9 @@ struct MonthGrid: View {
 	private func arrow(_ title: String, _ symbol: String, action: @escaping () -> Void) -> some View {
 		Button(title, systemImage: symbol, action: action)
 			.labelStyle(.tapTargetIcon)
-			.font(.cardTitle)
-			.foregroundStyle(.action)
+			.accessibilityLabel(title)
+			.font(.system(size: 20, weight: .black))
+			.foregroundStyle(.mutedText)
 	}
 
 	private func cell(_ day: LocalDay) -> some View {
@@ -72,7 +89,7 @@ struct MonthGrid: View {
 		}
 		.buttonStyle(.plain)
 		.disabled(!calendar.canOpen(day))
-		.opacity(calendar.canOpen(day) ? 1 : 0.35)
+		.opacity(calendar.canOpen(day) ? 1 : 0.45)
 		.accessibilityLabel(day == calendar.today ? "Today, \(day.longText)" : day.longText)
 		.accessibilityValue(spokenCounts(poops: poops, checkIns: checkIns))
 		.accessibilityAddTraits(day == selected ? .isSelected : [])
@@ -87,6 +104,7 @@ struct MonthGrid: View {
 	}
 }
 
+/// A day with a poop shows the poop instead of the number.
 private struct DayCell: View {
 	let day: LocalDay
 	let hasPoops: Bool
@@ -94,49 +112,42 @@ private struct DayCell: View {
 	let isSelected: Bool
 	let isToday: Bool
 
+	private let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+
 	var body: some View {
-		VStack(spacing: 3) {
-			Text(day.day, format: .number)
-				.font(.system(.body, design: .rounded, weight: isToday || isSelected ? .heavy : .medium))
-				.foregroundStyle(isSelected ? .onAction : isToday ? .action : .cocoa)
-				.minimumScaleFactor(0.6)
-				.lineLimit(1)
-			HStack(spacing: 4) {
-				if hasPoops {
-					Circle().fill(isSelected ? .onAction : .stoolBrown).frame(width: 8)
-				}
-				if hasCheckIns {
-					Circle().strokeBorder(isSelected ? .onAction : .action, lineWidth: 2).frame(width: 8)
-				}
+		Group {
+			if hasPoops {
+				PoopSwirl()
+			} else {
+				Text(day.day, format: .number)
+					.font(.system(.callout, design: .rounded, weight: .heavy))
+					.foregroundStyle(isSelected ? .onHeader : .mutedText)
+					.minimumScaleFactor(0.6)
+					.lineLimit(1)
 			}
-			.frame(height: 8)
 		}
-		.frame(maxWidth: .infinity, minHeight: 48)
-		.background(isSelected ? .action : .clear, in: .rect(cornerRadius: 16))
+		.overlay(alignment: .topTrailing) {
+			if hasCheckIns { CheckInMark().offset(x: 7, y: -5) }
+		}
+		.frame(maxWidth: .infinity, minHeight: 44)
+		.background {
+			if isSelected {
+				shape.fill(.headerYellowEdge).offset(y: 4)
+				shape.fill(.headerYellow)
+			} else if isToday {
+				shape.strokeBorder(.line, lineWidth: 2.5)
+			}
+		}
+		// The yellow is the same in both modes, so the poop on it is too.
+		.environment(\.colorScheme, isSelected ? .light : colorScheme)
 		.contentShape(.rect)
 	}
+
+	@Environment(\.colorScheme) private var colorScheme
 }
 
-/// Says what the marks in the grid mean.
-struct MonthLegend: View {
+private struct CheckInMark: View {
 	var body: some View {
-		ViewThatFits(in: .horizontal) {
-			HStack(spacing: 20) { items }
-			VStack(alignment: .leading) { items }
-		}
-		.font(.supporting)
-		.foregroundStyle(.mutedText)
-		.accessibilityHidden(true)
-	}
-
-	@ViewBuilder private var items: some View {
-		HStack(spacing: 6) {
-			Circle().fill(.stoolBrown).frame(width: 8, height: 8)
-			Text("Poop")
-		}
-		HStack(spacing: 6) {
-			Circle().strokeBorder(.action, lineWidth: 2).frame(width: 8, height: 8)
-			Text("Check-in")
-		}
+		Circle().fill(.actionFill).strokeBorder(.screen, lineWidth: 1.5).frame(width: 12, height: 12)
 	}
 }
