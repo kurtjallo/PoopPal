@@ -69,9 +69,13 @@ struct PatternsSummaryTests {
 		#expect(summary(entries).headline == "You usually go about every 3 days")
 	}
 
-	@Test func `ten poops on one day need another day`() {
-		let entries = (0..<10).map { poop(now - Double($0) * hour) }
-		#expect(summary(entries).rhythm == .needsAnotherDay)
+	@Test func `one busy day is not a rhythm`() {
+		let busyDay = (0..<9).map { poop(now - 2 * day - Double($0) * hour) }
+		let oneDay = busyDay + [poop(now - 2 * day - 9 * hour)]
+		let twoDays = busyDay + [poop(now - day)]
+		#expect(summary(oneDay).headline == "Your rhythm shows after poops on 2 more days")
+		#expect(summary(twoDays).headline == "Your rhythm shows after poops on 1 more day")
+		#expect(summary(twoDays + [poop(now)]).headline == "You usually go about once a day")
 	}
 
 	@Test func `a long break does not change the rhythm`() {
@@ -111,6 +115,8 @@ struct PatternsSummaryTests {
 		let result = summary(entries, at: flight + hour, in: losAngeles)
 		#expect(result.days.last?.firstDay.text == "2027-01-02")
 		#expect(result.days.suffix(3).map(\.poops) == [nil, 1, 1])
+		#expect(result.lastDayText == "Jan 2")
+		#expect(summary(entries, at: flight + hour, in: tokyo).lastDayText == "Today")
 	}
 
 	@Test func `travel does not change the time between poops`() throws {

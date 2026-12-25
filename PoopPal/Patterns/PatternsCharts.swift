@@ -24,7 +24,7 @@ struct FrequencySection: View {
 			}
 			.pickerStyle(.segmented)
 			.controlSize(.large)
-			FrequencyChart(periods: periods, title: span == .days ? "Poops per day" : "Poops per week")
+			FrequencyChart(periods: periods, title: span == .days ? "Poops per day" : "Poops per week", lastDay: summary.lastDayText)
 		}
 	}
 }
@@ -32,6 +32,7 @@ struct FrequencySection: View {
 private struct FrequencyChart: View {
 	let periods: [PatternsSummary.Period]
 	let title: String
+	let lastDay: String
 
 	private var top: Int { max(2, periods.compactMap(\.poops).max() ?? 0) }
 	private var emptyPeriods: Int { periods.prefix { $0.poops == nil }.count }
@@ -49,7 +50,7 @@ private struct FrequencyChart: View {
 			HStack(alignment: .top) {
 				Text(periods[0].firstDay.shortText)
 				Spacer()
-				Text("Today")
+				Text(lastDay)
 			}
 			.foregroundStyle(.secondary)
 			.accessibilityHidden(true)

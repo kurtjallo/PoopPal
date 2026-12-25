@@ -5,7 +5,7 @@ nonisolated extension PatternsSummary {
 	var headline: String {
 		switch rhythm {
 		case .needsMorePoops(let count): "Your rhythm shows after \(count) more \(count == 1 ? "poop" : "poops")"
-		case .needsAnotherDay: "Your rhythm shows after a poop on another day"
+		case .needsMoreDays(let count): "Your rhythm shows after poops on \(count) more \(count == 1 ? "day" : "days")"
 		case .every(let gap): "You usually go \(Self.frequency(gap))"
 		}
 	}

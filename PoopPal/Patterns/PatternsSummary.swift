@@ -3,12 +3,13 @@ import Foundation
 /// What your log shows, worked out for one moment in one time zone. Check-ins are never counted as poops.
 nonisolated struct PatternsSummary: Equatable, Sendable {
 	static let poopsForRhythm = 10
+	private static let daysForRhythm = 3
 	private static let recentPoops = 30
 
 	enum Rhythm: Equatable, Sendable {
 		case needsMorePoops(Int)
-		/// There are enough poops, but all on one day, so there is no day to compare with.
-		case needsAnotherDay
+		/// There are enough poops, but on too few days. One busy day says little about what is usual.
+		case needsMoreDays(Int)
 		case every(TimeInterval)
 	}
 
@@ -28,6 +29,8 @@ nonisolated struct PatternsSummary: Equatable, Sendable {
 	let days: [Period]
 	/// 12 blocks of 7 days that end today, oldest first. Calendar weeks would make the current week look low.
 	let weeks: [Period]
+	private let lastDay: LocalDay
+	private let today: LocalDay
 	/// From the last 30 days, most common first. Choices you did not log are left out.
 	let shapes: [Tally<StoolShape>]
 	let sizes: [Tally<StoolSize>]
@@ -41,6 +44,7 @@ nonisolated struct PatternsSummary: Equatable, Sendable {
 		// After a flight west, your newest log can be on a later calendar day than today.
 		let today = LocalDay(now, in: timeZone)
 		let lastDay = max(today, past.map(\.localDay).max() ?? today)
+		(self.today, self.lastDay) = (today, lastDay)
 		let firstLog = past.map(\.localDay).min()
 		let poopsByDay = Dictionary(grouping: poops, by: \.localDay).mapValues(\.count)
 
@@ -63,6 +67,11 @@ nonisolated struct PatternsSummary: Equatable, Sendable {
 		colors = Self.tally(month.map(\.color))
 	}
 
+	/// The day at the right end of both charts.
+	var lastDayText: String {
+		lastDay == today ? "Today" : lastDay.shortText
+	}
+
 	/// The median time between recent poops.
 	///
 	/// The gaps that end on the same day are averaged first. Without that, someone who goes at 8:00 and 8:30
@@ -81,10 +90,10 @@ nonisolated struct PatternsSummary: Equatable, Sendable {
 				visits.append((poop.localDay, poop.occurredAt, 1))
 			}
 		}
+		guard visits.count >= daysForRhythm else { return .needsMoreDays(daysForRhythm - visits.count) }
 		let gaps = zip(visits, visits.dropFirst())
 			.map { $1.last.timeIntervalSince($0.last) / Double($1.poops) }
 			.sorted()
-		guard !gaps.isEmpty else { return .needsAnotherDay }
 		return .every((gaps[(gaps.count - 1) / 2] + gaps[gaps.count / 2]) / 2)
 	}
 
