@@ -102,20 +102,37 @@ To add a friend, you send a private link. It works once and expires after 48 hou
 
 ## Data
 
-[schema.sql](schema.sql) holds the full draft.
+[The first migration](../supabase/migrations/20261224000000_first_schema.sql) holds the full database. [The server guide](../supabase/README.md) lists the setup steps.
 
 | Table | Holds | Who can read it |
 |---|---|---|
 | `profiles` | Name, time zone, pause switch | The owner |
 | `entries` | Poops and check-ins | The owner |
+| `deleted_entries` | The IDs of deleted entries, and nothing else | The owner |
 | `friend_links` | One row per direction, with a sharing level | The person sharing |
 | `invites` | A scrambled copy (hash) of each invite code | Nobody directly |
 | `blocks` | Who blocked whom | The person who blocked |
 | `reports` | Reports about users | The app team only |
+| `push_tokens` | The notification address of each phone | Nobody directly |
 
-`friends_today()` is the only path to friend data. One path means one place to check for privacy mistakes.
+`friends_today()` is the only path to friend data. One path means one place to check for privacy mistakes. It also returns the level you share with each friend, so it doubles as your friend list.
 
-[schema.test.mjs](schema.test.mjs) runs this schema in a real Postgres engine and tries to break the rules. For example, a friend tries to raise their own access.
+The server follows these rules:
+
+- **Deleted entries stay deleted.** Deleting saves the entry's ID. If an old upload arrives later with that ID, the server ignores it.
+- **An entry ID belongs to one person.** Two people can hold the same ID, so nobody can overwrite or detect another person's entry.
+- **The server decides what "today" is.** It uses the time of each poop and the owner's time zone. A wrong `local_day` from a phone changes nothing for friends.
+- **Errors give nothing away.** A used, expired, blocked, or wrong invite gives the same error. Blocking or reporting an ID with no account looks like success.
+- **Limits:** 10 open invites, 10 reports a day, and 10 phones for each person.
+
+Notifications work in two steps, so a failed one cannot affect a saved log:
+
+1. The first upload of a poop from the last hour adds a note on the server. An edit or a retry does not.
+2. The app calls `notify-friends`. The server removes the note, checks each friend's level, and sends at most one notification in 5 minutes.
+
+A friend with the "Yes or no" level gets a notification only for the first poop of the day. More would reveal the count.
+
+[The privacy checks](../supabase/tests/privacy.mjs) run the migration in a real Postgres engine and try to break the rules. For example, a friend tries to raise their own access.
 
 ## Health rules
 
