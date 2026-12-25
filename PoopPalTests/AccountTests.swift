@@ -382,6 +382,23 @@ struct AccountTests {
 		#expect(try backup(of: bo) == [entry.id: entry])
 	}
 
+	@Test func `before a deletion the whole log comes to this phone, or the app says that it may be incomplete`() async throws {
+		let old = try phone(poop(), poop(), poop())
+		try await signIn(old, as: alex)
+
+		let new = try phone()
+		server.beforeDownload = { throw ServerError.noConnection }
+		try await signIn(new, as: alex)
+		#expect(await new.downloadWholeLog() == false)
+
+		server.beforeDownload = nil
+		#expect(await new.downloadWholeLog())
+		#expect(new.store.entries == old.store.entries)
+
+		_ = try await new.deleteAccount(appleCode: "code")
+		#expect(new.store.entries.count == 3)
+	}
+
 	@Test func `a failed deletion changes nothing`() async throws {
 		let entry = poop()
 		let account = try phone(entry)

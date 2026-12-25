@@ -217,6 +217,13 @@ extension Account {
 		}
 	}
 
+	/// Returns false if logs from another phone may still be missing here.
+	func downloadWholeLog() async -> Bool {
+		sync(downloading: true)
+		await syncTask?.value
+		return phase == .signedIn && !needsDownload
+	}
+
 	/// Waits until nothing is running. For tests.
 	func waitForSync() async {
 		await syncTask?.value

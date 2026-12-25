@@ -76,30 +76,30 @@ struct AccountDataTests {
 
 	@Test func `a check-in sends its empty fields, so an edit clears the old values`() throws {
 		let entry = LogEntry(kind: .checkIn, occurredAt: .now, symptoms: [.fever])
-		let data = try JSONEncoder().encode(EntryRow(entry, owner: UUID()))
+		let data = try JSONEncoder().encode(ServerEntry(entry, owner: UUID()))
 		let fields = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
 		for name in ["shape", "size", "color", "color_cause"] { #expect(fields[name] is NSNull, "\(name)") }
-		#expect(Set(fields.keys) == Set(EntryRow.columns.split(separator: ",").map(String.init)))
+		#expect(Set(fields.keys) == Set(ServerEntry.columns.split(separator: ",").map(String.init)))
 	}
 
 	@Test func `a time does not drift, however often it goes to the server and back`() throws {
 		let midnight = Date(timeIntervalSince1970: 1_798_761_600) // 2027-01-01 00:00 UTC
-		#expect(EntryRow.text(midnight - 0.000_01) == "2027-01-01T00:00:00.000Z")
+		#expect(ServerEntry.text(midnight - 0.000_01) == "2027-01-01T00:00:00.000Z")
 		for millisecond in 0..<1000 {
-			let sent = EntryRow.text(midnight + Double(millisecond) / 1000)
+			let sent = ServerEntry.text(midnight + Double(millisecond) / 1000)
 			#expect(sent == String(format: "2027-01-01T00:00:00.%03dZ", millisecond))
 			let returned = try Date(sent, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true))
-			#expect(EntryRow.text(returned) == sent)
+			#expect(ServerEntry.text(returned) == sent)
 		}
 	}
 
 	@Test func `a value from a newer app version is skipped and does not break the restore`() throws {
-		func row(symptoms: String) throws -> EntryRow {
+		func row(symptoms: String) throws -> ServerEntry {
 			let json = """
 				{"id":"\(UUID())","owner_id":"\(UUID())","kind":"check_in","occurred_at":0,
 				"local_day":"2026-12-24","symptoms":["\(symptoms)"]}
 				"""
-			return try JSONDecoder().decode(EntryRow.self, from: Data(json.utf8))
+			return try JSONDecoder().decode(ServerEntry.self, from: Data(json.utf8))
 		}
 		#expect(try row(symptoms: "fever").entry?.symptoms == [.fever])
 		#expect(try row(symptoms: "hiccups").entry == nil)
