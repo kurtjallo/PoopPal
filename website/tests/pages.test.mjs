@@ -27,10 +27,12 @@ test("links and IDs match the app", { skip: !hasApp }, () => {
 
 test("words that the site quotes are still in the app", { skip: !hasApp }, () => {
 	const quotes = {
+		"AppTab": ["Home", "Tracker", "Friends", "Settings"],
 		"Friends/AcceptInviteView": ["Add friend"],
 		"Friends/Friend": ["Nothing", "Yes or no", "Times", "Times and details", "Not sharing", "Pooped today", "Nothing logged yet"],
 		"Friends/FriendView": ["Remove friend"],
 		"Today/HomeView": ["Log symptoms only", "Not yet"],
+		"LogFlow/Questions": ["What did it look like?", "How big was it?", "What color was it?"],
 		"Settings/SettingsView": ["Delete account", "Export your log"],
 		"Settings/SharingSection": ["Pause sharing", "Blocked people"],
 		"Settings/DeleteAccountView": ["Delete the log on this phone"],
@@ -44,6 +46,18 @@ test("words that the site quotes are still in the app", { skip: !hasApp }, () =>
 			assert.ok(site.includes(text), `the site no longer says "${text}"`);
 		}
 	}
+});
+
+test("the site names only screens that the app has", { skip: !hasApp }, () => {
+	const tabs = [...read("../../PoopPal/AppTab.swift").matchAll(/case \.\w+: "(\w+)"/g)].map(([, title]) => title);
+	assert.equal(tabs.length, 4);
+	for (const [path, text] of html) {
+		const plain = text.replace(/<\/?strong>/g, "");
+		for (const [, name] of plain.matchAll(/\bon the (\w+) (?:tab|screen)\b/g)) assert.ok(tabs.includes(name), `${path}: ${name}`);
+		assert.doesNotMatch(plain, /\b(?:in|on|open) (?:Today|History|Patterns)\b/i, `${path}: an old screen name`);
+	}
+	const tracker = read("../../PoopPal/History/TrackerView.swift");
+	assert.ok(tracker.includes("open(.edit(entry))") && tracker.includes('systemImage: "trash.fill"'), "editing or deleting a log changed");
 });
 
 test("the pages load files from this site only", () => {

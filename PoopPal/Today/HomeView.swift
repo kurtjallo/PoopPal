@@ -42,8 +42,9 @@ struct HomeView: View {
 			card: card,
 			isCalm: !health.allowsMascot,
 			open: {
+				guard let current = $0.current(in: store.entries) else { return }
 				coveredCard = card
-				request = $0
+				request = current
 			},
 			notYet: { notYetDay = today.text }
 		)
