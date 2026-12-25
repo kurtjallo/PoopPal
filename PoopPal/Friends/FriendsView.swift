@@ -56,11 +56,16 @@ private struct FriendCards: View {
 	@State private var isInviting = false
 
 	var body: some View {
+		VStack(alignment: .leading, spacing: 14) { cards }
+			// Not on the button, which goes away while the friends load after a sign-in from the invite.
+			.sheet(isPresented: $isInviting) { InviteView(friends: friends) }
+	}
+
+	@ViewBuilder private var cards: some View {
 		if friends.owner == nil || friends.list != nil {
 			Button("Invite a friend") { isInviting = true }
 				.buttonStyle(.main)
 				.padding(.bottom, 4)
-				.sheet(isPresented: $isInviting) { InviteView(friends: friends) }
 		}
 		if friends.owner == nil {
 			FriendsLine("You need an account to add friends. Your log works without one.")
