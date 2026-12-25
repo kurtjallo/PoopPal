@@ -1,0 +1,280 @@
+import Foundation
+import Observation
+
+/// The optional account, and the backup that comes with it. The log works the same without it.
+///
+/// A log belongs to one account from its first upload until you delete the log or that account.
+/// Only that account can receive it. Signing out does not change this.
+@Observable final class Account {
+	enum Phase {
+		case signedOut
+		case signedIn
+	}
+
+	enum Backup: Equatable {
+		case running
+		case done(Date)
+		case waitingForConnection
+		/// It runs again when you open the app or log something.
+		case failed
+	}
+
+	/// What must be answered before a sign-in can finish. Nothing is uploaded until then.
+	enum SignInQuestion: Equatable {
+		case name(suggestion: String)
+		/// The log on this phone belongs to someone else's account.
+		case replaceLog
+	}
+
+	let store: EntryStore
+	private(set) var phase: Phase
+	private(set) var backup = Backup.running
+	private(set) var profile: Profile?
+	private(set) var question: SignInQuestion?
+	/// Set when the account was deleted somewhere else.
+	private(set) var accountDisappeared = false
+
+	private let server: any AccountServer
+	private var signingIn: SigningIn?
+	private var isChangingAccount = false
+	private var syncTask: Task<Void, Never>?
+	private var needsSync = false
+	private var needsDownload = false
+
+	private struct SigningIn {
+		let user: UUID
+		var suggestedName: String
+		var profile: Profile?
+		var mayReplaceLog = false
+	}
+
+	init(store: EntryStore, server: any AccountServer) {
+		self.store = store
+		self.server = server
+		phase = store.owner != nil && server.signedInUser == store.owner ? .signedIn : .signedOut
+	}
+
+	/// The log is linked to an account, but nobody is signed in.
+	var isBackupPaused: Bool { phase == .signedOut && store.owner != nil }
+
+	/// Changes that exist only on this phone.
+	var waitingCount: Int { (try? store.pendingChanges().count) ?? 0 }
+
+	/// Call this each time the app comes to the front.
+	func appOpened() async {
+		// iOS keeps a login when you delete the app, and a sign-in can stop halfway.
+		// Such a login has no consent, so it must not be used.
+		if phase == .signedOut, !isChangingAccount, signingIn == nil,
+			let user = server.signedInUser, user != store.owner {
+			await server.signOut()
+		}
+		sync(downloading: true)
+	}
+}
+
+// MARK: Sign in and out
+
+extension Account {
+	/// Call this only after the person agreed to the backup.
+	/// Afterwards, either the phase is `.signedIn`, or `question` holds the next step.
+	func signIn(with login: AppleLogin) async throws {
+		guard phase == .signedOut, !isChangingAccount else { return }
+		isChangingAccount = true
+		defer { isChangingAccount = false }
+		accountDisappeared = false
+		do {
+			let user = try await server.signIn(with: login)
+			let profile = try await server.profile(of: user)
+			signingIn = SigningIn(user: user, suggestedName: login.name ?? "", profile: profile)
+			try finishSignIn()
+		} catch {
+			await dropSignIn()
+			throw error
+		}
+	}
+
+	/// Creates the profile. If this fails, the question stays, so the person can try again.
+	func answerName(_ name: String) async throws {
+		guard let user = signingIn?.user, !isChangingAccount else { return }
+		isChangingAccount = true
+		defer { isChangingAccount = false }
+		let timeZone = TimeZone.current.identifier
+		try await server.saveProfile(of: user, name: name, timeZone: timeZone)
+		signingIn?.profile = Profile(name: name, timeZone: timeZone)
+		try finishSignIn()
+	}
+
+	/// The person agreed to delete the log on this phone, which belongs to another account.
+	func answerReplaceLog() throws {
+		signingIn?.mayReplaceLog = true
+		try finishSignIn()
+	}
+
+	func cancelSignIn() async {
+		guard signingIn != nil, !isChangingAccount else { return }
+		await dropSignIn()
+	}
+
+	private func dropSignIn() async {
+		signingIn = nil
+		question = nil
+		await server.signOut()
+	}
+
+	/// Asks the next open question, or links the log to the account and starts the backup.
+	private func finishSignIn() throws {
+		guard let signingIn else { return }
+		let isSomeoneElses = store.owner != nil && store.owner != signingIn.user
+		if isSomeoneElses, !signingIn.mayReplaceLog, !store.entries.isEmpty || waitingCount > 0 {
+			question = .replaceLog
+			return
+		}
+		guard let profile = signingIn.profile else {
+			question = .name(suggestion: signingIn.suggestedName)
+			return
+		}
+		if isSomeoneElses { try store.eraseLog() }
+		try store.link(to: signingIn.user)
+		self.profile = profile
+		self.signingIn = nil
+		question = nil
+		phase = .signedIn
+		isChangingAccount = false
+		sync(downloading: true)
+	}
+
+	/// The log stays linked to its account unless it is erased here.
+	func signOut(erasingLog: Bool) async throws {
+		guard phase == .signedIn, !isChangingAccount else { return }
+		isChangingAccount = true
+		defer { isChangingAccount = false }
+		await stopSync()
+		if erasingLog { try store.eraseLog() }
+		await server.signOut()
+		phase = .signedOut
+		profile = nil
+	}
+}
+
+// MARK: Delete the account
+
+extension Account {
+	/// Returns false if Apple still lists the app, so the person must remove it in the phone's settings.
+	/// The log on this phone stays. It is no longer linked, so it can join a new account later.
+	func deleteAccount(appleCode: String?) async throws -> Bool {
+		guard phase == .signedIn, !isChangingAccount, let owner = store.owner else { throw ServerError.signedOut }
+		isChangingAccount = true
+		defer { isChangingAccount = false }
+		await stopSync()
+		var appleRevoked = false
+		do {
+			appleRevoked = try await server.deleteAccount(owner, appleCode: appleCode)
+		} catch {
+			// The answer can get lost after the server finished. A missing profile proves that the account is gone.
+			guard await isGone(owner) else {
+				isChangingAccount = false
+				sync()
+				throw error
+			}
+		}
+		await forgetAccount()
+		return appleRevoked
+	}
+
+	private func isGone(_ owner: UUID) async -> Bool {
+		do {
+			return try await server.profile(of: owner) == nil
+		} catch {
+			return false
+		}
+	}
+
+	private func forgetAccount() async {
+		phase = .signedOut
+		profile = nil
+		do {
+			try store.unlink()
+		} catch {
+			// The login stays, so the next start finds the missing account and tries this again.
+			return
+		}
+		await server.signOut()
+	}
+}
+
+// MARK: Backup
+
+extension Account {
+	/// Starts a backup, or adds another round to the one that is running. Never blocks logging.
+	func sync(downloading: Bool = false) {
+		guard phase == .signedIn, !isChangingAccount, let owner = store.owner else { return }
+		needsSync = true
+		needsDownload = needsDownload || downloading
+		guard syncTask == nil else { return }
+		syncTask = Task {
+			await runSync(for: owner)
+			syncTask = nil
+		}
+	}
+
+	/// Returns false if logs from another phone may still be missing here.
+	func downloadWholeLog() async -> Bool {
+		sync(downloading: true)
+		await syncTask?.value
+		return phase == .signedIn && !needsDownload
+	}
+
+	/// Waits until nothing is running. For tests.
+	func waitForSync() async {
+		await syncTask?.value
+	}
+
+	/// Waits for the current step, so nothing of this account is still moving when the account changes.
+	private func stopSync() async {
+		syncTask?.cancel()
+		await syncTask?.value
+		needsSync = false
+		needsDownload = false
+	}
+
+	private func runSync(for owner: UUID) async {
+		let log = LogSync(owner: owner, store: store, server: server)
+		backup = .running
+		do {
+			var refused = 0
+			while needsSync {
+				needsSync = false
+				guard let current = try await server.profile(of: owner) else {
+					accountDisappeared = true
+					return await forgetAccount()
+				}
+				profile = current
+				await updateTimeZone(of: owner)
+				refused = try await log.upload()
+				if needsDownload {
+					try await log.download()
+					needsDownload = false
+				}
+			}
+			backup = refused == 0 ? .done(.now) : .failed
+		} catch ServerError.signedOut {
+			phase = .signedOut
+			profile = nil
+		} catch ServerError.noConnection {
+			backup = .waitingForConnection
+		} catch {
+			backup = .failed
+		}
+		needsSync = false
+	}
+
+	/// Decides what "today" means for friends. A failure must not stop the backup.
+	private func updateTimeZone(of owner: UUID) async {
+		let timeZone = TimeZone.current.identifier
+		guard profile?.timeZone != timeZone else { return }
+		do {
+			try await server.saveTimeZone(timeZone, of: owner)
+			profile?.timeZone = timeZone
+		} catch {}
+	}
+}

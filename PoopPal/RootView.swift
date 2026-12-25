@@ -8,21 +8,25 @@ struct RootView: View {
 			ForEach(AppTab.allCases) { tab in
 				Tab(tab.title, systemImage: tab.symbol, value: tab) {
 					NavigationStack {
-						Group {
-							if tab == .patterns {
-								PatternsView()
-							} else {
-								ContentUnavailableView(
-									"Coming soon",
-									systemImage: tab.symbol,
-									description: Text("\(tab.title) is not built yet.")
-								)
-							}
-						}
-						.navigationTitle(tab.title)
+						screen(for: tab).navigationTitle(tab.title)
 					}
 				}
 			}
+		}
+	}
+
+	@ViewBuilder private func screen(for tab: AppTab) -> some View {
+		switch tab {
+		case .patterns:
+			PatternsView()
+		case .settings:
+			SettingsView()
+		case .today, .history:
+			ContentUnavailableView(
+				"Coming soon",
+				systemImage: tab.symbol,
+				description: Text("\(tab.title) is not built yet.")
+			)
 		}
 	}
 }
