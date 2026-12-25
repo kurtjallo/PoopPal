@@ -17,6 +17,7 @@ struct AgeGate<Content: View>: View {
 	@AppStorage("ageGroup") private var saved: AgeGroup?
 	/// Lasts until the app closes.
 	@State private var current: AgeGroup?
+	@Environment(Account.self) private var account: Account?
 	@ViewBuilder let content: () -> Content
 
 	var body: some View {
@@ -30,6 +31,8 @@ struct AgeGate<Content: View>: View {
 				.environment(nil as Account?)
 				.environment(nil as Friends?)
 				.environment(nil as Notifications?)
+				// Someone can sign in as an adult while Apple cannot be reached. After that, no new log may leave the phone.
+				.task { try? await account?.signOut(erasingLog: false) }
 		case nil:
 			AgeQuestion { group, isFinal in
 				current = group
