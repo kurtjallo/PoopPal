@@ -83,6 +83,8 @@ You can track without an account. Apple requires this when the main feature does
 
 You need an account to add a friend or to back up your log. Before the first upload, one screen says what the app will store and asks for consent.
 
+A log belongs to one account from its first upload. Signing out does not change this, and only that account can receive the log. If someone else signs in, they must first delete the log on the phone, or stay signed out. Deleting the account frees the log, so it can join a new account.
+
 Without an account, the log exists only on the phone. If you lose the phone, you lose the log. The app must say this clearly.
 
 ## Sharing

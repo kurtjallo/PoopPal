@@ -6,6 +6,11 @@ import SwiftData
 @Observable final class EntryStore {
 	/// Newest first.
 	private(set) var entries: [LogEntry]
+	/// Goes up with every change that needs an upload.
+	private(set) var changeCount = 0
+	/// The account that holds the backup of this log. It stays after sign-out,
+	/// so that nobody else's account can receive this log. Nil if there has never been a backup.
+	private(set) var owner: UUID?
 	private let container: ModelContainer
 
 	convenience init(folder: URL = .applicationSupportDirectory.appending(path: "Log")) throws {
@@ -21,10 +26,12 @@ import SwiftData
 
 	private init(_ configuration: ModelConfiguration) throws {
 		container = try ModelContainer(
-			for: StoredEntry.self, StoredPendingChange.self,
+			for: StoredEntry.self, StoredPendingChange.self, StoredOwner.self,
 			configurations: configuration
 		)
-		entries = try ModelContext(container)
+		let context = ModelContext(container)
+		owner = try context.fetch(FetchDescriptor<StoredOwner>()).first?.id
+		entries = try context
 			.fetch(FetchDescriptor<StoredEntry>())
 			.map { try $0.entry() }
 			.sorted(by: Self.newestFirst)
@@ -43,6 +50,7 @@ import SwiftData
 		entries.removeAll { $0.id == entry.id }
 		entries.append(entry)
 		entries.sort(by: Self.newestFirst)
+		changeCount += 1
 	}
 
 	func delete(id: LogEntry.ID) throws {
@@ -52,6 +60,18 @@ import SwiftData
 			try context.markPending(id)
 		}
 		entries.removeAll { $0.id == id }
+		changeCount += 1
+	}
+
+	/// Deletes the log and forgets its owner. No deletion is sent to the backup.
+	func eraseLog() throws {
+		try commit { context in
+			try context.deleteAll(StoredEntry.self)
+			try context.deleteAll(StoredPendingChange.self)
+			try context.deleteAll(StoredOwner.self)
+		}
+		entries = []
+		owner = nil
 	}
 
 	/// A new context for each write, so a failed write leaves nothing behind for the next one to save.
@@ -100,7 +120,67 @@ extension EntryStore {
 	}
 }
 
+extension EntryStore {
+	/// Makes `newOwner` the only account that this log can be uploaded to, and marks the whole log for upload.
+	/// Refuses if the log belongs to someone else. `eraseLog()` must come first.
+	func link(to newOwner: UUID) throws {
+		if owner == newOwner { return }
+		guard owner == nil else { throw LogBelongsToAnotherAccount() }
+		try commit { context in
+			// Deletions from before the link are about entries that this account never had.
+			try context.deleteAll(StoredPendingChange.self)
+			for entry in entries { context.insert(StoredPendingChange(entryID: entry.id)) }
+			context.insert(StoredOwner(id: newOwner))
+		}
+		owner = newOwner
+	}
+
+	/// For an account that no longer exists. The log stays and can be linked to a new account.
+	func unlink() throws {
+		try commit { try $0.deleteAll(StoredOwner.self) }
+		owner = nil
+	}
+
+	/// Takes over what the backup holds, without marking anything for upload.
+	/// A change on this phone that is still waiting for upload wins over the downloaded entry.
+	/// An entry that was deleted on another phone goes away, even if it was edited here.
+	func importBackup(_ downloaded: [LogEntry], deleted: Set<LogEntry.ID>) throws {
+		var merged = Dictionary(uniqueKeysWithValues: entries.map { ($0.id, $0) })
+		try commit { context in
+			let waiting = Set(try context.fetch(FetchDescriptor<StoredPendingChange>()).map(\.entryID))
+			var stored: [UUID: StoredEntry] = [:]
+			for entry in try context.fetch(FetchDescriptor<StoredEntry>()) { stored[entry.id] = entry }
+
+			for entry in downloaded where !waiting.contains(entry.id) && merged[entry.id] != entry {
+				if let old = stored[entry.id] {
+					old.update(from: entry)
+				} else {
+					let new = StoredEntry(entry)
+					context.insert(new)
+					stored[entry.id] = new
+				}
+				merged[entry.id] = entry
+			}
+			for id in deleted {
+				if let old = stored[id] { context.delete(old) }
+				merged[id] = nil
+				if waiting.contains(id) {
+					let changes = FetchDescriptor<StoredPendingChange>(predicate: #Predicate { $0.entryID == id })
+					for change in try context.fetch(changes) { context.delete(change) }
+				}
+			}
+		}
+		let result = merged.values.sorted(by: Self.newestFirst)
+		if result != entries { entries = result }
+	}
+}
+
 private extension ModelContext {
+	/// Deletes inside the context, so it saves or fails together with the rest of the change.
+	func deleteAll<Model: PersistentModel>(_ model: Model.Type) throws {
+		for item in try fetch(FetchDescriptor<Model>()) { delete(item) }
+	}
+
 	func storedEntry(_ id: UUID) throws -> StoredEntry? {
 		try fetch(FetchDescriptor<StoredEntry>(predicate: #Predicate { $0.id == id })).first
 	}
@@ -184,6 +264,16 @@ private extension ModelContext {
 		token = UUID()
 	}
 }
+
+@Model private final class StoredOwner {
+	@Attribute(.unique) var id: UUID
+
+	init(id: UUID) {
+		self.id = id
+	}
+}
+
+struct LogBelongsToAnotherAccount: Error {}
 
 struct UnreadableEntry: Error {
 	let id: UUID
