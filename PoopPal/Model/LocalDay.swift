@@ -30,6 +30,13 @@ nonisolated struct LocalDay: Hashable, Comparable, Sendable {
 		return LocalDay(Self.utc.date(byAdding: .day, value: days, to: start)!, in: .gmt)
 	}
 
+	func days(since other: LocalDay) -> Int {
+		func date(_ day: LocalDay) -> Date {
+			Self.utc.date(from: DateComponents(year: day.year, month: day.month, day: day.day))!
+		}
+		return Self.utc.dateComponents([.day], from: date(other), to: date(self)).day!
+	}
+
 	static func < (a: LocalDay, b: LocalDay) -> Bool {
 		(a.year, a.month, a.day) < (b.year, b.month, b.day)
 	}
