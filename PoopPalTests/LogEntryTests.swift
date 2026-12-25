@@ -14,6 +14,7 @@ struct LogEntryTests {
 	@Test func `days step across month and year ends`() throws {
 		#expect(try #require(LocalDay("2026-12-31")).adding(days: 1).text == "2027-01-01")
 		#expect(try #require(LocalDay("2028-03-01")).adding(days: -1).text == "2028-02-29")
+		#expect(try #require(LocalDay("2028-03-01")).days(since: #require(LocalDay("2027-12-31"))) == 61)
 	}
 
 	@Test(arguments: ["2026-02-30", "2026-13-01", "today", ""])
