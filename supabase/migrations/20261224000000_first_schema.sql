@@ -301,7 +301,9 @@ language sql security definer set search_path = '' as $$
 	where (owner_id, viewer_id) in ((auth.uid(), other), (other, auth.uid()))
 $$;
 
--- block_user and report_user say nothing about an id that has no account.
+-- Neither function fails for an id that has no account. The caller can still see that no block row
+-- appeared. Ids are random and only friends receive them, and keeping rows for deleted accounts
+-- would be worse.
 create function block_user(other uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 declare

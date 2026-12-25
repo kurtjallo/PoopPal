@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<!--
+	DRAFT. A LAWYER MUST REVIEW THIS POLICY BEFORE IT IS PUBLISHED.
+	Ask the lawyer about: health data laws, legal grounds and rights by region, transfers
+	between countries, age rules, required retention terms, and whether to add a promise not to sell data.
+	Text in double square brackets is a fact that only the owner knows. See website/README.md.
+	Before launch, compare these points with the finished app, because docs/system-design.md
+	does not settle them: the email address from Sign in with Apple, and the notification token.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Privacy policy – PoopPal</title>
+<meta name="description" content="What PoopPal stores, who can see it, and how to delete it.">
+<link rel="icon" href="/pal.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+	<a class="brand" href="/"><img src="/pal.svg" alt="" width="36" height="35">PoopPal</a>
+	<nav aria-label="Main"><a href="/support/">Support</a><a href="/privacy/" aria-current="page">Privacy</a></nav>
+</header>
+<main class="text">
+	<h1>Privacy policy</h1>
+	<p class="mute">In effect from [[EFFECTIVE_DATE]]. Last updated [[LAST_UPDATED]].</p>
+	<p>PoopPal is a poop tracker for iPhone. What you log is health information, so this page says exactly where it goes.</p>
+	<ul>
+		<li>Without an account, your log stays on your phone.</li>
+		<li>With an account, a copy of your log is on our server. <strong>Our team could technically read it.</strong></li>
+		<li>Friends see only the level you choose for them. They never see your symptoms.</li>
+		<li>There are no ads, and no advertising or analytics kits from other companies.</li>
+	</ul>
+
+	<h2>Who we are</h2>
+	<p>[[LEGAL_NAME]] runs PoopPal and the website [[DOMAIN]]. In this policy, “we” means [[LEGAL_NAME]].</p>
+	<p>Email: <a href="mailto:[[CONTACT_EMAIL]]">[[CONTACT_EMAIL]]</a><br>Address: [[POSTAL_ADDRESS]]</p>
+
+	<h2>What is stored on your phone</h2>
+	<p>Your phone holds your full log:</p>
+	<ul>
+		<li>The shape, size, color, date, and time of each poop</li>
+		<li>Symptoms, if you add them</li>
+		<li>Check-ins, which have symptoms but no poop</li>
+		<li>Whether food or medicine explains a color, if you say so</li>
+	</ul>
+	<p>The app keeps this log out of iCloud backup. Without an account, there is no other copy. If you lose the phone, you lose the log.</p>
+	<p>The app works out health messages on your phone. It does not save or upload those messages.</p>
+
+	<h2>What is stored on our server</h2>
+	<p>The server holds data about you only if you create an account. The app asks for your consent before the first upload. The server then holds:</p>
+	<ul>
+		<li><strong>Your log:</strong> everything in the list above, including symptoms</li>
+		<li><strong>Your sign-in:</strong> an ID from Sign in with Apple, and an email address if Apple gives us one</li>
+		<li><strong>Your profile:</strong> your display name, your time zone, and whether sharing is paused</li>
+		<li><strong>Your friends:</strong> who they are, and the sharing level in each direction</li>
+		<li><strong>Your invites:</strong> a scrambled copy (a hash) of each code, when it expires, and when it was used</li>
+		<li><strong>Safety records:</strong> people you block, and reports with the reason given</li>
+		<li><strong>Notifications:</strong> if you turn them on, a token that lets Apple deliver them to your phone</li>
+	</ul>
+	<p>We use this data to back up your log, show friends what you share, deliver notifications, and handle reports.</p>
+
+	<h2>Who can read server data</h2>
+	<p>Friends see only what you share with them, as described below. However, our team and Supabase, the company that hosts our database, could technically read the data on the server. It is not end-to-end encrypted, which would mean that only you could read it.</p>
+	<p>If you do not want this, use the app without an account.</p>
+
+	<h2>What friends see</h2>
+	<p>You choose one level for each friend. Friends you add also see your display name.</p>
+	<ul>
+		<li><strong>Off:</strong> nothing from your log.</li>
+		<li><strong>Yes or no:</strong> whether you logged a poop today.</li>
+		<li><strong>Times (the default):</strong> how many poops you logged today and the time of each. If there are none today, they see the time of your last one.</li>
+		<li><strong>Details:</strong> the above, plus the shape, size, and color of each poop today.</li>
+	</ul>
+	<p>Friends never see your symptoms, check-ins, or health messages. You can pause all sharing with one switch. You can also remove, block, or report a friend.</p>
+	<p>Notifications to friends say that there is an update from you. They do not mention poop.</p>
+
+	<h2>Companies that help us run PoopPal</h2>
+	<ul>
+		<li><strong>Supabase</strong> hosts the database, sign-in, and server functions. The data is stored in [[HOSTING_REGION]].</li>
+		<li><strong>Apple</strong> provides Sign in with Apple, delivers the app, and delivers notifications.</li>
+		<li><strong>Cloudflare</strong> hosts this website.</li>
+	</ul>
+	<p>Supabase and Cloudflare receive your IP address when your device connects to them, and may keep it in technical logs. These logs are kept for [[LOG_RETENTION]].</p>
+
+	<h2>This website</h2>
+	<p>We use no cookies, analytics, or ads on this website, and no fonts or scripts from other sites.</p>
+	<p>The code in an invite link comes after a “#” sign. Browsers do not send that part to a web server. The invite page uses the code only for the button that opens the app.</p>
+
+	<h2 id="delete">How to delete your data</h2>
+	<ul>
+		<li><strong>One log:</strong> open it in History and delete it.</li>
+		<li><strong>Everything on our server:</strong> in the app, go to Settings and choose <strong>Delete account</strong>. This removes all your data from our server. The app asks you to sign in with Apple again, so that it can also cancel Apple’s login token. If canceling the token fails, we still delete your data.</li>
+		<li><strong>The copy on your phone:</strong> delete the app. This does not delete your account, so delete the account first.</li>
+	</ul>
+	<p>We keep your server data until you delete it. Deleted data can remain in server backups for [[BACKUP_RETENTION]].</p>
+
+	<h2>Your choices</h2>
+	<p>You can edit your logs in the app and export them as a file from Settings. For any other request about your data, <a href="mailto:[[CONTACT_EMAIL]]">email us</a>.</p>
+
+	<h2>Age</h2>
+	<p>PoopPal is for people aged 18 and over.</p>
+
+	<h2>Changes to this policy</h2>
+	<p>If we change this policy, we will update this page and the date at the top.</p>
+</main>
+<footer>
+	<p>PoopPal is not medical advice. It never says that you are healthy or sick.</p>
+	<a href="/support/">Support</a>
+	<a href="/privacy/">Privacy policy</a>
+</footer>
+</body>
+</html>
