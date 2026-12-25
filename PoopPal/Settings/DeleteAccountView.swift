@@ -98,7 +98,7 @@ struct DeleteAccountView: View {
 		CardGroup {
 			line("Your account is deleted, with everything it had on the server.")
 			if !appleRevoked {
-				line("The Apple login may not be cancelled. To remove it, open the Settings app, tap your name, tap **Sign in with Apple**, and then choose PoopPal if it is there.")
+				line("The Apple login may not be cancelled. To remove it, open the Settings app, tap your name, and tap **Sign in with Apple**. If PoopPal is there, choose it, tap **Delete**, and confirm.")
 			}
 		}
 		CardGroup(note: "If you delete the log now, there is no copy left unless you exported one.") {
