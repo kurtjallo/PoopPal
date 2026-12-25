@@ -46,7 +46,7 @@ struct NotificationsTests {
 	}
 
 	private func signIn(_ account: Account, as name: String) async throws -> UUID {
-		try await account.signIn(with: AppleLogin(idToken: name, nonce: "n", name: name))
+		try await account.signIn(with: .apple(TokenLogin(idToken: name, nonce: "n", name: name)))
 		if case .replaceLog = account.question { try account.answerReplaceLog() }
 		if case .name = account.question { try await account.answerName(name) }
 		await account.waitForSync()

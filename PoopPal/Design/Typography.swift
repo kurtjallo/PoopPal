@@ -16,6 +16,8 @@ extension Font {
 	static let reading = Font.system(.body, design: .rounded, weight: .semibold)
 	static let supporting = Font.system(.subheadline, design: .rounded, weight: .semibold)
 
+	/// Only for the button of Google, which asks for this typeface. The file has only the letters of that button.
+	static let googleName = "GoogleSans-Medium"
 	static let balooName = "Baloo2-ExtraBold"
 
 	static func baloo(_ size: CGFloat, _ style: TextStyle) -> Font {

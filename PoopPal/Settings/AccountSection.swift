@@ -71,7 +71,7 @@ private struct MascotFace: View {
 	}
 }
 
-/// Your name, the backup, and sign out.
+/// Your name, how you are signed in, the backup, and sign out.
 struct AccountView: View {
 	let account: Account
 	@State private var isChangingName = false
@@ -91,6 +91,9 @@ struct AccountView: View {
 				}
 				// The backup asks the server again, so a lost answer or an ended login shows here.
 				.sheet(isPresented: $isChangingName) { account.sync() } content: { ChangeNameView(account: account, name: name) }
+			}
+			if let login = account.lastLogin {
+				CardGroup(title: "Sign-in") { detailRow("Signed in with \(login.title)", nil) }
 			}
 			CardGroup(title: "Backup") {
 				detailRow(backup.title, backup.detail)

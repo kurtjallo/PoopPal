@@ -13,7 +13,7 @@ struct PrivacyPoints: View {
 			)
 			PointRow(
 				title: "Your account", symbol: "person.crop.circle.fill",
-				text: "Your name, your time zone, an ID from Apple, and the email that Apple gives us. You can hide your real email. Each login also saves the time, your IP address, and what kind of app connected."
+				text: "Your name, your time zone, and your email. With Apple or Google, also an ID from Apple or Google. Apple lets you hide your real email. Google also gives us the name on your Google Account and a link to its picture. If you choose a password, we keep only a scrambled copy (a hash), not the password itself. Each login also saves the time, your IP address, and what kind of app connected."
 			)
 			PointRow(
 				title: "Friends and safety", symbol: "person.2.fill",
@@ -30,6 +30,10 @@ struct PrivacyPoints: View {
 			PointRow(
 				title: "Who else could see it", symbol: "building.2.fill",
 				text: "A company called Supabase runs our server and stores all of this. The server is not locked with a key that only you have. Our team and Supabase could technically read your data."
+			)
+			PointRow(
+				title: "Who helps you sign in", symbol: "key.fill",
+				text: "If you use Apple or Google, that company knows that you use this app. If you use an email and password, another company delivers our emails with your codes, and it sees your email address."
 			)
 			PointRow(
 				title: "How to stop", symbol: "trash.fill",

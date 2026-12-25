@@ -5,8 +5,8 @@ import Testing
 struct AccountTests {
 	private let server = FakeServer()
 	private let defaults = UserDefaults(suiteName: UUID().uuidString)!
-	private let alex = AppleLogin(idToken: "alex", nonce: "n", name: "Alex")
-	private let bo = AppleLogin(idToken: "bo", nonce: "n", name: "Bo")
+	private let alex = Login.apple(TokenLogin(idToken: "alex", nonce: "n", name: "Alex"))
+	private let bo = Login.apple(TokenLogin(idToken: "bo", nonce: "n", name: "Bo"))
 	private let earlier = Date(timeIntervalSince1970: 1_798_804_800)
 
 	private func poop(id: UUID = UUID(), at date: Date? = nil, color: StoolColor = .brown) -> LogEntry {
@@ -20,14 +20,15 @@ struct AccountTests {
 	}
 
 	/// Signs in, answers the name question if there is one, and waits for the first backup.
-	private func signIn(_ account: Account, as login: AppleLogin) async throws {
+	private func signIn(_ account: Account, as login: Login) async throws {
 		try await account.signIn(with: login)
 		if case .name(let suggestion) = account.question { try await account.answerName(suggestion) }
 		await account.waitForSync()
 	}
 
-	private func backup(of login: AppleLogin) throws -> [UUID: LogEntry] {
-		let user = try #require(server.appleUsers[login.idToken])
+	private func backup(of login: Login) throws -> [UUID: LogEntry] {
+		guard case .apple(let token) = login else { return [:] }
+		let user = try #require(server.users[token.idToken])
 		return try #require(server.people[user]).entries
 	}
 
@@ -515,7 +516,7 @@ struct AccountTests {
 
 		// The server cannot renew the login of a deleted account. The same Apple login then makes a new account.
 		server.signedInUser = nil
-		server.appleUsers = [:]
+		server.users = [:]
 		let restarted = Account(store: store, server: server, defaults: defaults)
 		await restarted.appOpened()
 		#expect(restarted.phase == .signedOut)

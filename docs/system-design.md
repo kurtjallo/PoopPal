@@ -44,7 +44,8 @@ You can also save a **check-in**, which has symptoms but no poop. A constipated 
 | iPhone app | Swift with SwiftUI | Screens, reminders, and health rules |
 | Phone storage | SwiftData, with its iCloud sync off | Holds the full log and works offline |
 | Server | Supabase, which provides Postgres and login | Backs up logs and answers friends' requests |
-| Login | Sign in with Apple | Gives the user an account without a password |
+| Login | Apple, Google, or an email and password | Gives the user an account. Supabase checks each login |
+| Email service | Any service with SMTP. The owner chooses it | Sends the codes for an email account |
 | Website | A few static pages on Cloudflare Pages | Invite links, privacy policy, and support |
 
 Why not Apple's CloudKit: it stores data in iCloud. App Review Guideline 5.1.3 says that apps "may not store personal health information in iCloud".
@@ -81,11 +82,38 @@ If Alex has not logged anything, Bo sees "Nothing logged yet". The app does not 
 
 You can track without an account. Apple requires this when the main feature does not need one, and its rules do not count inviting friends as a main feature.
 
-You need an account to add a friend or to back up your log. Before the first upload, one screen says what the app will store and asks for consent. It names every kind of data and Supabase. The privacy checks compare that screen with the database.
+You need an account to add a friend or to back up your log. Before the first upload, one screen says what the app will store and asks for consent. It names every kind of data, Supabase, Apple, and Google. The privacy checks compare that screen with the database.
+
+There are three ways to sign in. Everything after the sign-in is the same for all of them.
+
+- **Apple** uses Apple's own sheet. App Review rule 4.8 asks for it because the app also offers Google.
+- **Google** opens in the secure sign-in window of the iPhone, without Google's kit. The app checks that the answer belongs to this sign-in, passes Google's signed token to Supabase, and keeps no Google token.
+- **Email and password** use a 10-digit code that the person types. It works for 15 minutes. A new account works only after the code. A stranger can sign up with your email first, but the database forgets their password in the same step in which the code proves that the email is yours. The app then saves your password. If the connection is lost in between, the account has no password, and **Forgot password** sets one.
+
+A build without a Google client ID or without `EMAIL_SIGN_IN` hides that choice. The app does not say whether an email already has an account. The server hides it from a normal sign-up, but not from someone who talks to it directly: it gives other answers, or answers at another speed. Supabase has no setting for this.
+
+Supabase joins logins with the same confirmed email into one account. So the database refuses to change the email of an account. Otherwise, a stranger could move their own account to your email, and your first Google login would open it. A hidden email from Apple is different, so that person gets a second, empty account with Google. To prevent this, the phone remembers the kind of the last sign-in, and the app shows it on the sign-in page and before it offers to delete a log.
+
+A sign-in can stop halfway, for example if the app closes after the code for a forgotten password. The phone notes when a sign-in starts and finishes, and the next start drops a login that did not finish.
 
 You choose the name that friends see, and you can change it in Settings. Friends see the new name the next time their list loads. The database refuses a short list of offensive words, also in disguise. Real names such as Scunthorpe pass. The app cannot know the list, so it says when the server refuses a name.
 
 A log belongs to one account from its first upload. Signing out does not change this, and only that account can receive the log. If someone else signs in, they must first delete the log on the phone, or stay signed out. Deleting the account frees the log, so it can join a new account. If the answer to a deletion got lost and the login then ended, the app cannot prove the deletion, so it asks whose log it is first.
+
+### Login tokens
+
+The app has no token code of its own. Supabase makes, checks, renews, and ends every token.
+
+- **Made:** after any of the three sign-ins, the login service gives the phone two tokens. The access token (a JWT) says who you are, works for 1 hour, and is signed with a key that only the server has. The refresh token gets the next pair. Both are only in the Keychain of the iPhone.
+- **Checked:** the web API checks the signature and the end time of each access token. Only then do the row rules use the person's ID in it (`auth.uid()`). The two functions also ask the login service if the login still exists. They take the person from the token, and never from the request.
+- **Renewed:** the app gets a new pair before the old access token ends. Each refresh token works once. If the answer gets lost, the phone gets the same new pair again. If someone uses an older token again after 10 seconds, the server ends that whole login.
+- **Ended:** signing out ends the login on that phone. A new password ends the logins on all other phones. A login that is older than 24 hours cannot set a password without a new code, so a stolen access token is not enough. Deleting the account ends all of them.
+
+One limit: the web API does not ask if a login still exists. So an access token that was already given out can still read and change that person's rows until it expires, at most 1 hour after a sign-out or a new password. The refresh token and both functions stop at once. After the account is deleted, there are no rows left, and the database refuses new ones.
+
+[The attack tests](../supabase/tests/attacks.mjs) try forged, stolen, and old tokens against the real services.
+
+### Without an account
 
 Without an account, the log exists only on the phone. If you lose the phone, you lose the log. The app must say this clearly.
 
@@ -218,8 +246,9 @@ The usual rhythm is the middle gap between your recent poops. The app shows it a
 
 - The app has no ads and no advertising or analytics kits from other companies.
 - The log must stay out of iCloud backup. The app keeps the database and the day of the last **Not yet** in one folder, and marks that folder with `isExcludedFromBackup`. Test this on a real iPhone first.
-- **Delete account** removes all server data. The app asks for a new Apple sign-in at that moment, so it can also cancel (revoke) Apple's login token. Deletion continues even if that step fails.
+- **Delete account** removes all server data. If the account uses Apple, the app asks for a new Apple sign-in at that moment, so it can also cancel (revoke) Apple's login token. Other accounts get one more question. Deletion continues even if that step fails.
 - Notifications say "You have an update from Alex". They do not mention poop, because other people can see a lock screen.
+- The app never writes a password, a code, or a token of Apple or Google to a log, an error, or a file. Supabase keeps a hash of the password.
 - Supabase and the app team could technically read server data. The privacy policy must say so. End-to-end encryption would prevent this, but it makes account recovery much harder, so version 1 does not include it.
 
 ## Build order

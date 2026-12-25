@@ -56,13 +56,25 @@ import Observation
 		get { defaults.string(forKey: "deletionAsked").flatMap(UUID.init) }
 		set { defaults.set(newValue?.uuidString, forKey: "deletionAsked") }
 	}
+	/// The kind of the last finished sign-in on this phone. Another kind can lead to a second, empty account.
+	private(set) var lastLogin: LoginKind? {
+		didSet { defaults.set(lastLogin?.rawValue, forKey: "lastLogin") }
+	}
+	/// True from the start of a sign-in until it finished or was dropped. The app can close in between.
+	/// The login that is left then must not be used, even if it belongs to the owner of the log:
+	/// a code for a forgotten password signs you in before the new password is saved.
+	private var hasUnfinishedSignIn: Bool {
+		get { defaults.bool(forKey: "hasUnfinishedSignIn") }
+		set { defaults.set(newValue, forKey: "hasUnfinishedSignIn") }
+	}
 	/// Goes up before and after each change of the pause switch.
 	private var pauseChanges = 0
 	private var nameChanges = 0
 
 	private struct SigningIn {
 		let user: UUID
-		var suggestedName: String
+		let login: LoginKind
+		let suggestedName: String
 		var profile: Profile?
 		var mayReplaceLog = false
 		var keepsLog = false
@@ -72,7 +84,9 @@ import Observation
 		self.store = store
 		self.server = server
 		self.defaults = defaults
-		phase = store.owner != nil && server.signedInUser == store.owner ? .signedIn : .signedOut
+		lastLogin = defaults.string(forKey: "lastLogin").flatMap(LoginKind.init)
+		let isSignedIn = store.owner != nil && server.signedInUser == store.owner
+		phase = isSignedIn && !defaults.bool(forKey: "hasUnfinishedSignIn") ? .signedIn : .signedOut
 	}
 
 	/// The log is linked to an account, but nobody is signed in.
@@ -88,8 +102,10 @@ import Observation
 		// iOS keeps a login when you delete the app, and a sign-in can stop halfway.
 		// Such a login has no consent, so it must not be used.
 		if phase == .signedOut, !isChangingAccount, signingIn == nil,
-			let user = server.signedInUser, user != store.owner {
+			let user = server.signedInUser, user != store.owner || hasUnfinishedSignIn {
 			await server.signOut()
+			// A new sign-in can start in the meantime.
+			if !isChangingAccount, signingIn == nil { hasUnfinishedSignIn = false }
 		}
 		sync(downloading: true)
 	}
@@ -100,20 +116,32 @@ import Observation
 extension Account {
 	/// Call this only after the person agreed to the backup.
 	/// Afterwards, either the phase is `.signedIn`, or `question` holds the next step.
-	func signIn(with login: AppleLogin) async throws {
+	func signIn(with login: Login) async throws {
 		guard phase == .signedOut, !isChangingAccount else { return }
 		isChangingAccount = true
 		defer { isChangingAccount = false }
 		accountDisappeared = false
+		hasUnfinishedSignIn = true
 		do {
 			let user = try await server.signIn(with: login)
 			let profile = try await server.profile(of: user)
-			signingIn = SigningIn(user: user, suggestedName: login.name ?? "", profile: profile)
+			signingIn = SigningIn(user: user, login: login.kind, suggestedName: login.suggestedName, profile: profile)
 			try finishSignIn()
 		} catch {
 			await dropSignIn()
 			throw error
 		}
+	}
+
+	/// Sends a code by email. The code and the password then go to `signIn`.
+	func signUp(email: String, password: String) async throws {
+		guard phase == .signedOut else { return }
+		try await server.signUp(email: email, password: password)
+	}
+
+	func sendCode(to email: String, for purpose: CodePurpose) async throws {
+		guard phase == .signedOut else { return }
+		try await server.sendCode(to: email, for: purpose)
 	}
 
 	/// Creates the profile. If this fails, the question stays, so the person can try again.
@@ -149,6 +177,7 @@ extension Account {
 		signingIn = nil
 		question = nil
 		await server.signOut()
+		hasUnfinishedSignIn = false
 	}
 
 	/// Asks the next open question, or links the log to the account and starts the backup.
@@ -166,6 +195,8 @@ extension Account {
 		if isOther { if signingIn.keepsLog { try store.unlink() } else { try store.eraseLog() } }
 		try store.link(to: signingIn.user)
 		self.profile = profile
+		lastLogin = signingIn.login
+		hasUnfinishedSignIn = false
 		self.signingIn = nil
 		question = nil
 		phase = .signedIn
@@ -191,6 +222,12 @@ extension Account {
 // MARK: Delete the account
 
 extension Account {
+	/// True if the app must also cancel an Apple login. If nobody knows, asking Apple is the safe choice.
+	func usesApple() async -> Bool {
+		let kinds = await server.loginKinds()
+		return kinds.isEmpty || kinds.contains(.apple)
+	}
+
 	/// Returns false if Apple may still list the app, so the person must remove it in the phone's settings.
 	/// The log on this phone stays. It is no longer linked, so it can join a new account later.
 	func deleteAccount(appleCode: String?) async throws -> Bool {
@@ -230,6 +267,7 @@ extension Account {
 		do {
 			try store.unlink()
 			deletionAsked = nil
+			lastLogin = nil
 		} catch {
 			// The login stays, so the next start finds the missing account and tries this again.
 			return
