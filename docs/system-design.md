@@ -106,7 +106,7 @@ To add a friend, you send a private link. It works once and expires after 48 hou
 
 ## Data
 
-[The first migration](../supabase/migrations/20261224000000_first_schema.sql) holds the full database. [The server guide](../supabase/README.md) lists the setup steps.
+[The migrations](../supabase/migrations/) hold the full database. The real project already has the first one, so every change needs a new file. [The server guide](../supabase/README.md) lists the setup steps.
 
 | Table | Holds | Who can read it |
 |---|---|---|
@@ -119,7 +119,7 @@ To add a friend, you send a private link. It works once and expires after 48 hou
 | `reports` | Reports about users | The app team only |
 | `push_tokens` | The notification address of each phone | Nobody directly |
 
-`friends_today()` is the only path to friend data. One path means one place to check for privacy mistakes. It also returns the level you share with each friend, so it doubles as your friend list.
+`friends_today()` is the only path to friend data. One path means one place to check for privacy mistakes. It also returns the level you share with each friend, so it doubles as your friend list. It returns the 100 newest poops of a day at most, so nobody can fill a friend's phone.
 
 The server follows these rules:
 
