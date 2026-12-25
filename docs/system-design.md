@@ -1,0 +1,181 @@
+# System design: private poop tracker for friends
+
+Status: draft for review, December 24, 2026. The app needs a new name because "PoopPal" is already on the App Store.
+
+## Goal
+
+You log a poop in a few taps. You see your own patterns. Friends you choose can see how many times you pooped today, and when.
+
+Two rules shape every part of the design:
+
+1. **Friends never read your log.** They get a small answer, such as "twice today, at 8:10 AM and 2:30 PM".
+2. **The app never says you are healthy or sick.** It shows patterns and says when to contact a doctor.
+
+## What a log contains
+
+| Field | Choices |
+|---|---|
+| Shape | Types 1 to 7, listed below |
+| Size | Small, medium, or large |
+| Color | Brown, green, yellow, red, black, or pale |
+| Time | Now by default, and you can change it |
+| Symptoms | Optional taps, such as straining, pain, or visible blood |
+
+The shape choices follow the Bristol Stool Chart:
+
+| Type | Name in the app | Looks like |
+|---|---|---|
+| 1 | Pebbles | Separate hard lumps |
+| 2 | Lumpy log | Sausage shape, hard and lumpy |
+| 3 | Cracked log | Sausage shape with surface cracks |
+| 4 | Smooth snake | Smooth and soft |
+| 5 | Soft blobs | Soft pieces with clear edges |
+| 6 | Mushy | Fluffy pieces with ragged edges |
+| 7 | Liquid | Watery, with no solid pieces |
+
+Size is not part of the medical chart. The app shows it in your history and never uses it for a health warning.
+
+You can also save a **check-in**, which has symptoms but no poop. A constipated person has no poop to log, but the app still needs to know about vomiting or severe pain.
+
+## Main parts
+
+| Part | Choice | Job |
+|---|---|---|
+| iPhone app | Swift with SwiftUI | Screens, reminders, and health rules |
+| Phone storage | SwiftData, with its iCloud sync off | Holds the full log and works offline |
+| Server | Supabase, which provides Postgres and login | Backs up logs and answers friends' requests |
+| Login | Sign in with Apple | Gives the user an account without a password |
+| Website | A few static pages on Cloudflare Pages | Invite links, privacy policy, and support |
+
+Why not Apple's CloudKit: it stores data in iCloud. App Review Guideline 5.1.3 says that apps "may not store personal health information in iCloud".
+
+Why Swift and not Flutter: Flutter's main benefit is one codebase for iPhone and Android, and Android is not planned. Swift gives direct access to iPhone features such as widgets, notifications, and backup settings. If Android becomes a goal later, the Android app is a separate build, but the server stays the same.
+
+## Hosting
+
+| Part | Where it lives |
+|---|---|
+| iPhone app | On each user's phone, delivered through the App Store |
+| Database, login, and server functions | Supabase |
+| Website | Cloudflare Pages, on the app's own domain |
+
+The app has no frontend server. The App Store delivers the app and its updates.
+
+The website exists because an invite link needs a web address that opens the app, or the App Store if the app is missing. App Store Connect also asks for a privacy policy link and a support link.
+
+## How one log moves
+
+Example: Alex logs a medium type 4 brown poop at 8:10.
+
+1. The app saves the log on Alex's phone. Weak bathroom signal cannot lose it.
+2. The health rules run on the phone. They find nothing to report.
+3. If Alex has an account, the app uploads the log. The phone made the log's ID, so a repeated upload cannot create a duplicate.
+4. Bo opens the app. The app calls `friends_today()` on the server.
+5. The server checks what Alex shares with Bo. Bo sees "Alex pooped once today, at 8:10 AM".
+
+If Alex has not logged anything, Bo sees "Nothing logged yet". The app does not claim that Alex did not poop.
+
+"Today" means the current day in Alex's time zone. Bo's phone shows the times in Bo's time zone.
+
+## Accounts
+
+You can track without an account. Apple requires this when the main feature does not need one, and its rules do not count inviting friends as a main feature.
+
+You need an account to add a friend or to back up your log. Before the first upload, one screen says what the app will store and asks for consent.
+
+Without an account, the log exists only on the phone. If you lose the phone, you lose the log. The app must say this clearly.
+
+## Sharing
+
+Alex picks one level for each friend. Alex and Bo can choose different levels for each other.
+
+| Level | What the friend sees |
+|---|---|
+| Off | Nothing |
+| Yes or no | Pooped today, or nothing logged yet |
+| Times (default) | How many times today, the time of each, and the last time if there are none today |
+| Details | The above, plus the shape, size, and color of each poop today |
+
+Symptoms and health warnings are never shared in version 1. One switch pauses all sharing. A friend cannot tell "paused" from "off".
+
+To add a friend, you send a private link. It works once and expires after 48 hours. There is no public search. You can remove, block, or report a friend.
+
+## Data
+
+[schema.sql](schema.sql) holds the full draft.
+
+| Table | Holds | Who can read it |
+|---|---|---|
+| `profiles` | Name, time zone, pause switch | The owner |
+| `entries` | Poops and check-ins | The owner |
+| `friend_links` | One row per direction, with a sharing level | The person sharing |
+| `invites` | A scrambled copy (hash) of each invite code | Nobody directly |
+| `blocks` | Who blocked whom | The person who blocked |
+| `reports` | Reports about users | The app team only |
+
+`friends_today()` is the only path to friend data. One path means one place to check for privacy mistakes.
+
+[schema.test.mjs](schema.test.mjs) runs this schema in a real Postgres engine and tries to break the rules. For example, a friend tries to raise their own access.
+
+## Health rules
+
+The rules are one table in the app code. Each row has a condition, a message, an urgency, and a medical source. The rules run on the phone, and the app does not store or upload the warnings.
+
+| Condition | Message level |
+|---|---|
+| Black and tarry, or visible blood | Contact a doctor right away |
+| The row above, plus faint or confused | Get emergency help |
+| Types 6 or 7 on 3 days in a row | Contact a doctor right away |
+| Six or more type 6 or 7 logs in 24 hours | Contact a doctor right away |
+| Types 6 or 7 with high fever, severe pain, vomiting, or dehydration | Contact a doctor right away |
+| Constipation pattern with severe pain, vomiting, fever, blood, lower back pain, weight loss, or no gas | Contact a doctor right away |
+| Color other than brown for more than 3 days | Contact a doctor soon |
+| Constipation pattern alone | Self-care tips |
+
+A constipation pattern means either of these:
+
+- Most logs in the last 7 days are type 1 or 2.
+- There are fewer than 3 poops in the last 7 days, and the user confirms that no logs are missing.
+
+Red and black trigger a follow-up question first, because beets, iron pills, and Pepto-Bismol can cause them. An "I don't know" answer counts as a possible warning.
+
+A doctor must review the conditions and wording before launch. The sources describe adults, so version 1 is for ages 18 and over.
+
+## Screens
+
+1. **Today:** your own card, then one card for each friend.
+	- Before your first log of the day, your card asks "Did you poop today?" with **Yes, log it** and **Not yet**. **Not yet** closes the question and saves nothing.
+	- After a log, your card shows "2 times today" with the time of each, and an **Add another** button.
+	- A friend's card shows the same count and times, or "Nothing logged yet".
+2. **Log:** shape, size, and color, then optional symptoms.
+3. **History:** a calendar and a list of past logs.
+4. **Patterns:** how often you go, and your common shapes, sizes, and colors.
+5. **Friend:** what they share with you, and what you share with them.
+6. **Settings:** pause sharing, export, delete account, and privacy.
+
+The usual rhythm is the middle gap between your recent poops. The app shows it after 10 logs.
+
+## Privacy and safety
+
+- The app has no ads and no advertising or analytics kits from other companies.
+- The phone database must stay out of iCloud backup. The app keeps the database in its own folder and marks that folder with `isExcludedFromBackup`. Test this on a real iPhone first.
+- **Delete account** removes all server data. The app asks for a new Apple sign-in at that moment, so it can also cancel (revoke) Apple's login token. Deletion continues even if that step fails.
+- Notifications say "You have an update from Alex". They do not mention poop, because other people can see a lock screen.
+- Supabase and the app team could technically read server data. The privacy policy must say so. End-to-end encryption would prevent this, but it makes account recovery much harder, so version 1 does not include it.
+
+## Build order
+
+Each step ends with something you can check.
+
+1. **Solo tracker:** log, history, and phone storage. Check that the database file is excluded from backup.
+2. **Health rules and patterns:** test every row of the rules table.
+3. **Accounts and backup:** sign in, upload, restore on a second phone, and delete the account.
+4. **Friends:** invites, sharing levels, pause, block, and report. Run the privacy checks against the real server.
+5. **Notifications and launch checks:** doctor review, lawyer review, new name, and TestFlight.
+
+Not in version 1: photos, chat, maps, leaderboards, AI analysis, home screen widgets, and Apple Health.
+
+## Open questions
+
+- **Name:** what will replace "PoopPal"?
+- **Age laws:** Texas has a law about app store ages, and court cases about it are active. A lawyer must check the current rules before launch.
