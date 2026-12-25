@@ -62,6 +62,16 @@ struct SupabaseServer: AccountServer {
 		}
 	}
 
+	func saveName(_ name: String, of owner: UUID) async throws {
+		nonisolated struct Row: Decodable { let display_name: String }
+		try await signedIn(as: owner) {
+			let rows: [Row] = try await client.from("profiles").update(["display_name": name])
+				.eq("id", value: owner).select("display_name").execute().value
+			// The answer proves the change.
+			guard rows.first?.display_name == name else { throw ServerError.unavailable }
+		}
+	}
+
 	func saveTimeZone(_ timeZone: String, of owner: UUID) async throws {
 		try await signedIn(as: owner) {
 			try await client.from("profiles")
@@ -150,6 +160,7 @@ struct SupabaseServer: AccountServer {
 		case is URLError: .noConnection
 		case AuthError.sessionMissing: .signedOut
 		case FunctionsError.httpError(code: 401, _): .signedOut
+		case let error as PostgrestError where error.message.contains("display_name_is_polite"): .nameNotAllowed
 		// Postgres error classes 22 and 23 are about the data itself.
 		case let error as PostgrestError where ["22", "23"].contains(error.code?.prefix(2)): .refused
 		case let error as PostgrestError where error.message == "profile_required": .signedOut

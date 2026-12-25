@@ -144,6 +144,40 @@ for (const date of ['-infinity', '0001-01-01 BC']) {
 await fails('bad time zone rejected', 'check constraint', A, `update profiles set time_zone = 'Mars/Base'`);
 await fails('name with a line break rejected', 'check constraint', A, `update profiles set display_name = E'Alex\\nhi'`);
 
+// Offensive names. Each one is refused by its own rule, so the app can say why.
+const rename = (user, name) => as(user, 'update profiles set display_name = $1', 'authenticated', [name]);
+const nameError = (name) => rename(A, name).then(() => 'accepted', (error) => error.message);
+for (const name of [
+	'fuck', 'FUCK', 'Fuck You', 'motherfucker', 'MrFuckface', 'F.u-C_k', 'f u c k', 'fu ck', 'Bo fu ck', 'f-u-c-k-s', 'fuuuuck', 'fvck',
+	'fu\u0308ck', 'f\u200Buck', '\u200Bfuck', 'ｆｕｃｋ', '𝐟𝐮𝐜𝐤', 'fuсk', 'fück', '   fuck', `${' '.repeat(40)}fuck`,
+	'shit', 'S H Í T', '5hit', 'sh1t', '$h!t', '5h17', 'shit99', '99shit', 'big shit', 'SHITS', 'sh.it', 'ѕһіт',
+	'Ana B1tch', 'cunt', 'ＣＵＮＴ', 'c-u-n-t', '@sshole', 'assh0le', 'a s s h o l e', 'N1gger', 'n i g g e r', 'f@ggot',
+	'Hitler', 'h1tler', 'whore', 'Rapist', 'Pu$$y',
+]) {
+	const error = await nameError(name);
+	ok(`offensive name refused: ${JSON.stringify(name)}`, error.includes('"display_name_is_polite"'), error);
+}
+for (const name of [
+	'Alex', 'Bo', 'Zoë', 'José', "Siobhán O'Brien", 'Jean-Luc', 'Łukasz', 'Søren', 'İpek', 'Nguyễn', '李小明', 'さくら', '민준', 'Анастасия', 'Семён', 'Сергей Щит',
+	'Γιώργος', 'محمد', 'दीक्षित', 'Alex 💩', '🏳️‍🌈 Sam', 'K8', 'A.J.', 'Bo 2', 'Al!',
+	// Real names and places that hold a listed word, or come close to one.
+	'Scunthorpe', 'Matsushita', 'Ashitaka', 'Dikshit', 'Díkshit', 'Shittu', 'Shital', 'Shi T.', 'Shi Ting', 'Josh Ito', 'Cash Ito', 'Acunto',
+	'Josef Uckermann', 'F. Uckermann', 'F.Uckermann', 'Wolf Uckert', 'Cass Hollen', 'Cass Hollis', 'Nigel', 'Nigerian Bo', 'Niger', 'Nigella', 'Fuchs', 'Fuk Kwan', 'Phuc Dat', 'Fu Chen', 'Fuke', 'Slutsky',
+	'Babitch', 'Whorf', 'Tran Ny', 'Faggioli', 'Fagan', 'The Therapist', 'Hitt', 'Whittler', 'Dick', 'Cockburn', 'Hancock',
+	'Van Dyke', 'Kike', 'Semen', 'Gaylord', 'Nazi Moradi', 'Siriporn', 'Cummings', 'Assad', 'Essex', 'Butts', 'Wang', 'Poopy',
+]) {
+	const error = await nameError(name);
+	ok(`normal name accepted: ${JSON.stringify(name)}`, error === 'accepted', error);
+}
+await fails('a new profile cannot start with an offensive name', '"display_name_is_polite"', A,
+	`insert into profiles values ('${A}', 'fuck', 'UTC') on conflict (id) do update set display_name = excluded.display_name`);
+await rename(A, 'Alexandra');
+ok('friends see a new name at once', (await see()).display_name === 'Alexandra');
+await rename(A, 'Alex');
+await rename(B, 'Alex').catch(() => {});
+ok("cannot rename someone else", (await as(B, `update profiles set display_name = 'x' where id = '${A}' returning id`)).length === 0);
+await rename(B, 'Bo');
+
 // A deleted entry stays deleted
 await as(A, `select delete_entry('${e2}')`);
 await as(A, poop(e2, hoursAgo(0)));
@@ -278,6 +312,36 @@ const callable = async (role) => (await db.query(`select p.proname from pg_proc 
 ok('signed out: can call nothing', await callable('anon') === '', await callable('anon'));
 ok('signed in: can call only the app functions', await callable('authenticated') === 'accept_invite,block_user,create_invite,delete_entry,friends_today,register_push_token,remove_friend,remove_push_token,report_user', await callable('authenticated'));
 ok('every table has row level security', await count(`pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity`) === 0);
+
+// The consent screen tells people about everything that is stored. A new table or column needs new words there, and then here.
+const consent = Deno.readTextFileSync(new URL('../../PoopPal/Settings/PrivacyPoints.swift', import.meta.url));
+const words = {
+	profiles: { display_name: 'your name', time_zone: 'time zone', sharing_paused: 'sharing is paused' },
+	entries: {
+		kind: 'poop and check-in', occurred_at: 'time', local_day: 'time', shape: 'shape', size: 'size', color: 'color',
+		color_cause: 'its cause', symptoms: 'symptoms',
+	},
+	deleted_entries: { id: 'random ID' },
+	friend_links: { viewer_id: 'your friends', level: 'what you share with each' },
+	invites: { code_hash: 'your invites', expires_at: 'your invites', accepted_at: 'your invites' },
+	blocks: { blocked_id: 'who you block' },
+	reports: { reported_id: 'reports', reason: 'reports', created_at: 'reports' },
+	push_tokens: { token: 'address that Apple gives this phone', sandbox: 'address that Apple gives this phone', registered_at: 'address that Apple gives this phone' },
+	'private.new_poops': { entry_id: 'have not been told about yet' },
+	'private.last_pushes': { sent_at: 'last handled a notification' },
+};
+// Whose row it is.
+const owners = ['id', 'owner_id', 'user_id', 'inviter_id', 'blocker_id', 'reporter_id'];
+const stored = (await db.query(`
+	select case nspname when 'public' then '' else 'private.' end || relname as table, attname as column
+	from pg_attribute join pg_class c on c.oid = attrelid join pg_namespace n on n.oid = relnamespace
+	where nspname in ('public', 'private') and relkind = 'r' and attnum > 0 and not attisdropped`)).rows;
+const untold = stored.filter(({ table, column }) => {
+	const text = words[table]?.[column];
+	return text ? !consent.toLowerCase().includes(text.toLowerCase()) : !owners.includes(column);
+});
+ok('the consent screen lists every table and column', untold.length === 0 && stored.length > 20, untold);
+for (const text of ['Supabase', 'email', 'IP address', 'ID from Apple']) ok(`the consent screen names: ${text}`, consent.includes(text));
 
 // Account deletion
 await as(A, `select register_push_token('${token(50)}', false)`);

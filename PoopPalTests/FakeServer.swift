@@ -73,6 +73,12 @@ final class FakeServer: AccountServer {
 		people[owner]?.profile = Profile(name: name, timeZone: timeZone)
 	}
 
+	func saveName(_ name: String, of owner: UUID) async throws {
+		try check(owner)
+		people[owner]?.profile?.name = name
+		if losesAnswers { throw ServerError.noConnection }
+	}
+
 	func saveTimeZone(_ timeZone: String, of owner: UUID) async throws {
 		try check(owner)
 		people[owner]?.profile?.timeZone = timeZone

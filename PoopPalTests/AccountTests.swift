@@ -280,6 +280,50 @@ struct AccountTests {
 		#expect(server.people[user]?.profile?.timeZone == TimeZone.current.identifier)
 	}
 
+	// MARK: Changing the name
+
+	@Test(arguments: [ServerError.nameNotAllowed, .noConnection, .signedOut, .unavailable])
+	func `a new name shows only after the server saved it`(failure: ServerError) async throws {
+		let account = try phone()
+		try await signIn(account, as: alex)
+		let user = try #require(server.signedInUser)
+		server.failure = failure
+		await #expect(throws: failure) { try await account.changeName("Sam") }
+		#expect(account.profile?.name == "Alex")
+
+		server.failure = nil
+		try await account.changeName("Sam")
+		#expect(account.profile?.name == "Sam")
+		#expect(server.people[user]?.profile?.name == "Sam")
+	}
+
+	@Test func `a new name does not jump back when an older answer arrives`() async throws {
+		let account = try phone()
+		try await signIn(account, as: alex)
+		server.beforeProfileArrives = { [server] in
+			server.beforeProfileArrives = nil
+			try await account.changeName("Sam")
+		}
+		await sync(account)
+		#expect(account.profile?.name == "Sam")
+	}
+
+	@Test func `a new name shows after the next backup if only the answer got lost`() async throws {
+		let account = try phone()
+		try await signIn(account, as: alex)
+		server.losesAnswers = true
+		await #expect(throws: ServerError.noConnection) { try await account.changeName("Sam") }
+		#expect(account.profile?.name == "Alex")
+		server.losesAnswers = false
+		await sync(account)
+		#expect(account.profile?.name == "Sam")
+	}
+
+	@Test func `nobody can change a name while signed out`() async throws {
+		let account = try phone()
+		await #expect(throws: ServerError.signedOut) { try await account.changeName("Sam") }
+	}
+
 	// MARK: Changing accounts
 
 	@Test func `someone else's account never receives this log`() async throws {

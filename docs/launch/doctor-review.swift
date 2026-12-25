@@ -379,7 +379,7 @@ private func body() -> String {
 	3. Should pale poop have a faster rule than other colors?
 	4. Should many days without a poop lead to stronger advice than R10?
 	5. Do people need an explanation of "high fever", "dehydration", or "confusion" to choose well?
-	6. The app has no general reminder to ask a doctor before a medical decision. Which words would you use?
+	6. Home and Settings always show this reminder: "PoopPal is not medical advice. Talk to a doctor before you make a medical decision." Is it right, or which words would you use?
 	7. Is anything here unsafe enough that the app must not launch with it?
 
 	Notes: ____________________________________________________________

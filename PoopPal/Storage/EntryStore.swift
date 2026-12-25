@@ -12,12 +12,19 @@ import SwiftData
 	/// so that nobody else's account can receive this log. Nil if there has never been a backup.
 	private(set) var owner: UUID?
 	private let container: ModelContainer
+	/// The day you last tapped **Not yet**. It is not a log, and it is never uploaded.
+	private(set) var notYetDay: LocalDay?
+	/// Nil in memory only.
+	private var notYetFile: URL?
 
-	convenience init(folder: URL = .applicationSupportDirectory.appending(path: "Log")) throws {
+	convenience init(
+		folder: URL = .applicationSupportDirectory.appending(path: "Log"), oldSettings: UserDefaults = .standard
+	) throws {
 		try StorageFolder.prepare(folder)
 		let database = folder.appending(path: "log.store")
 		try self.init(ModelConfiguration(url: database, cloudKitDatabase: .none))
 		try StorageFolder.protectFiles(in: folder)
+		loadNotYet(from: folder.appending(path: "not-yet.txt"), oldSettings)
 	}
 
 	static func inMemory() throws -> EntryStore {
@@ -72,6 +79,7 @@ import SwiftData
 		}
 		entries = []
 		owner = nil
+		setNotYet(nil)
 	}
 
 	/// A new context for each write, so a failed write leaves nothing behind for the next one to save.
@@ -85,6 +93,30 @@ import SwiftData
 	/// The ID breaks ties, so entries with the same time keep their order after a restart.
 	private static func newestFirst(_ a: LogEntry, _ b: LogEntry) -> Bool {
 		(a.occurredAt, a.id.uuidString) > (b.occurredAt, b.id.uuidString)
+	}
+}
+
+extension EntryStore {
+	/// The file is next to the log, because that folder stays out of iCloud backup.
+	/// A failure only brings the question back after a restart, so it must not stop anything.
+	func setNotYet(_ day: LocalDay?) {
+		notYetDay = day
+		guard let notYetFile else { return }
+		if let day {
+			try? Data(day.text.utf8).write(to: notYetFile, options: [.atomic, .completeFileProtectionUnlessOpen])
+		} else {
+			try? FileManager.default.removeItem(at: notYetFile)
+		}
+	}
+
+	private func loadNotYet(from file: URL, _ oldSettings: UserDefaults) {
+		notYetFile = file
+		notYetDay = (try? String(contentsOf: file, encoding: .utf8)).flatMap(LocalDay.init)
+		// Older versions kept the day in the settings, which iCloud backs up.
+		if let old = oldSettings.string(forKey: "notYetDay") {
+			setNotYet(LocalDay(old))
+			oldSettings.removeObject(forKey: "notYetDay")
+		}
 	}
 }
 

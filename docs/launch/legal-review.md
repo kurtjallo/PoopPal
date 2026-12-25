@@ -61,7 +61,7 @@ This list comes from the database file and the app's code.
 2. Before adding a friend, one screen says what each side will see. The default level is **Times**: how many poops today, the time of each, and the time of the last one.
 3. The first screen asks "Are you 18 or over?". The app does not check the answer.
 
-The backup screen in step 1 does not mention the friend list, blocks, reports, or the IP address, and it does not name Supabase.
+The screen in step 1 now also lists the friend list, blocks, reports, and the IP address, and it names Supabase and Apple. No lawyer has read these words yet. See question 37.
 
 ## Part 2: Decisions we need first
 

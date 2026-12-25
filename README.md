@@ -27,7 +27,7 @@ SUPABASE_PUBLISHABLE_KEY = <publishable-key>
 
 Keep the `$()`. Without it, Xcode reads `//` as the start of a comment. To run on a real iPhone, you need a paid Apple Developer account, because Sign in with Apple requires one.
 
-Invite links open the app directly until you have a website. When you have one, add `INVITE_DOMAIN = <domain>` to the same file, without `https://`. [The website guide](website/README.md) explains the other steps.
+Invite links open the app directly until you have a website. When you have one, add `INVITE_DOMAIN = <domain>` to the same file, without `https://`. This also shows the privacy policy and support links in Settings. [The website guide](website/README.md) explains the other steps.
 
 To test the app against a complete Supabase on your Mac, start Docker, and then run `deno run -A supabase/tests/local-stack.mjs`. [The server guide](supabase/README.md#test-the-app-against-a-complete-supabase) explains it.
 

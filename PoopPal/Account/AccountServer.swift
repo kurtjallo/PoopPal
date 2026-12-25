@@ -14,6 +14,8 @@ protocol AccountServer {
 	func profile(of owner: UUID) async throws -> Profile?
 	/// Creates the profile, or changes the name and time zone of the one that exists.
 	func saveProfile(of owner: UUID, name: String, timeZone: String) async throws
+	/// Fails with `.nameNotAllowed` if the name holds an offensive word. `saveProfile` does too.
+	func saveName(_ name: String, of owner: UUID) async throws
 	func saveTimeZone(_ timeZone: String, of owner: UUID) async throws
 	func saveSharingPaused(_ isPaused: Bool, of owner: UUID) async throws
 
@@ -36,6 +38,8 @@ nonisolated enum ServerError: Error, Equatable {
 	case signedOut
 	/// The server does not accept this data, now or later. Other data can still work.
 	case refused
+	/// The name holds a word that the server does not allow.
+	case nameNotAllowed
 	/// A problem on the server. The same call can work later.
 	case unavailable
 }

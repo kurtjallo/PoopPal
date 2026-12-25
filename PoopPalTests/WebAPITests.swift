@@ -145,6 +145,13 @@ struct WebAPITests {
 		try await alex.setLevel(.off, for: boID, owner: alexID)
 		#expect(try await bosView().sharing == .nothing)
 		try await alex.setLevel(.times, for: boID, owner: alexID)
+
+		await #expect(throws: ServerError.nameNotAllowed) { try await alex.saveName("F.ü-c k", of: alexID) }
+		await #expect(throws: ServerError.nameNotAllowed) { try await alex.saveProfile(of: alexID, name: "Sh1t", timeZone: "UTC") }
+		#expect(try await bosView().name == "Alex")
+		try await alex.saveName("Zoë 💩", of: alexID)
+		#expect(try await alex.profile(of: alexID)?.name == "Zoë 💩")
+		#expect(try await bosView().name == "Zoë 💩")
 		try await alex.saveSharingPaused(true, of: alexID)
 		#expect(try await alex.profile(of: alexID)?.isSharingPaused == true)
 		#expect(try await bosView().sharing == .nothing)

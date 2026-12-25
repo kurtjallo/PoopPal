@@ -74,16 +74,25 @@ private struct MascotFace: View {
 /// Your name, the backup, and sign out.
 struct AccountView: View {
 	let account: Account
+	@State private var isChangingName = false
 	@State private var isSigningOut = false
 	@State private var signOutFailed = false
 
 	var body: some View {
 		let backup = BackupWords(account: account)
 		CardPage {
-			CardGroup(title: "Backup") {
-				if let name = account.profile?.name {
-					detailRow("Name", name)
+			if let name = account.profile?.name {
+				CardGroup(title: "Name", note: "Your friends see this name.") {
+					detailRow(name, nil)
+					Button { isChangingName = true } label: {
+						TileLabel(title: "Change name", symbol: "pencil", color: .actionFill)
+					}
+					.buttonStyle(.row)
 				}
+				// The backup asks the server again, so a lost answer or an ended login shows here.
+				.sheet(isPresented: $isChangingName) { account.sync() } content: { ChangeNameView(account: account, name: name) }
+			}
+			CardGroup(title: "Backup") {
 				detailRow(backup.title, backup.detail)
 				if backup.canRetry {
 					Button { account.sync(downloading: true) } label: {

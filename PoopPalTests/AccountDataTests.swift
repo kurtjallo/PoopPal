@@ -112,6 +112,8 @@ struct AccountDataTests {
 		#expect(SupabaseServer.serverError(FunctionsError.httpError(code: 502, data: Data())) == .unavailable)
 		#expect(SupabaseServer.serverError(PostgrestError(code: "23514", message: "")) == .refused)
 		#expect(SupabaseServer.serverError(PostgrestError(code: "42501", message: "")) == .unavailable)
+		let name = #"new row for relation "profiles" violates check constraint "display_name_is_polite""#
+		#expect(SupabaseServer.serverError(PostgrestError(code: "23514", message: name)) == .nameNotAllowed)
 	}
 
 	@Test func `a build without a server has no accounts`() {
