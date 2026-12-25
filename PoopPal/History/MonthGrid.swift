@@ -81,7 +81,7 @@ struct MonthGrid: View {
 		return Button { selected = day } label: {
 			DayCell(
 				day: day,
-				hasPoops: poops > 0,
+				poops: poops,
 				hasCheckIns: checkIns > 0,
 				isSelected: day == selected,
 				isToday: day == calendar.today
@@ -104,10 +104,10 @@ struct MonthGrid: View {
 	}
 }
 
-/// A day with a poop shows the poop instead of the number.
+/// A day with a poop shows the poop instead of the date. If there are more, their count is on it.
 private struct DayCell: View {
 	let day: LocalDay
-	let hasPoops: Bool
+	let poops: Int
 	let hasCheckIns: Bool
 	let isSelected: Bool
 	let isToday: Bool
@@ -116,7 +116,7 @@ private struct DayCell: View {
 
 	var body: some View {
 		Group {
-			if hasPoops {
+			if poops > 0 {
 				PoopSwirl()
 			} else {
 				Text(day.day, format: .number)
@@ -127,7 +127,10 @@ private struct DayCell: View {
 			}
 		}
 		.overlay(alignment: .topTrailing) {
-			if hasCheckIns { CheckInMark().offset(x: 7, y: -5) }
+			if poops > 1 { CountMark(count: poops).offset(x: 10, y: -7) }
+		}
+		.overlay(alignment: .topLeading) {
+			if hasCheckIns { CheckInMark().offset(x: -9, y: -5) }
 		}
 		.frame(maxWidth: .infinity, minHeight: 44)
 		.background {
@@ -144,6 +147,23 @@ private struct DayCell: View {
 	}
 
 	@Environment(\.colorScheme) private var colorScheme
+}
+
+/// How many poops a day has.
+private struct CountMark: View {
+	let count: Int
+
+	var body: some View {
+		Text(count, format: .number)
+			.font(.system(.caption2, design: .rounded, weight: .black))
+			.foregroundStyle(.screen)
+			.lineLimit(1)
+			.fixedSize()
+			.padding(.horizontal, 4)
+			.frame(minWidth: 18, minHeight: 18)
+			.background(.action, in: .capsule)
+			.background { Capsule().fill(.screen).padding(-1.5) }
+	}
 }
 
 private struct CheckInMark: View {
