@@ -37,8 +37,13 @@ nonisolated struct LogEntry: Identifiable, Hashable, Codable, Sendable {
 nonisolated struct Poop: Hashable, Codable, Sendable {
 	var shape: StoolShape
 	var size: StoolSize
-	var color: StoolColor
-	/// Food or medicine that explains an unusual color, if you said so.
+	/// A cause explains one color, so a new color needs a new answer.
+	var color: StoolColor {
+		didSet {
+			if color != oldValue { colorCause = nil }
+		}
+	}
+	/// Your answer about a red or black color. `nil` means not answered yet.
 	var colorCause: ColorCause?
 }
 
@@ -57,6 +62,8 @@ nonisolated enum StoolColor: String, CaseIterable, Codable, Sendable {
 
 nonisolated enum ColorCause: String, CaseIterable, Codable, Sendable {
 	case food, medicine
+	/// You answered "I don't know". This is not an explanation, so the health rules still warn.
+	case unknown
 }
 
 nonisolated enum Symptom: String, CaseIterable, Codable, Sendable {

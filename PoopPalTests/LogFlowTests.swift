@@ -108,6 +108,28 @@ struct LogFlowTests {
 		#expect(flow.entry?.poop?.colorCause == nil)
 	}
 
+	@Test func `a failed change of color does not lose the reason for the saved color`() {
+		var flow = LogFlow(.editing(old))
+		flow.choose(.mushy)
+		flow.choose(.large)
+		flow.choose(.red) { _ in throw DiskFull() }
+		flow.goBack()
+		flow.choose(.black) { _ in }
+		#expect(flow.savedEntry?.poop?.colorCause == .medicine)
+	}
+
+	@Test func `the only symptom of a saved check-in can be removed`() {
+		var saved: [LogEntry] = []
+		var flow = LogFlow(.checkIn)
+		#expect(flow.savedEntry == nil)
+		flow.checkIn([.severePain], now: noon) { saved.append($0) }
+		#expect(flow.savedEntry == saved.last)
+		flow.goBack()
+		flow.checkIn([], now: noon) { saved.append($0) }
+		#expect(saved.last?.symptoms == [])
+		#expect(Set(saved.map(\.id)).count == 1)
+	}
+
 	@Test func `a check-in saves symptoms without a poop`() throws {
 		var saved: [LogEntry] = []
 		var flow = LogFlow(.checkIn)

@@ -95,6 +95,8 @@ struct StoolColorQuestion: View {
 
 struct CheckInQuestion: View {
 	@State var symptoms: Set<Symptom>
+	/// A saved check-in can lose its last symptom, so a mistake can be corrected.
+	let isNew: Bool
 	let save: (Set<Symptom>) -> Void
 
 	var body: some View {
@@ -105,7 +107,7 @@ struct CheckInQuestion: View {
 		.safeAreaInset(edge: .bottom, spacing: 0) {
 			Button("Save check-in") { save(symptoms) }
 				.buttonStyle(.main)
-				.disabled(symptoms.isEmpty)
+				.disabled(symptoms.isEmpty && isNew)
 				.padding(.horizontal, 22)
 				.padding(.vertical, 12)
 				.background(.screen)

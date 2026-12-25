@@ -22,6 +22,8 @@ nonisolated struct LogFlow {
 	private(set) var color: StoolColor?
 	/// The last entry we tried to save, or the entry being edited. Later changes keep its id.
 	private(set) var entry: LogEntry?
+	/// What storage holds now. It differs from `entry` after a failed save.
+	private(set) var savedEntry: LogEntry?
 	private(set) var failedSaves = 0
 	let isEditing: Bool
 
@@ -37,6 +39,7 @@ nonisolated struct LogFlow {
 			step = entry.poop == nil ? .checkIn : .shape
 			isEditing = true
 			self.entry = entry
+			savedEntry = entry
 			shape = entry.poop?.shape
 			size = entry.poop?.size
 			color = entry.poop?.color
@@ -57,9 +60,8 @@ nonisolated struct LogFlow {
 		guard let shape, let size else { return }
 		self.color = color
 		var poop = Poop(shape: shape, size: size, color: color)
-		if let old = entry?.poop, old.color == color {
-			poop.colorCause = old.colorCause
-		}
+		let sameColor = [entry, savedEntry].compactMap { $0?.poop }.first { $0.color == color }
+		poop.colorCause = sameColor?.colorCause
 		var entry = entry ?? LogEntry(kind: .poop(poop), occurredAt: now, timeZone: timeZone)
 		entry.kind = .poop(poop)
 		store(entry, save: save)
@@ -82,6 +84,7 @@ nonisolated struct LogFlow {
 		self.entry = entry
 		do {
 			try save(entry)
+			savedEntry = entry
 			failedSaves = 0
 			step = .done(entry)
 		} catch {
