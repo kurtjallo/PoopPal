@@ -171,7 +171,10 @@ echo "Step 1 of 5: settings"
 status=0
 supabase config diff "$remote" --exit-code || status=$?
 case $status in
-	0) echo "The settings are up to date." ;;
+	0)
+		echo "The settings look the same. But this check cannot see a new SMTP password or a new text of an email."
+		if ask "Send the settings to $project again?"; then supabase config push "$remote" --yes; fi
+		;;
 	2) if ask "Send these settings to $project?"; then supabase config push "$remote" --yes; else skip settings; fi ;;
 	*) stop "The settings could not be compared. Nothing after the link was changed." ;;
 esac

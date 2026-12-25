@@ -12,6 +12,7 @@ protocol AccountServer {
 	/// If the email already has an account, nothing is sent, and the server does not say so.
 	func signUp(email: String, password: String) async throws
 	/// Sends a new code. Like `signUp`, it does not say if the email has an account.
+	/// So it also says nothing if the last email to this address was sent less than a minute ago. That code still works.
 	func sendCode(to email: String, for purpose: CodePurpose) async throws
 	/// Always removes the login from this phone, even with no network.
 	func signOut() async
@@ -34,7 +35,7 @@ protocol AccountServer {
 	func entries(of owner: UUID, after last: UUID?) async throws -> [DownloadedEntry]
 	func deletedEntries(of owner: UUID, after last: UUID?) async throws -> [LogEntry.ID]
 
-	/// Every way in which the signed-in person can sign in. Without an answer, it is what the last login said.
+	/// Every way in which the signed-in person can sign in. Empty if the server does not answer.
 	func loginKinds() async -> Set<LoginKind>
 	/// Returns true if Apple's login was cancelled too.
 	func deleteAccount(_ owner: UUID, appleCode: String?) async throws -> Bool
@@ -56,7 +57,7 @@ nonisolated enum ServerError: Error, Equatable {
 	/// The code is wrong, used, or too old.
 	case wrongCode
 	case weakPassword
-	/// The code was right, but the server did not confirm the new password.
+	/// The code was right, but the server did not confirm the new password. The account can then have no password.
 	case passwordNotSaved
 	case tooManyTries
 	/// A problem on the server. The same call can work later.

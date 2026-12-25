@@ -44,7 +44,7 @@ struct SupabaseServer: AccountServer {
 			case .email(let email, .code(let code, let password, let purpose)):
 				let type: EmailOTPType = purpose == .newAccount ? .signup : .recovery
 				let user = try await client.auth.verifyOTP(email: email, token: code, type: type).user.id
-				// Also for a new account. If someone else signed up with this email first, their password is still saved.
+				// Also for a new account: with the code, the server forgets the password of whoever signed up with this email.
 				try await savePassword(password)
 				return user
 			}
@@ -87,16 +87,20 @@ struct SupabaseServer: AccountServer {
 
 	func sendCode(to email: String, for purpose: CodePurpose) async throws {
 		try await translatingErrors {
-			switch purpose {
-			case .newAccount: try await client.auth.resend(email: email, type: .signup)
-			case .forgottenPassword: try await client.auth.resetPasswordForEmail(email)
+			do {
+				switch purpose {
+				case .newAccount: try await client.auth.resend(email: email, type: .signup)
+				case .forgottenPassword: try await client.auth.resetPasswordForEmail(email)
+				}
+			} catch let error as AuthError where error.errorCode == .overEmailSendRateLimit {
+				// The server says this only about an email with an account.
 			}
 		}
 	}
 
 	func loginKinds() async -> Set<LoginKind> {
-		let saved = client.auth.currentSession?.user.identities ?? []
-		let identities = (try? await client.auth.userIdentities()) ?? saved
+		// The saved login can miss a kind that joined the account with that same login.
+		let identities = (try? await client.auth.userIdentities()) ?? []
 		return Set(identities.compactMap { LoginKind(rawValue: $0.provider) })
 	}
 

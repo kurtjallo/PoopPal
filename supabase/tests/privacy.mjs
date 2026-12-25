@@ -41,6 +41,17 @@ const befriend = async () => as(B, `select accept_invite('${await invite(A)}')`)
 
 await db.exec(`insert into auth.users (id) values ('${A}'), ('${B}'), ('${C}')`);
 
+// Logins. The attacks on the real login service are in attacks.mjs.
+const passwordOf = async (user) => (await db.query(`select encrypted_password p from auth.users where id = '${user}'`)).rows[0].p;
+await db.exec(`update auth.users set encrypted_password = 'unproven' where id = '${C}'`);
+await db.exec(`update auth.users set email_confirmed_at = now() where id = '${C}'`);
+ok('a password from before the email was proven goes away', await passwordOf(C) === null);
+await db.exec(`update auth.users set encrypted_password = 'proven' where id = '${C}'`);
+await db.exec(`update auth.users set email_confirmed_at = now() + interval '1 second' where id = '${C}'`);
+ok('a later password stays', await passwordOf(C) === 'proven');
+const change = await db.exec(`update auth.users set email_change = 'b@example.com' where id = '${C}'`).catch((error) => error.message);
+ok('an account cannot move to another email', change === 'email_change_not_allowed', change);
+
 // Before a profile exists
 await fails('no profile: cannot invite', 'profile_required', A, 'select create_invite()');
 await fails('no profile: cannot save an entry', 'foreign key', A, poop(entry(1), 'now()'));

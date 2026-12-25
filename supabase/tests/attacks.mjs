@@ -266,7 +266,7 @@ async function code(person, number) {
 	for (let i = 0; i < 50; i++) {
 		const emails = JSON.parse(await ask('/emails', person.email));
 		if (emails.length >= number) {
-			const found = emails[number - 1].match(/>(\d{8})</)[1];
+			const found = emails[number - 1].match(/>(\d{10})</)[1];
 			secrets.add(`"${found}"`);
 			return found;
 		}
@@ -287,7 +287,7 @@ async function wrongCodes() {
 	secrets.add(password);
 	await Promise.all([person, other].map(({ email }) => call('/auth/v1/signup', { body: { email, password } })));
 	const [mine, theirs] = await Promise.all([code(person, 1), code(other, 1)]);
-	const wrong = [...'0123456789'].map((digit) => digit.repeat(8)).find((text) => text !== mine && text !== theirs);
+	const wrong = [...'0123456789'].map((digit) => digit.repeat(10)).find((text) => text !== mine && text !== theirs);
 	ok('a wrong code does not work', refused(await verify(person, wrong)));
 	if (mine !== theirs) ok('a code for another email does not work', refused(await verify(person, theirs)));
 	ok('a sign-up code cannot reset a password', refused(await verify(person, mine, 'recovery')));
@@ -323,7 +323,57 @@ async function resetEndsOtherLogins() {
 	ok('the new password works after a reset', !!keep((await withPassword(changed)).answer)?.access_token);
 }
 
+// MARK: Somebody else's email
+
+/** A stranger signs up with your email first, and your phone loses the connection right after the code. */
+async function strangerSignedUpFirst() {
+	const person = newPerson('Alex');
+	const theirs = `theirs ${crypto.randomUUID()}`;
+	secrets.add(theirs);
+	const stranger = () => call('/auth/v1/token?grant_type=password', { body: { email: person.email, password: theirs } });
+	await call('/auth/v1/signup', { body: { email: person.email, password: theirs } });
+	const confirmed = await verify(person, await code(person, 1));
+	ok('control: the code confirms the email', confirmed.status === 200, confirmed);
+	ok("a stranger's password does not work after your code", (await stranger()).status === 400);
+	const joined = await google(person);
+	ok('control: Google reaches the same account', joined.answer.user?.id === confirmed.answer.user?.id, joined);
+	ok("a stranger's password does not work after you use Google", (await stranger()).status === 400);
+}
+
+/** A stranger changes the email of their own account to yours, and waits for you. */
+async function changedEmail() {
+	const [stranger, person] = [await newAccount('Bo'), newPerson('Alex')];
+	const change = await call('/auth/v1/user', { method: 'PUT', token: stranger.token, body: { email: person.email } });
+	ok('an account cannot move to another email', change.status >= 400, change);
+	ok('nothing waits for a confirmation', await sql(`select count(*) from auth.users where email_change = '${person.email}'`) === '0');
+	const mine = await google(person);
+	ok('the owner of the email gets an own account', !!mine.answer.user && mine.answer.user.id !== stranger.id, mine);
+}
+
+/** The app never asks for these emails, but anyone can. */
+async function unusedEmails() {
+	const person = await newAccount('Alex');
+	await call('/auth/v1/otp', { body: { email: person.email, create_user: false } });
+	let sent = [];
+	for (let i = 0; i < 25 && !sent.length; i++) {
+		await wait(0.2);
+		sent = JSON.parse(await ask('/emails', person.email));
+	}
+	ok('an email that the app does not use has no link and no code', sent.length === 1 && !/href|http|\d{6}/.test(sent[0]), sent);
+}
+
+async function newPasswordWithStolenToken() {
+	const person = await newAccount('Alex');
+	await sql(`update auth.sessions set created_at = created_at - interval '25 hours' where user_id = '${person.id}'`);
+	const password = `stolen ${crypto.randomUUID()}`;
+	secrets.add(password);
+	const change = await call('/auth/v1/user', { method: 'PUT', token: person.token, body: { password } });
+	ok('an older login cannot set a password without a code', change.status >= 400 && change.status < 500, change);
+	ok('the owner stays signed in after that', (await refresh(person.refresh)).status === 200);
+}
+
 await Promise.all([
+	strangerSignedUpFirst(), changedEmail(), unusedEmails(), newPasswordWithStolenToken(),
 	forgedTokens(), otherPerson(), endedTokens(), usedRefreshTokens(), lostAnswer(), wrongGoogleTokens(), wrongCodes(), resetEndsOtherLogins(),
 ]);
 const loud = await ask('/logs-with', JSON.stringify([...secrets]));

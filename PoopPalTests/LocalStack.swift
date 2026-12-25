@@ -5,6 +5,8 @@ import Testing
 @testable import PoopPal
 
 nonisolated private let settings = ProcessInfo.processInfo.environment
+/// The same as in `local-stack.mjs`.
+nonisolated private let googleClient = "123-test.apps.googleusercontent.com"
 
 /// New in every test, so a search for one person cannot find another.
 struct Person {
@@ -152,7 +154,7 @@ struct LocalStack {
 		let request = [
 			"sub": kind == .google ? person.googleID : person.appleID, "email": person.email, "nonce": nonce.hash,
 			"name": person.name, "provider": kind.rawValue,
-			"audience": try #require(Bundle.main.bundleIdentifier),
+			"audience": kind == .google ? googleClient : try #require(Bundle.main.bundleIdentifier),
 		]
 		let answer = try JSONDecoder().decode([String: String].self, from: await ask("APPLE", "/login", json(request)))
 		return TokenLogin(idToken: try #require(answer["idToken"]), nonce: nonce.value, name: person.name, accessToken: answer["accessToken"])
@@ -163,7 +165,7 @@ struct LocalStack {
 		guard kind == .google else { return .apple(try await token(person, from: .apple)) }
 		let session = URLSessionConfiguration.ephemeral
 		session.protocolClasses = [GoogleDetour.self]
-		let login = try await GoogleSignIn(clientID: "123-test.apps.googleusercontent.com").login(session: URLSession(configuration: session)) { page, _ in
+		let login = try await GoogleSignIn(clientID: googleClient).login(session: URLSession(configuration: session)) { page, _ in
 			let request = ["page": page.absoluteString, "sub": person.googleID, "email": person.email, "name": person.name]
 			let answer = String(decoding: try await ask("APPLE", "/google/page", json(request)), as: UTF8.self)
 			return try #require(URL(string: answer))
@@ -193,7 +195,7 @@ struct LocalStack {
 			if emails.count >= number {
 				let html = emails[number - 1]
 				#expect(!html.contains("href") && !html.contains("http"), "An email must have no link")
-				return String(try #require(html.firstMatch(of: />([0-9]{8})</)).1)
+				return String(try #require(html.firstMatch(of: />([0-9]{10})</)).1)
 			}
 			try await Task.sleep(for: .milliseconds(200))
 		}

@@ -267,9 +267,12 @@ test("sends everything to the one project, and can run again", async ({ write, r
 
 	write("Config/Local.xcconfig", "INVITE_DOMAIN = example.com\n");
 	write("up-to-date", "");
-	const second = await setup("yyyyy");
-	check(second.code === 0 && second.text.includes("The settings are up to date."), second.text);
-	check(!second.calls.some((call) => call.startsWith("config push")), "it sent settings that did not change");
+	const second = await setup("ynyyy");
+	check(second.code === 0 && second.text.includes("The settings look the same."), second.text);
+	check(!second.calls.some((call) => call.startsWith("config push")), "it sent the settings without a yes");
+	check(!second.text.includes("You skipped"), second.text);
+	const third = await setup("yyyyyy");
+	check(third.calls.includes(`config push ${remote} --yes`), "it cannot send a new SMTP password");
 	check(read("Config/Local.xcconfig") === "INVITE_DOMAIN = example.com\n", "it replaced the app settings");
 });
 

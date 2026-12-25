@@ -98,7 +98,7 @@ Both are optional. Without their values, `setup.sh` leaves that choice off, and 
 
 Then run `supabase/setup.sh` again, and send the settings. Last, put the same choices in `Config/Local.xcconfig` for the app. `setup.sh` shows the lines.
 
-The server sends at most 30 emails an hour. Raise `email_sent` in `config.toml` before many people sign up. It sends one email each minute to the same person.
+The server sends at most 100 emails an hour, for everyone together. Someone can use them up with false sign-ups, and then nobody gets a code for the rest of that hour. Raise `email_sent` in `config.toml` before many people sign up. It sends one email each minute to the same person.
 
 Test both once with your own accounts. If you turn a choice off later, the people who used it cannot sign in anymore, and Apple does not bring their account back if they hid their email.
 

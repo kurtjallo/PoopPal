@@ -88,11 +88,11 @@ There are three ways to sign in. Everything after the sign-in is the same for al
 
 - **Apple** uses Apple's own sheet. App Review rule 4.8 asks for it because the app also offers Google.
 - **Google** opens in the secure sign-in window of the iPhone, without Google's kit. The app checks that the answer belongs to this sign-in, passes Google's signed token to Supabase, and keeps no Google token.
-- **Email and password** use an 8-digit code that the person types. It works for 15 minutes. A new account works only after the code. The code comes with the password from the same person, and the app saves that password again after the code. So a stranger who signed up with your email first has no working password. A forgotten password works the same way.
+- **Email and password** use a 10-digit code that the person types. It works for 15 minutes. A new account works only after the code. A stranger can sign up with your email first, but the database forgets their password in the same step in which the code proves that the email is yours. The app then saves your password. If the connection is lost in between, the account has no password, and **Forgot password** sets one.
 
-A build without a Google client ID or without `EMAIL_SIGN_IN` hides that choice. Our settings make the server hide whether an email already has an account, and the app does not say it either.
+A build without a Google client ID or without `EMAIL_SIGN_IN` hides that choice. The app does not say whether an email already has an account. The server hides it from a normal sign-up, but not from someone who talks to it directly: it gives other answers, or answers at another speed. Supabase has no setting for this.
 
-Supabase joins logins with the same confirmed email into one account. A hidden email from Apple is different, so that person gets a second, empty account with Google. To prevent this, the phone remembers the kind of the last sign-in, and the app shows it on the sign-in page and before it offers to delete a log.
+Supabase joins logins with the same confirmed email into one account. So the database refuses to change the email of an account. Otherwise, a stranger could move their own account to your email, and your first Google login would open it. A hidden email from Apple is different, so that person gets a second, empty account with Google. To prevent this, the phone remembers the kind of the last sign-in, and the app shows it on the sign-in page and before it offers to delete a log.
 
 A sign-in can stop halfway, for example if the app closes after the code for a forgotten password. The phone notes when a sign-in starts and finishes, and the next start drops a login that did not finish.
 
@@ -107,7 +107,7 @@ The app has no token code of its own. Supabase makes, checks, renews, and ends e
 - **Made:** after any of the three sign-ins, the login service gives the phone two tokens. The access token (a JWT) says who you are, works for 1 hour, and is signed with a key that only the server has. The refresh token gets the next pair. Both are only in the Keychain of the iPhone.
 - **Checked:** the web API checks the signature and the end time of each access token. Only then do the row rules use the person's ID in it (`auth.uid()`). The two functions also ask the login service if the login still exists. They take the person from the token, and never from the request.
 - **Renewed:** the app gets a new pair before the old access token ends. Each refresh token works once. If the answer gets lost, the phone gets the same new pair again. If someone uses an older token again after 10 seconds, the server ends that whole login.
-- **Ended:** signing out ends the login on that phone. A new password ends the logins on all other phones. Deleting the account ends all of them.
+- **Ended:** signing out ends the login on that phone. A new password ends the logins on all other phones. A login that is older than 24 hours cannot set a password without a new code, so a stolen access token is not enough. Deleting the account ends all of them.
 
 One limit: the web API does not ask if a login still exists. So an access token that was already given out can still read and change that person's rows until it expires, at most 1 hour after a sign-out or a new password. The refresh token and both functions stop at once. After the account is deleted, there are no rows left, and the database refuses new ones.
 

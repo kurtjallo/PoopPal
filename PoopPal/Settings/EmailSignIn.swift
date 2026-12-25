@@ -54,7 +54,7 @@ nonisolated func cleanEmail(_ text: String) -> String? {
 /// The code can come with spaces when someone pastes it.
 nonisolated func cleanCode(_ text: String) -> String? {
 	let code = text.filter { !$0.isWhitespace }
-	return code.wholeMatch(of: /[0-9]{8}/) == nil ? nil : code
+	return code.wholeMatch(of: /[0-9]{10}/) == nil ? nil : code
 }
 
 private struct PasswordPage: View {
@@ -130,8 +130,8 @@ private struct CodePage: View {
 		CardPage {
 			// The server does not say if an email has an account, so neither does the app.
 			Text(password == nil
-				? "Check your email. If this address has an account, it gets an 8-digit code."
-				: "Check your email. If this address is new here, it gets an 8-digit code.")
+				? "Check your email. If this address has an account, it gets a 10-digit code."
+				: "Check your email. If this address is new here, it gets a 10-digit code.")
 				.font(.reading)
 			CardGroup(note: password == nil ? NewPassword.rule : nil) {
 				if password == nil {

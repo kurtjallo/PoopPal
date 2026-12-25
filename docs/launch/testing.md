@@ -41,7 +41,7 @@ Then test the other two ways to sign in, on B. Sign out there first, and delete 
 | 15 | B: tap **Continue with Google** again, and sign in with a Google Account that has another email than A | Google's page names PoopPal, and not a supabase.co address. The app then asks for a name and suggests the one from Google |
 | 16 | B: open **Settings > your name** | **Signed in with Google** |
 | 17 | B: sign out, and delete the log on B. Tap **Back up your log > Continue with email**. Type your email, and tap the password field | The iPhone suggests a strong password |
-| 18 | B: tap **Create account** | An email with an 8-digit code and no link. The iPhone offers the code above the keyboard |
+| 18 | B: tap **Create account** | An email with a 10-digit code and no link. The iPhone offers the code above the keyboard |
 | 19 | B: type a wrong code first, and then the right one | First "This code is wrong or too old". Then the question about the name |
 | 20 | B: sign out. Continue with email again, and tap the password field | The iPhone offers the saved password |
 | 21 | B: tap **Forgot password**, and choose a new one with the code | You are signed in. The old password no longer works |

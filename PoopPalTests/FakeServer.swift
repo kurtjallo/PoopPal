@@ -64,9 +64,11 @@ final class FakeServer: AccountServer {
 			guard passwords[email] == password else { throw ServerError.wrongEmailOrPassword }
 			guard users[email] != nil else { throw ServerError.emailNotConfirmed }
 			return start(email, .email)
-		case .email(let email, .code(let code, let password, _)):
+		case .email(let email, .code(let code, let password, let purpose)):
 			guard codes[email] == code else { throw ServerError.wrongCode }
 			codes[email] = nil
+			// It can be from someone who signed up with an email that is not theirs.
+			if purpose == .newAccount { passwords[email] = nil }
 			let user = start(email, .email)
 			try await beforePasswordIsSaved?()
 			passwords[email] = password
@@ -97,7 +99,7 @@ final class FakeServer: AccountServer {
 		if purpose == .newAccount ? !isConfirmed && passwords[email] != nil : isConfirmed { codes[email] = newCode() }
 	}
 
-	private func newCode() -> String { String(Int.random(in: 10_000_000...99_999_999)) }
+	private func newCode() -> String { String(Int.random(in: 1_000_000_000...9_999_999_999)) }
 
 	func loginKinds() async -> Set<LoginKind> { signedInUser.flatMap { kinds[$0] } ?? [] }
 

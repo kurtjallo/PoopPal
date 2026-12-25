@@ -164,11 +164,7 @@ private extension SignInView {
 				try await account.signIn(with: .email(address, .password(password)))
 				emailStep = nil
 			} catch ServerError.emailNotConfirmed {
-				do {
-					try await account.sendCode(to: address, for: .newAccount)
-				} catch ServerError.tooManyTries {
-					// The code from the last minute still works.
-				}
+				try await account.sendCode(to: address, for: .newAccount)
 				codeWasSent(next: .newAccountCode(password: password))
 			}
 		}

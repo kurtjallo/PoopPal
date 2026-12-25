@@ -25,9 +25,10 @@ refresh_token_reuse_interval = 10
 [auth.email]
 enabled = "env(EMAIL_SIGN_IN)"
 enable_confirmations = true
+secure_password_change = true # a login older than 24 hours cannot set a password without a new code
 max_frequency = "60s" # the app waits this long before it offers a new code
 # The server limits wrong codes for each IP address, not for each account. So a code must be long and end soon.
-otp_length = 8
+otp_length = 10
 otp_expiry = 900
 
 # Supabase's own service sends emails only to the team of the project.
@@ -49,8 +50,17 @@ content_path = "./supabase/templates/confirmation.html"
 subject = "Your PoopPal code for a new password"
 content_path = "./supabase/templates/recovery.html"
 
+# The app never asks for these two, but anyone can. The usual texts have a link that signs in or changes an account.
+[auth.email.template.magic_link]
+subject = "You can ignore this email"
+content_path = "./supabase/templates/unused.html"
+
+[auth.email.template.email_change]
+subject = "You can ignore this email"
+content_path = "./supabase/templates/unused.html"
+
 [auth.rate_limit]
-email_sent = 30 # each hour, for the whole project
+email_sent = 100 # each hour, for the whole project
 token_verifications = 30 # codes in 5 minutes, for each IP address
 
 # Phone numbers are not used. But unless both kinds of confirmation are on, a sign-up says if an email has an account.

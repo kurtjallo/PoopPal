@@ -132,7 +132,7 @@ struct SignInTests {
 			try await account.signIn(with: .email(email, .password("password-1")))
 		}
 		await #expect(throws: ServerError.wrongCode) {
-			try await account.signIn(with: .email(email, .code("00000000", newPassword: "password-1", .newAccount)))
+			try await account.signIn(with: .email(email, .code("0000000000", newPassword: "password-1", .newAccount)))
 		}
 		#expect(server.signedInUser == nil)
 		#expect(server.people.isEmpty)
@@ -151,6 +151,22 @@ struct SignInTests {
 		try await app().signUp(email: email, password: "their-password")
 		let account = app()
 		try await account.signIn(with: newEmailLogin(account, password: "my-password"))
+		#expect(server.passwords[email] == "my-password")
+	}
+
+	@Test func `their password is gone even if yours was not saved, and a new code sets it`() async throws {
+		try await app().signUp(email: email, password: "their-password")
+		let account = app()
+		let login = try await newEmailLogin(account, password: "my-password")
+		server.beforePasswordIsSaved = { throw ServerError.passwordNotSaved }
+		await #expect(throws: ServerError.passwordNotSaved) { try await account.signIn(with: login) }
+		#expect(account.phase == .signedOut)
+		#expect(server.passwords[email] == nil)
+
+		server.beforePasswordIsSaved = nil
+		try await account.sendCode(to: email, for: .forgottenPassword)
+		let code = try #require(server.codes[email])
+		try await account.signIn(with: .email(email, .code(code, newPassword: "my-password", .forgottenPassword)))
 		#expect(server.passwords[email] == "my-password")
 	}
 
@@ -225,8 +241,8 @@ struct SignInTests {
 	@Test func `typing mistakes are found before anything is sent`() {
 		#expect(cleanEmail(" alex@example.com\n") == "alex@example.com")
 		for text in ["", "alex", "alex@", "@example.com", "a b@example.com", "a@b@c"] { #expect(cleanEmail(text) == nil, "\(text)") }
-		#expect(cleanCode(" 1234 5678 ") == "12345678")
-		for text in ["", "1234567", "123456789", "1234567a", "١٢٣٤٥٦٧٨"] { #expect(cleanCode(text) == nil, "\(text)") }
+		#expect(cleanCode(" 12345 67890 ") == "1234567890")
+		for text in ["", "123456789", "12345678901", "123456789a", "١٢٣٤٥٦٧٨٩٠"] { #expect(cleanCode(text) == nil, "\(text)") }
 		#expect(NewPassword.isAllowed("12345678"))
 		#expect(!NewPassword.isAllowed("1234567"))
 		#expect(NewPassword.isAllowed(String(repeating: "a", count: 72)))

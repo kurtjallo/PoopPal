@@ -99,8 +99,10 @@ struct LocalStackTests {
 		await #expect(throws: ServerError.emailNotConfirmed) {
 			try await phone.account.signIn(with: .email(alex.email, .password(password)))
 		}
-		await #expect(throws: ServerError.tooManyTries) { try await phone.account.sendCode(to: alex.email, for: .newAccount) }
-		let wrong = code == "12345678" ? "87654321" : "12345678"
+		// Too early for another email. The app does not say so, because that would show that the email has an account.
+		try await phone.account.sendCode(to: alex.email, for: .newAccount)
+		#expect(try await stack.emails(for: alex).count == 1)
+		let wrong = code == "1234567890" ? "0987654321" : "1234567890"
 		await #expect(throws: ServerError.wrongCode) {
 			try await phone.account.signIn(with: .email(alex.email, .code(wrong, newPassword: password, .newAccount)))
 		}
