@@ -1,0 +1,285 @@
+// Tries to break the privacy rules as a stranger, a friend, a former friend, a blocked person, and someone signed out.
+// Run: deno run -A supabase/tests/privacy.mjs
+import { hoursAgo, noonZone, openDatabase, poop } from './db.mjs';
+
+const { db, as } = await openDatabase();
+const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const [A, B, C, NOBODY] = [id(1), id(2), id(3), id(999)];
+const entry = (n) => `10000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const token = (n) => String(n).padStart(64, 'a');
+
+let bad = 0;
+const ok = (name, passed, detail = '') => {
+	if (!passed) bad++;
+	console.log(passed ? 'PASS' : 'FAIL', name, passed ? '' : JSON.stringify(detail));
+};
+const errorOf = async (user, sql, role) => {
+	try {
+		return { rows: await as(user, sql, role) };
+	} catch (error) {
+		return error.message;
+	}
+};
+const fails = async (name, message, user, sql, role) => {
+	const error = await errorOf(user, sql, role);
+	ok(name, typeof error === 'string' && error.includes(message), error);
+};
+const one = async (user, sql, role) => (await as(user, sql, role))[0];
+const count = async (sql) => (await db.query(`select count(*)::int n from ${sql}`)).rows[0].n;
+const see = () => one(B, 'select * from friends_today()');
+const keys = (row) => [...new Set((row.poops_today ?? []).flatMap((p) => Object.keys(p)))].sort().join();
+const share = (level) => as(A, `update friend_links set level = '${level}' where viewer_id = '${B}'`);
+const invite = async (user) => (await one(user, 'select create_invite() c')).c;
+const claim = (user) => as(null, `select * from claim_pushes('${user}')`, 'service_role');
+const resetPushes = () => db.exec('delete from private.last_pushes; delete from private.new_poops');
+const befriend = async () => as(B, `select accept_invite('${await invite(A)}')`);
+
+await db.exec(`insert into auth.users values ('${A}'), ('${B}'), ('${C}')`);
+
+// Before a profile exists
+await fails('no profile: cannot invite', 'profile_required', A, 'select create_invite()');
+await fails('no profile: cannot save an entry', 'foreign key', A, poop(entry(1), 'now()'));
+for (const [user, name, zone] of [[A, 'Alex', noonZone], [B, 'Bo', 'America/Los_Angeles']]) {
+	await as(user, `insert into profiles values ('${user}', '${name}', '${zone}')`);
+}
+await as(B, `select block_user('${NOBODY}')`);
+const wrongInvite = `select accept_invite('nope')`;
+const goodInvite = `select accept_invite('${await invite(A)}')`;
+ok('no profile: a real and a wrong invite give the same error',
+	await errorOf(C, wrongInvite) === await errorOf(C, goodInvite) && await errorOf(C, goodInvite) === 'profile_required');
+ok('no profile: blocking a real and a missing account look the same',
+	await errorOf(C, `select block_user('${A}')`) === await errorOf(C, `select block_user('${NOBODY}')`));
+await as(C, `insert into profiles values ('${C}', 'Cy', 'UTC')`);
+
+// Entries
+const e1 = entry(1), e2 = entry(2);
+await as(A, poop(e1, hoursAgo(0), { shape: 1, color: 'green' }));
+await as(A, poop(e1, hoursAgo(0), { shape: 1, color: 'green' }));
+ok('retry makes no duplicate', (await as(A, 'select * from entries')).length === 1);
+await as(A, `insert into entries (id, kind, occurred_at, local_day, symptoms) values (gen_random_uuid(), 'check_in', now(), current_date, '{vomiting}')`);
+ok('stranger sees no entries', (await as(B, 'select * from entries')).length === 0);
+ok('stranger sees no friends', (await as(B, 'select * from friends_today()')).length === 0);
+await as(B, poop(e1, 'now()', { shape: 7 }));
+ok("same entry id: the other person's entry is unchanged", (await one(A, `select shape from entries where id = '${e1}'`)).shape === 1);
+await as(B, `select delete_entry('${e1}')`);
+ok("cannot delete another person's entry", (await as(A, `select * from entries where id = '${e1}'`)).length === 1);
+await fails('cannot write entry as someone else', 'row-level security', B, `insert into entries (id, owner_id, kind, occurred_at, local_day, shape, size, color) values (gen_random_uuid(), '${A}', 'poop', now(), current_date, 1, 'small', 'brown')`);
+await as(B, `insert into entries (id, kind, occurred_at, local_day) values ('${entry(3)}', 'check_in', now(), current_date)`);
+await fails('cannot give an entry to someone else', 'row-level security', B, `update entries set owner_id = '${A}'`);
+await as(B, `select delete_entry('${entry(3)}')`);
+
+// Invites
+const code = await invite(A);
+await fails('cannot accept own invite', 'invite_not_valid', A, `select accept_invite('${code}')`);
+await as(B, `select accept_invite('${code}')`);
+await fails('invite works once', 'invite_not_valid', C, `select accept_invite('${code}')`);
+await fails('wrong invite gives the same error', 'invite_not_valid', C, wrongInvite);
+
+// Sharing levels
+await as(A, poop(e2, hoursAgo(2)));
+let r = await see();
+ok('default: count and times only', r.pooped_today === true && r.poops_today.length === 2 && r.last_pooped_at !== null && keys(r) === 'at', r);
+ok('times are oldest first', r.poops_today[0].at < r.poops_today[1].at, r);
+await share('yes_no');
+r = await see();
+ok('yes_no: no count, no times', r.pooped_today === true && r.poops_today === null && r.last_pooped_at === null, r);
+await share('times');
+ok('friend still cannot read raw entries', (await as(B, `select * from entries where owner_id = '${A}'`)).length === 0);
+ok('friend cannot read profile row', (await as(B, `select * from profiles where id = '${A}'`)).length === 0);
+ok('friend cannot read what others share', (await as(B, `select * from friend_links where owner_id <> '${B}'`)).length === 0);
+await as(B, `update friend_links set level = 'details' where owner_id = '${A}'`);
+r = await see();
+ok('friend cannot raise own access', keys(r) === 'at', r);
+await as(B, `update friend_links set level = 'yes_no' where viewer_id = '${A}'`);
+r = await see();
+ok('friend list: name and the level you share', r.friend_id === A && r.display_name === 'Alex' && r.my_level === 'yes_no', r);
+ok('friend list: each person sees their own level', (await one(A, 'select * from friends_today()')).my_level === 'times');
+await as(B, `update friend_links set level = 'times' where viewer_id = '${A}'`);
+await fails('cannot rewrite link owner', 'permission denied', B, `update friend_links set owner_id = '${B}'`);
+await fails('cannot insert a link', 'permission denied', C, `insert into friend_links values ('${A}', '${C}', 'details')`);
+await share('details');
+r = await see();
+ok('details: shape, size, and color', keys(r) === 'at,color,shape,size' && r.poops_today[1].shape === 1 && r.poops_today[1].size === 'large', r);
+
+// Paused and off must look exactly the same
+await as(A, `update profiles set sharing_paused = true`);
+const paused = await see();
+ok('pause hides everything', paused.pooped_today === null && paused.last_pooped_at === null && paused.poops_today === null, paused);
+await as(A, `update profiles set sharing_paused = false`);
+await share('off');
+const off = await see();
+ok('off and paused look the same', JSON.stringify(off) === JSON.stringify(paused), { off, paused });
+await as(A, `update profiles set sharing_paused = true`);
+ok('off and paused together look the same', JSON.stringify(await see()) === JSON.stringify(paused));
+await as(A, `update profiles set sharing_paused = false`);
+await share('times');
+
+// Wrong days and times
+await as(A, `update entries set local_day = current_date + 40`);
+ok('a wrong local_day does not hide a poop', (await see()).poops_today.length === 2);
+await as(A, `update entries set occurred_at = ${hoursAgo(30)}, local_day = (now() at time zone '${noonZone}')::date where kind = 'poop'`);
+r = await see();
+ok('older poop with a wrong local_day: none today, last time kept', r.pooped_today === false && r.poops_today.length === 0 && r.last_pooped_at !== null, r);
+await as(A, poop(entry(4), hoursAgo(-2)));
+r = await see();
+ok('future poop stays hidden', r.pooped_today === false && r.last_pooped_at < new Date(), r);
+await as(A, `select delete_entry('${entry(4)}')`);
+
+// Color causes
+await as(A, `update entries set color_cause = 'unknown' where id = '${e1}'`);
+ok('color cause can be "I don\'t know"', (await one(A, `select color_cause from entries where id = '${e1}'`)).color_cause === 'unknown');
+
+// Rejected values
+await fails('poop needs shape', 'check constraint', A, `insert into entries (id, kind, occurred_at, local_day) values (gen_random_uuid(), 'poop', now(), current_date)`);
+await fails('poop needs size', 'check constraint', A, `insert into entries (id, kind, occurred_at, local_day, shape, color) values (gen_random_uuid(), 'poop', now(), current_date, 4, 'brown')`);
+await fails('shape 8 rejected', 'check constraint', A, poop(entry(5), 'now()', { shape: 8 }));
+await fails('bad time zone rejected', 'check constraint', A, `update profiles set time_zone = 'Mars/Base'`);
+await fails('name with a line break rejected', 'check constraint', A, `update profiles set display_name = E'Alex\\nhi'`);
+
+// A deleted entry stays deleted
+await as(A, `select delete_entry('${e2}')`);
+await as(A, poop(e2, hoursAgo(0)));
+ok('late retry does not bring an entry back', (await as(A, `select * from entries where id = '${e2}'`)).length === 0);
+await as(A, `select delete_entry('${entry(6)}')`);
+await as(A, `insert into entries (id, kind, occurred_at, local_day) values ('${entry(6)}', 'check_in', now(), current_date), ('${entry(7)}', 'check_in', now(), current_date)`);
+ok('deleted before its first upload: only the other entry in the batch is saved',
+	(await as(A, `select * from entries where id = '${entry(6)}'`)).length === 0 && (await as(A, `select * from entries where id = '${entry(7)}'`)).length === 1);
+ok('a deleted entry keeps its id only', Object.keys(await one(A, 'select * from deleted_entries')).join() === 'owner_id,id');
+ok('stranger cannot read deleted ids', (await as(C, 'select * from deleted_entries')).length === 0);
+await as(C, `insert into entries (id, kind, occurred_at, local_day) values ('${e2}', 'check_in', now(), current_date)`);
+ok('a deleted id does not affect another person', (await as(C, `select * from entries where id = '${e2}'`)).length === 1);
+await fails("cannot probe another person's deleted id", 'row-level security', C, `insert into entries (id, owner_id, kind, occurred_at, local_day) values ('${e2}', '${A}', 'check_in', now(), current_date)`);
+await fails('cannot delete without delete_entry', 'permission denied', A, 'delete from entries');
+await fails('cannot undo a deletion', 'permission denied', A, 'delete from deleted_entries');
+
+// Push tokens
+await fails('bad push token rejected', 'token_not_valid', B, `select register_push_token('xyz', false)`);
+await as(A, `select register_push_token('${token(1)}', false)`);
+await as(B, `select register_push_token('${token(1).toUpperCase()}', true)`);
+let tokens = (await db.query('select * from push_tokens')).rows;
+ok('a phone that changes users has one owner', tokens.length === 1 && tokens[0].user_id === B && tokens[0].sandbox === true, tokens);
+await as(A, `select remove_push_token('${token(1)}')`);
+ok("cannot remove another person's token", await count('push_tokens') === 1);
+await as(B, `select remove_push_token('${token(1)}')`);
+ok('can remove own token', await count('push_tokens') === 0);
+for (let n = 1; n <= 12; n++) await as(B, `select register_push_token('${token(n)}', false)`);
+tokens = (await db.query('select token from push_tokens')).rows.map((row) => row.token);
+ok('only the 10 newest phones are kept', tokens.length === 10 && !tokens.includes(token(2)) && tokens.includes(token(12)), tokens);
+await as(null, `select drop_push_tokens(array(select token from push_tokens where token <> '${token(12)}'))`, 'postgres');
+ok('dead tokens are dropped', await count('push_tokens') === 1);
+
+// Who gets a push
+await resetPushes();
+await as(A, poop(entry(20), hoursAgo(0.5)));
+let pushes = await claim(A);
+ok('first upload: the friend gets one push with a name only', pushes.length === 1 && pushes[0].token === token(12) && pushes[0].sender_name === 'Alex' && Object.keys(pushes[0]).sort().join() === 'sandbox,sender_name,token', pushes);
+await db.exec('delete from private.last_pushes');
+ok('a second claim sends nothing', (await claim(A)).length === 0);
+await as(A, poop(entry(20), hoursAgo(0), { shape: 2 }));
+ok('a retry or edit sends nothing', (await claim(A)).length === 0);
+await as(A, poop(entry(21), hoursAgo(3)));
+await as(A, poop(entry(21), hoursAgo(0)));
+ok('a late upload sends nothing, even after an edit to now', (await claim(A)).length === 0);
+await as(A, `insert into entries (id, kind, occurred_at, local_day, symptoms) values ('${entry(22)}', 'check_in', now(), current_date, '{fever}')`);
+ok('a check-in sends nothing', (await claim(A)).length === 0);
+await as(A, poop(entry(23), hoursAgo(-2)));
+ok('a future poop sends nothing', (await claim(A)).length === 0);
+await as(A, poop(entry(24), hoursAgo(0)));
+await as(A, `select delete_entry('${entry(24)}')`);
+ok('a deleted poop sends nothing', (await claim(A)).length === 0);
+await as(A, poop(entry(25), hoursAgo(0)));
+await db.exec(`update entries set occurred_at = now() - interval '61 minutes' where id = '${entry(25)}'`);
+ok('a claim that comes too late sends nothing', (await claim(A)).length === 0);
+
+const nextPoop = async (n) => {
+	await resetPushes();
+	await as(A, poop(entry(n), hoursAgo(0)));
+	return claim(A);
+};
+await as(A, `update profiles set sharing_paused = true`);
+ok('paused: no push', (await nextPoop(30)).length === 0);
+await as(A, `update profiles set sharing_paused = false`);
+await share('off');
+ok('off: no push', (await nextPoop(31)).length === 0);
+await share('yes_no');
+ok('yes_no: no push after the first poop today, because it would reveal a count', (await nextPoop(32)).length === 0);
+for (const { id: old } of await as(A, `select id from entries where kind = 'poop'`)) await as(A, `select delete_entry('${old}')`);
+ok('yes_no: push for the first poop today', (await nextPoop(33)).length === 1);
+await share('details');
+ok('details: push', (await nextPoop(34)).length === 1);
+await as(A, poop(entry(35), hoursAgo(0)));
+ok('at most one push in 5 minutes', (await claim(A)).length === 0);
+await db.exec(`insert into blocks values ('${B}', '${A}')`);
+ok('blocked: no push, even if a link is left over', (await nextPoop(36)).length === 0);
+await db.exec('delete from blocks');
+
+// Reports
+await as(C, `select report_user('${A}', 'bad name')`);
+ok('report is saved', await count(`reports where reporter_id = '${C}' and reported_id = '${A}'`) === 1);
+ok('reporting a missing account looks the same', JSON.stringify(await errorOf(C, `select report_user('${A}', 'x')`)) === JSON.stringify(await errorOf(C, `select report_user('${NOBODY}', 'x')`)));
+await fails('empty report rejected', 'reason_not_valid', C, `select report_user('${NOBODY}', ' ')`);
+for (let n = 2; n < 10; n++) await as(C, `select report_user('${A}', 'again')`);
+await fails('no more than 10 reports a day', 'too_many_reports', C, `select report_user('${A}', 'again')`);
+await db.exec(`update reports set created_at = now() - interval '25 hours'`);
+await as(C, `select report_user('${A}', 'next day')`);
+ok('reports work again the next day', await count('reports') === 11);
+
+// Remove and block
+await as(A, `select remove_friend('${B}')`);
+ok('former friend sees nothing', (await as(B, 'select * from friends_today()')).length === 0 && (await as(A, 'select * from friends_today()')).length === 0);
+ok('former friend gets no push', (await nextPoop(40)).length === 0);
+await befriend();
+ok('a former friend can come back with a new invite, at the default level', (await one(A, 'select * from friends_today()')).my_level === 'times');
+const beforeBlock = await invite(A);
+await as(A, `select block_user('${B}')`);
+await as(A, `select block_user('${B}')`);
+ok('block ends friendship both ways', (await as(B, 'select * from friends_today()')).length === 0 && (await as(A, 'select * from friends_today()')).length === 0);
+await fails('blocked person cannot re-add', 'invite_not_valid', B, `select accept_invite('${beforeBlock}')`);
+await fails('blocker cannot add the blocked person by accident', 'invite_not_valid', A, `select accept_invite('${await invite(B)}')`);
+ok('blocked person cannot see the block', (await as(B, 'select * from blocks')).length === 0);
+await as(C, `select block_user('${C}')`);
+await as(C, `select block_user('${NOBODY}')`);
+ok('blocking yourself or a missing account does nothing', await count(`blocks where blocker_id = '${C}'`) === 0);
+await as(A, `delete from blocks where blocked_id = '${B}'`);
+await as(B, `select accept_invite('${beforeBlock}')`);
+ok('the blocker can unblock', (await as(B, 'select * from friends_today()')).length === 1);
+
+// Invite limits
+await db.exec('delete from invites');
+let last;
+for (let n = 0; n < 10; n++) last = await invite(A);
+await fails('no more than 10 open invites', 'too_many_invites', A, 'select create_invite()');
+await db.exec(`update invites set expires_at = now() - interval '1 minute'`);
+await fails('expired invite rejected', 'invite_not_valid', C, `select accept_invite('${last}')`);
+await invite(A);
+ok('expired invites are removed and free their places', await count('invites') === 1);
+ok('an invite lasts 48 hours', await count(`invites where expires_at between now() + interval '47 hours 59 minutes' and now() + interval '48 hours'`) === 1);
+
+// Nothing is open by accident
+for (const table of ['profiles', 'entries', 'deleted_entries', 'friend_links', 'invites', 'blocks', 'reports', 'push_tokens']) {
+	await fails(`signed out: cannot read ${table}`, 'permission denied', null, `select * from ${table}`, 'anon');
+}
+for (const table of ['invites', 'reports', 'push_tokens', 'private.new_poops', 'private.last_pushes']) {
+	await fails(`signed in: cannot read ${table}`, 'permission denied', C, `select * from ${table}`);
+}
+const callable = async (role) => (await db.query(`select p.proname from pg_proc p where p.pronamespace = 'public'::regnamespace and has_function_privilege('${role}', p.oid, 'execute') order by 1`)).rows.map((row) => row.proname).join();
+ok('signed out: can call nothing', await callable('anon') === '', await callable('anon'));
+ok('signed in: can call only the app functions', await callable('authenticated') === 'accept_invite,block_user,create_invite,delete_entry,friends_today,register_push_token,remove_friend,remove_push_token,report_user', await callable('authenticated'));
+ok('every table has row level security', await count(`pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity`) === 0);
+
+// Account deletion
+await as(A, `select register_push_token('${token(50)}', false)`);
+await as(A, poop(entry(50), hoursAgo(0)));
+await as(A, `select block_user('${C}')`);
+await as(B, `select report_user('${A}', 'x')`);
+await db.exec(`delete from auth.users where id = '${A}'`);
+const columns = (await db.query(`
+	select conrelid::regclass::text as table, a.attname as column from pg_constraint c
+	join pg_attribute a on a.attrelid = c.conrelid and a.attnum = any (c.conkey)
+	where c.contype = 'f' and c.confrelid = 'profiles'::regclass`)).rows;
+let left = await count(`profiles where id = '${A}'`) + await count(`private.new_poops where owner_id = '${A}'`);
+for (const { table, column } of columns) left += await count(`${table} where ${column} = '${A}'`);
+ok('account deletion removes all data in every table', left === 0 && columns.length >= 11, { left, columns });
+
+console.log(bad ? `${bad} FAILED` : 'ALL PASSED');
+Deno.exit(bad ? 1 : 0);

@@ -1,7 +1,7 @@
 import Foundation
 
 /// One thing you logged: a poop, or a check-in that has symptoms only.
-/// Raw values match the enums in `docs/schema.sql`.
+/// Raw values match the enums in `supabase/migrations/`.
 nonisolated struct LogEntry: Identifiable, Hashable, Codable, Sendable {
 	enum Kind: Hashable, Codable, Sendable {
 		case poop(Poop)
