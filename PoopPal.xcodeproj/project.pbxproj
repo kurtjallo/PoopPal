@@ -1,0 +1,293 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+		50504C00000000000000000B = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 50504C000000000000000009;
+			proxyType = 1;
+			remoteGlobalIDString = 50504C000000000000000001;
+			remoteInfo = PoopPal;
+		};
+		50504C000000000000000003 /* PoopPal.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PoopPal.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		50504C000000000000000004 /* PoopPalTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PoopPalTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		50504C000000000000000005 /* PoopPal */ = {isa = PBXFileSystemSynchronizedRootGroup; path = PoopPal; sourceTree = "<group>"; };
+		50504C000000000000000006 /* PoopPalTests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = PoopPalTests; sourceTree = "<group>"; };
+		50504C000000000000000007 = {
+			isa = PBXGroup;
+			children = (
+				50504C000000000000000005 /* PoopPal */,
+				50504C000000000000000006 /* PoopPalTests */,
+				50504C000000000000000008 /* Products */,
+			);
+			sourceTree = "<group>";
+			usesTabs = 1;
+		};
+		50504C000000000000000008 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				50504C000000000000000003 /* PoopPal.app */,
+				50504C000000000000000004 /* PoopPalTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		50504C000000000000000001 /* PoopPal */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 50504C000000000000000051;
+			buildPhases = (
+				50504C000000000000000020,
+				50504C000000000000000021,
+				50504C000000000000000022,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				50504C000000000000000005 /* PoopPal */,
+			);
+			name = PoopPal;
+			productName = PoopPal;
+			productReference = 50504C000000000000000003;
+			productType = "com.apple.product-type.application";
+		};
+		50504C000000000000000002 /* PoopPalTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 50504C000000000000000052;
+			buildPhases = (
+				50504C000000000000000023,
+				50504C000000000000000024,
+				50504C000000000000000025,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				50504C00000000000000000A,
+			);
+			fileSystemSynchronizedGroups = (
+				50504C000000000000000006 /* PoopPalTests */,
+			);
+			name = PoopPalTests;
+			productName = PoopPalTests;
+			productReference = 50504C000000000000000004;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		50504C000000000000000009 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2610;
+				LastUpgradeCheck = 2610;
+				TargetAttributes = {
+					50504C000000000000000002 = {
+						TestTargetID = 50504C000000000000000001;
+					};
+				};
+			};
+			buildConfigurationList = 50504C000000000000000050;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 50504C000000000000000007;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 50504C000000000000000008 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				50504C000000000000000001 /* PoopPal */,
+				50504C000000000000000002 /* PoopPalTests */,
+			);
+		};
+		50504C00000000000000000A = {
+			isa = PBXTargetDependency;
+			target = 50504C000000000000000001 /* PoopPal */;
+			targetProxy = 50504C00000000000000000B;
+		};
+		50504C000000000000000020 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		50504C000000000000000021 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		50504C000000000000000022 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		50504C000000000000000023 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		50504C000000000000000024 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		50504C000000000000000025 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		50504C000000000000000040 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 0.1.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		50504C000000000000000041 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 0.1.0;
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		50504C000000000000000042 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = PoopPal;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.kurtjallo.PoopPal;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		50504C000000000000000043 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = PoopPal;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.kurtjallo.PoopPal;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+		50504C000000000000000044 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kurtjallo.PoopPalTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/PoopPal.app/PoopPal";
+			};
+			name = Debug;
+		};
+		50504C000000000000000045 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kurtjallo.PoopPalTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/PoopPal.app/PoopPal";
+			};
+			name = Release;
+		};
+		50504C000000000000000050 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				50504C000000000000000040 /* Debug */,
+				50504C000000000000000041 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		50504C000000000000000051 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				50504C000000000000000042 /* Debug */,
+				50504C000000000000000043 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		50504C000000000000000052 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				50504C000000000000000044 /* Debug */,
+				50504C000000000000000045 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+	};
+	rootObject = 50504C000000000000000009 /* Project object */;
+}
