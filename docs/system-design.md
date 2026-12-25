@@ -155,6 +155,16 @@ A doctor must review the conditions and wording before launch. The sources descr
 
 The usual rhythm is the middle gap between your recent poops. The app shows it after 10 logs.
 
+## Look and feel
+
+[ui-mockup.html](ui-mockup.html) shows the main screens. Duolingo inspired the flow. The colors, drawings, and character are our own.
+
+- Ask one question per screen, with large picture choices and few words.
+- Move to the next question on tap. A **Next** button is not needed.
+- Use teal for actions, brown for text and drawings, and yellow for progress.
+- Celebrate the log, not how often someone goes. Do not add streaks, leaderboards, or guilt reminders.
+- Do not celebrate a log that triggers a health question or warning. Show a calm screen instead.
+
 ## Privacy and safety
 
 - The app has no ads and no advertising or analytics kits from other companies.
