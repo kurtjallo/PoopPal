@@ -11,6 +11,8 @@ struct NameForm: View {
 			CardGroup(note: "Friends you add will see this name. Use 1 to \(DisplayName.maxLength) characters.") {
 				TextField("Name", text: $name)
 					.font(.cardTitle)
+					// The placeholder is the only name, and it goes away with the first letter.
+					.accessibilityLabel("Name")
 					.textContentType(.givenName)
 					.submitLabel(.done)
 					.onSubmit(save)

@@ -3,7 +3,8 @@
 SUPABASE_URL =
 SUPABASE_PUBLISHABLE_KEY =
 
-// The website for invite links, without https://. Empty means that invite links open the app directly.
+// The website, without https://. It is for invite links, and for the privacy policy and support links in Settings.
+// Empty means that invite links open the app directly, and that Settings hides the two links.
 INVITE_DOMAIN =
 
 #include? "Local.xcconfig"
