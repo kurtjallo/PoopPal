@@ -134,12 +134,16 @@ private struct CodePage: View {
 				: "Check your email. If this address is new here, it gets a 6-digit code.")
 				.font(.reading)
 			CardGroup(note: password == nil ? NewPassword.rule : nil) {
-				// The iPhone saves the new password together with this email.
-				TextField("Email", text: .constant(email))
-					.textContentType(.username)
-					.foregroundStyle(.mutedText)
-					.disabled(true)
-					.fieldRow("Email")
+				if password == nil {
+					// The iPhone saves the new password together with this email.
+					TextField("Email", text: .constant(email))
+						.textContentType(.username)
+						.foregroundStyle(.mutedText)
+						.disabled(true)
+						.fieldRow("Email")
+				} else {
+					Text(verbatim: email).font(.cardTitle).foregroundStyle(.mutedText).cardRow()
+				}
 				TextField("Code", text: $code)
 					.textContentType(.oneTimeCode)
 					.keyboardType(.numberPad)

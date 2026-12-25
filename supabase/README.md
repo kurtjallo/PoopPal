@@ -26,7 +26,7 @@ The tests need no Supabase or Apple account.
 
 ## Test the app against a complete Supabase
 
-This runs the privacy checks and the app's own code against the real database, web API, login service, and functions, all on your Mac. It takes about 2 minutes.
+This runs the privacy checks and the app's own code against the real database, web API, login service, and functions, all on your Mac. It takes about 3 minutes.
 
 1. Install Xcode, Deno, and [Node.js](https://nodejs.org) 20 or later. You do not need to install the Supabase CLI.
 2. Start Docker. The first run downloads about 1 GB.
@@ -40,11 +40,17 @@ This runs the privacy checks and the app's own code against the real database, w
 
 The last line says whether the checks passed. The script then removes its containers, data, and temporary files, also after an error or Ctrl+C. It uses its own name and free ports, so it does not touch another local Supabase.
 
-[`LocalStackTests.swift`](../PoopPalTests/LocalStackTests.swift) holds the checks of the app: consent, backup, a second phone, Google, email and password, expired logins, a lost connection, friends, account deletion, and notifications.
+[`LocalStackTests.swift`](../PoopPalTests/LocalStackTests.swift) holds the checks of the app: consent, backup, a second phone, Google, email and password, expired logins, a lost connection, friends, account deletion, and notifications. [`JourneyTests.swift`](../PoopPalTests/JourneyTests.swift) goes the whole way for Apple, Google, and email: sign up, log, sign out, a second phone, and delete.
+
+[`attacks.mjs`](tests/attacks.mjs) tries to break in, at the same time: forged, expired, and stolen tokens, another person's rows, wrong Google logins, and wrong or old codes. It also checks that no server log holds a token, a code, or a password.
+
+This Supabase signs tokens with a key pair (ES256), as new projects do.
 
 ### How it signs in without Apple and Google
 
 Only Apple and Google are fake. The script starts a small server that answers as `appleid.apple.com`, as `accounts.google.com`, and as Apple's notification service, but only inside the private network of the test containers. The two containers that call them are told to trust it. Emails go to a mailbox in the test, and never leave your computer. The test does not cover Google's own page. `SignInTests.swift` covers how the app handles its answers.
+
+The test reads the key that signs the tokens of this local Supabase, to make an expired token. The real key never leaves Supabase.
 
 This cannot weaken the real server. `config.toml` and the functions have no test setting. The test uses them as they are, fills in the same values as `setup.sh`, and changes only the name and ports in a temporary copy. The certificate and keys are new for each run and are deleted afterward.
 
@@ -54,7 +60,7 @@ You need a paid Apple Developer account and [Node.js](https://nodejs.org) 20 or 
 
 1. In the Apple Developer portal, open the app's identifier. Turn on **Sign in with Apple** and **Push Notifications**.
 2. Under **Keys**, create one key for Sign in with Apple and one for APNs. The APNs key must work for both Sandbox and Production. Apple lets you download each `.p8` file only once. Keep both files out of Git.
-3. Create a Supabase project. Choose the region with care, because a project cannot move to another one later. Save the database password for step 7. Choose a paid plan before other people use the app: [Supabase pauses a free project](https://supabase.com/docs/guides/platform/free-project-pausing) that few people use for a week, and the backup then stops. Under **Settings > API Keys**, check that a secret key named `default` exists.
+3. Create a Supabase project. Choose the region with care, because a project cannot move to another one later. Save the database password for step 8. Choose a paid plan before other people use the app: [Supabase pauses a free project](https://supabase.com/docs/guides/platform/free-project-pausing) that few people use for a week, and the backup then stops. Under **Settings > API Keys**, check that a secret key named `default` exists.
 4. If the bundle ID changes, update `client_id` in `config.toml`.
 5. Run this. The first time, it creates `supabase/.env.setup`, which Git ignores. Fill in that file, and then run it again:
 
@@ -63,7 +69,8 @@ You need a paid Apple Developer account and [Node.js](https://nodejs.org) 20 or 
 	```
 
 6. Turn off the login history. In the Supabase dashboard, go to **Authentication > Audit Logs** and turn off **Write audit logs to the database**. Neither the script nor `config.toml` can change this switch. After the first sign-in, run the script again to check it.
-7. Check the privacy rules on the real database, before anyone signs in. In the dashboard, select **Connect**, and copy the address of the **Session pooler**. Put the database password in it. Under **Database > Settings > SSL Configuration**, download the certificate. It proves that the checks talk to the real server. Then run this with the path of the certificate, paste the address, and press Return. The terminal does not show the address:
+7. Check which key signs the login tokens. In the dashboard, go to **Settings > JWT Keys**. The current key must be of the type **ECC (P-256)**. If it is the legacy shared secret, use the page to create a key and rotate to it, before anyone signs in.
+8. Check the privacy rules on the real database, before anyone signs in. In the dashboard, select **Connect**, and copy the address of the **Session pooler**. Put the database password in it. Under **Database > Settings > SSL Configuration**, download the certificate. It proves that the checks talk to the real server. Then run this with the path of the certificate, paste the address, and press Return. The terminal does not show the address:
 
 	```sh
 	(export POOPPAL_DATABASE_CERT=~/Downloads/prod-ca-2021.crt; read -rs POOPPAL_DATABASE_URL; export POOPPAL_DATABASE_URL; deno run -A supabase/tests/privacy.mjs)

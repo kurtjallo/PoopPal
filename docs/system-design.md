@@ -100,6 +100,21 @@ You choose the name that friends see, and you can change it in Settings. Friends
 
 A log belongs to one account from its first upload. Signing out does not change this, and only that account can receive the log. If someone else signs in, they must first delete the log on the phone, or stay signed out. Deleting the account frees the log, so it can join a new account. If the answer to a deletion got lost and the login then ended, the app cannot prove the deletion, so it asks whose log it is first.
 
+### Login tokens
+
+The app has no token code of its own. Supabase makes, checks, renews, and ends every token.
+
+- **Made:** after any of the three sign-ins, the login service gives the phone two tokens. The access token (a JWT) says who you are, works for 1 hour, and is signed with a key that only the server has. The refresh token gets the next pair. Both are only in the Keychain of the iPhone.
+- **Checked:** the web API checks the signature and the end time of each access token. Only then do the row rules use the person's ID in it (`auth.uid()`). The two functions also ask the login service if the login still exists. They take the person from the token, and never from the request.
+- **Renewed:** the app gets a new pair before the old access token ends. Each refresh token works once. If the answer gets lost, the phone gets the same new pair again. If someone uses an older token again after 10 seconds, the server ends that whole login.
+- **Ended:** signing out ends the login on that phone. A new password ends the logins on all other phones. Deleting the account ends all of them.
+
+One limit: the web API does not ask if a login still exists. So an access token that was already given out can still read and change that person's rows until it expires, at most 1 hour after a sign-out or a new password. The refresh token and both functions stop at once. After the account is deleted, there are no rows left, and the database refuses new ones.
+
+[The attack tests](../supabase/tests/attacks.mjs) try forged, stolen, and old tokens against the real services.
+
+### Without an account
+
 Without an account, the log exists only on the phone. If you lose the phone, you lose the log. The app must say this clearly.
 
 ## Sharing

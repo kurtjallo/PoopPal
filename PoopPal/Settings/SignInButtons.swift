@@ -57,7 +57,7 @@ struct SignInButtons: View {
 					.frame(width: height * 0.4, height: height * 0.4)
 					.accessibilityHidden(true)
 				Text(title)
-					.font(look.font(height * 0.4))
+					.font(look.font(height * 0.39))
 					.lineLimit(1)
 					.minimumScaleFactor(0.6)
 			}

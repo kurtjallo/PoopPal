@@ -206,12 +206,15 @@ private struct ConsentStep<Buttons: View>: View {
 		}
 		.pageBar("Backup")
 		.bottomBar {
-			Text("If you continue, you agree that we store this data for you.")
-				.font(.supporting)
-				.multilineTextAlignment(.center)
-			if let lastLogin {
-				Text("You used \(lastLogin.title) last time.").font(.supporting.weight(.heavy))
+			VStack(spacing: 6) {
+				Text("If you continue, you agree that we store this data for you.").font(.supporting)
+				if let lastLogin {
+					Text("You used \(lastLogin.title) last time.").font(.supporting.weight(.heavy))
+				}
 			}
+			.multilineTextAlignment(.center)
+			// Three buttons are below. Larger words here would leave a small iPhone no room for the page.
+			.dynamicTypeSize(...DynamicTypeSize.xxxLarge)
 			buttons
 		}
 	}
