@@ -5,8 +5,8 @@
 # The website shows most of these values. If you commit this file, Git keeps old values forever,
 # so think about that before you commit a home address.
 
-# The final app name. Every page uses it. "PoopPal" is a working name that another app already uses.
-APP_NAME =
+# The app name. Every page uses it. Another app on the App Store has a similar name.
+APP_NAME = PoopPal
 
 # The website's domain, without https://. The app needs the same value as INVITE_DOMAIN.
 DOMAIN =
@@ -38,11 +38,6 @@ LOG_RETENTION =
 
 # How long deleted data stays in Supabase backups, such as: 7 days. Write none if your plan has no backups.
 BACKUP_RETENTION =
-
-# yes or no. In Supabase, see Authentication > Audit Logs > "Write audit logs to the database".
-# While it is on, a person's email address stays in the database after they delete their account.
-# Turn it off, and then write no here.
-LOGIN_HISTORY_IN_DATABASE =
 
 # Leave this empty until people can download the app. Then use the https://apps.apple.com/... address.
 APP_STORE_LINK =

@@ -6,16 +6,28 @@
 <meta name="referrer" content="no-referrer">
 <title>Support – {{APP_NAME}}</title>
 <meta name="description" content="Answers to common questions, and how to delete your data.">
-<link rel="icon" href="/pal.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://{{DOMAIN}}/support/">
+<meta property="og:title" content="Support – {{APP_NAME}}">
+<meta property="og:description" content="Answers to common questions, and how to delete your data.">
+<meta property="og:image" content="https://{{DOMAIN}}/link-preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The {{APP_NAME}} capybara laughs at its phone">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/baloo2-800.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <header>
-	<a class="brand" href="/"><img src="/pal.svg" alt="">{{APP_NAME}}</a>
+	<a class="brand" href="/"><img src="/logo.svg" alt="" width="45" height="40">{{APP_NAME}}</a>
 	<nav aria-label="Main"><a href="/support/" aria-current="page">Support</a><a href="/privacy/">Privacy</a></nav>
 </header>
 <main class="text">
-	<h1>Support</h1>
+	<h1 class="band">Support</h1>
 	<p>If your question is not here, email <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a>. Please leave health details out of your email.</p>
 	<p class="note">We cannot give medical advice. If you are worried about your health, contact a doctor. In an emergency, call your local emergency number.</p>
 
@@ -53,15 +65,18 @@
 		<summary>The app says that the log is not mine</summary>
 		<p>The log on that phone belongs to another account, so the app does not add it to yours. You can stay signed out and keep it. Or you can delete it from the phone and continue with your own account.</p>
 	</details>
-	<details>
+	<!-- Change this answer when POOP-016 adds the name to Settings. -->
+	<details id="name">
 		<summary>Can I change my name?</summary>
-		<p>Not in the app yet. Email us from the address of your account, and tell us the new name.</p>
+		<p>Not in the app yet. The only way is to delete your account and sign in again. The app then asks for a name.</p>
+		<p>The log on your phone stays if you choose <strong>Keep the log on this phone</strong>, and the app backs it up again. <strong>You lose your friends,</strong> what you chose to share with each of them, and your list of blocked people. You need new invites to add your friends again.</p>
 	</details>
 
 	<h2 id="invites">Invites</h2>
 	<details>
 		<summary>My invite link does not work</summary>
 		<p>A link works once and expires after 48 hours. Ask your friend for a new one. The app does not say why a link failed.</p>
+		<p>A new link does not cancel an older one. Each unused link works until its own 48 hours end.</p>
 		<p>Check that you opened the full link. If the message app cut off the end, the code is missing.</p>
 	</details>
 	<details>

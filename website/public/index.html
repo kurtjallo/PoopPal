@@ -6,36 +6,38 @@
 <meta name="referrer" content="no-referrer">
 <title>{{APP_NAME}}: a private poop tracker for iPhone</title>
 <meta name="description" content="Log a poop in a few taps, see your own patterns, and choose what each friend can see.">
-<link rel="icon" href="/pal.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://{{DOMAIN}}/">
+<meta property="og:title" content="{{APP_NAME}}: a private poop tracker for iPhone">
+<meta property="og:description" content="Log a poop in a few taps, see your own patterns, and choose what each friend can see.">
+<meta property="og:image" content="https://{{DOMAIN}}/link-preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The {{APP_NAME}} capybara laughs at its phone">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/baloo2-800.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <header>
-	<a class="brand" href="/"><img src="/pal.svg" alt="">{{APP_NAME}}</a>
+	<a class="brand" href="/"><img src="/logo.svg" alt="" width="45" height="40">{{APP_NAME}}</a>
 	<nav aria-label="Main"><a href="/support/">Support</a><a href="/privacy/">Privacy</a></nav>
 </header>
 <main>
-	<div class="hero">
+	<div class="band hero">
 		<div>
-			<img class="pal" src="/pal.svg" alt="">
 			<h1>Did you poop today?</h1>
 			<p class="lead">{{APP_NAME}} is a private poop tracker for iPhone. Log it in a few taps, see your own patterns, and choose what each friend can see.</p>
 			<!-- if APP_STORE_LINK -->
-			<p><a class="btn" href="{{APP_STORE_LINK}}">Get the app on the App Store</a></p>
+			<a class="btn" href="{{APP_STORE_LINK}}">Get the app on the App Store</a>
 			<!-- else -->
 			<p class="note">We are still building {{APP_NAME}}. You cannot download it yet.</p>
 			<!-- end -->
 		</div>
-		<div class="phone" role="img" aria-label="Example of the Today screen. It shows 2 times today, at 2:30 PM and 8:05 AM. Below, your friend Bo went 2 times, and Sam has nothing logged yet.">
-			<div class="count"><b>2</b>times today</div>
-			<div class="item"><svg class="shape" viewBox="0 0 96 52" aria-hidden="true"><path d="M10 36C24 6 38 10 48 26s24 18 38-6" stroke="currentColor" stroke-width="17" fill="none" stroke-linecap="round"/></svg><span>2:30 PM<small>Smooth snake, medium, brown</small></span></div>
-			<div class="item"><svg class="shape" viewBox="0 0 96 52" aria-hidden="true"><rect x="5" y="14" width="86" height="26" rx="13"/><path d="M24 14l4 9-4 5M46 40l-3-9 5-6M66 14l3 8-5 6" class="crack" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span>8:05 AM<small>Cracked log, small, brown</small></span></div>
-			<div class="btn">Add another</div>
-			<div class="friends">
-				<div class="item"><span class="face">B</span><span>Bo<small>2 times: 8:10 AM, 1:45 PM</small></span></div>
-				<div class="item"><span class="face two">S</span><span>Sam<small>Nothing logged yet</small></span></div>
-			</div>
-		</div>
+		<img src="/pictures/laughing.webp" alt="A capybara sits on a toilet and laughs at its phone" width="760" height="881">
 	</div>
 
 	<section>

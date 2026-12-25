@@ -10,7 +10,7 @@ export const good = {
 	APP_NAME: "Sample Pal", DOMAIN: "sample-pal.pages.dev", PAGES_PROJECT: "sample-pal", APPLE_TEAM_ID: "Q7RT2M9XKD",
 	LEGAL_NAME: "Sample Owner", CONTACT_EMAIL: "support@sample-pal.pages.dev", POSTAL_ADDRESS: "1 Sample Street, Sample City",
 	EFFECTIVE_DATE: "2026-02-01", LAST_UPDATED: "2026-01-31", HOSTING_REGION: "Sample Region",
-	LOG_RETENTION: "7 days", BACKUP_RETENTION: "14 days", LOGIN_HISTORY_IN_DATABASE: "no", APP_STORE_LINK: "",
+	LOG_RETENTION: "7 days", BACKUP_RETENTION: "14 days", APP_STORE_LINK: "",
 };
 
 export const settingsText = (values) => Object.entries(values).map(([name, value]) => `${name} = ${value}\n`).join("");
@@ -26,7 +26,7 @@ export function copyWebsite(t, changes) {
 }
 
 /** Serves a built site as Cloudflare does. `change` can break an answer: { path, status, headers, body }. */
-export async function serve(t, folder, change = () => {}) {
+export async function serve(t, folder, change = () => {}, port = 0) {
 	const headers = readFileSync(join(folder, "_headers"), "utf8");
 	const server = createServer((request, response) => {
 		const path = request.url;
@@ -40,7 +40,7 @@ export async function serve(t, folder, change = () => {}) {
 		change(answer);
 		response.writeHead(answer.status, answer.headers).end(answer.body);
 	});
-	await new Promise((done) => server.listen(0, "127.0.0.1", done));
+	await new Promise((done) => server.listen(port, "127.0.0.1", done));
 	t.after(() => server.close());
 	return `http://127.0.0.1:${server.address().port}`;
 }

@@ -62,7 +62,6 @@ const rules = {
 	HOSTING_REGION: textProblem(100, 2),
 	LOG_RETENTION: durationProblem,
 	BACKUP_RETENTION: (value) => value === "none" ? undefined : durationProblem(value)?.concat(", or none"),
-	LOGIN_HISTORY_IN_DATABASE: (value) => ["yes", "no"].includes(value) ? undefined : "must be yes or no",
 	APP_STORE_LINK: (value) => /^https:\/\/apps\.apple\.com\/([a-z]{2}\/)?app\/([\w%.-]+\/)?id\d{6,}$/.test(value)
 		? undefined : "must look like https://apps.apple.com/app/id1234567890",
 };

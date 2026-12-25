@@ -21,6 +21,7 @@ test("good settings build every page, with nothing left to fill in", (t) => {
 	}
 	assert.match(read("privacy/index.html"), /In effect from February 1, 2026\. Last updated January 31, 2026\./);
 	assert.match(read("index.html"), /You cannot download it yet/);
+	assert.match(read("i/index.html"), /property="og:image" content="https:\/\/sample-pal\.pages\.dev\/link-preview\.jpg"/);
 	const { applinks } = JSON.parse(read(".well-known/apple-app-site-association"));
 	assert.deepEqual(applinks.details[0].appIDs, ["Q7RT2M9XKD.com.kurtjallo.PoopPal"]);
 });
@@ -36,18 +37,16 @@ test("the App Store link replaces the notes about the download", (t) => {
 	}
 });
 
-test("the policy follows the backup and login history settings", (t) => {
+test("the policy mentions backups only if there are any", (t) => {
 	const page = (changes) => {
 		const folder = copyWebsite(t, changes);
 		assert.equal(build(folder).status, 0);
 		return readFileSync(join(folder, "dist/privacy/index.html"), "utf8");
 	};
-	const some = page({ BACKUP_RETENTION: "14 days", LOGIN_HISTORY_IN_DATABASE: "yes" });
+	const some = page({ BACKUP_RETENTION: "14 days" });
 	assert.match(some, /Server backups.*14 days/);
-	assert.match(some, /login history<\/strong> stays on our server/);
-	const none = page({ BACKUP_RETENTION: "none", LOGIN_HISTORY_IN_DATABASE: "no" });
+	const none = page({ BACKUP_RETENTION: "none" });
 	assert.doesNotMatch(none, /Server backups/);
-	assert.match(none, /login history<\/strong> stays in Supabase’s technical logs/);
 });
 
 test("empty settings stop the build, name each value, and remove an old build", (t) => {
@@ -74,7 +73,6 @@ test("wrong values are refused", () => {
 		LAST_UPDATED: ["2099-01-01"],
 		LOG_RETENTION: ["a while", "0 days", "7"],
 		BACKUP_RETENTION: ["no", "0 days"],
-		LOGIN_HISTORY_IN_DATABASE: ["maybe"],
 		APP_STORE_LINK: ["https://apps.apple.com/app/idAPP_ID", "https://evil.app/id1234567890", "javascript:alert(1)"],
 	};
 	for (const [name, values] of Object.entries(wrong)) {

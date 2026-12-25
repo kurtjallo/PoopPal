@@ -2,7 +2,7 @@
 //
 // The pages in public/ can use two things:
 //   {{NAME}}                                       a value from settings.txt
-//   <!-- if NAME --> A <!-- else --> B <!-- end --> A, or B if the value is empty, "no", or "none"
+//   <!-- if NAME --> A <!-- else --> B <!-- end --> A, or B if the value is empty or "none"
 // Other HTML comments are notes for us, so they are left out of the finished site.
 import { cpSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -24,7 +24,7 @@ export function render(text, settings, escape = escapeHTML) {
 	// The values go in last and in one pass, so text inside a value is never treated as part of the page.
 	return text
 		.replace(/[ \t]*<!-- if ([A-Z_]+) -->\n?([^]*?)[ \t]*<!-- else -->\n?([^]*?)[ \t]*<!-- end -->\n?/g,
-			(_, name, yes, no) => ["", "no", "none"].includes(value(name)) ? no : yes)
+			(_, name, yes, no) => ["", "none"].includes(value(name)) ? no : yes)
 		.replace(/<!--[^]*?-->\n?/g, "")
 		.replace(/\{\{(\w+)\}\}/g, (_, name) => escape(value(name)));
 }

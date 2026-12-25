@@ -6,22 +6,36 @@
 <meta name="referrer" content="no-referrer">
 <title>You have an invite – {{APP_NAME}}</title>
 <meta name="description" content="Open this link on your iPhone to accept it.">
-<link rel="icon" href="/pal.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://{{DOMAIN}}/i/">
+<meta property="og:title" content="You have an invite – {{APP_NAME}}">
+<meta property="og:description" content="Open this link on your iPhone to accept it.">
+<meta property="og:image" content="https://{{DOMAIN}}/link-preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The {{APP_NAME}} capybara laughs at its phone">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/baloo2-800.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
 <meta name="robots" content="noindex">
 <script src="/i/invite.js" defer></script>
 </head>
-<body>
+<body class="friends">
 <header>
-	<a class="brand" href="/"><img src="/pal.svg" alt="">{{APP_NAME}}</a>
+	<a class="brand" href="/"><img src="/logo.svg" alt="" width="45" height="40">{{APP_NAME}}</a>
 	<nav aria-label="Main"><a href="/support/">Support</a><a href="/privacy/">Privacy</a></nav>
 </header>
 <main class="invite">
-	<img class="pal" src="/pal.svg" alt="">
-	<h1>You have an invite</h1>
-	<p class="lead">Someone wants to share with you on {{APP_NAME}}, a private poop tracker for iPhone. Accept only if you know who sent the link.</p>
-	<a class="btn" id="open" hidden>Open in {{APP_NAME}}</a>
-	<p class="note" id="missing" role="status" hidden>This link has no invite code. Open the full link from your friend’s message, or ask them for a new one.</p>
+	<div class="band">
+		<img src="/pictures/friends.webp" alt="Two capybaras on toilets laugh together" width="760" height="632">
+		<h1>You have an invite</h1>
+		<p class="lead">Someone wants to share with you on {{APP_NAME}}, a private poop tracker for iPhone. Accept only if you know who sent the link.</p>
+		<a class="btn" id="open" hidden>Open in {{APP_NAME}}</a>
+		<p class="note" id="missing" role="status" hidden>This link has no invite code. Open the full link from your friend’s message, or ask them for a new one.</p>
+	</div>
 
 	<h2>If you do not have the app</h2>
 	<ol>

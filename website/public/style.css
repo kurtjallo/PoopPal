@@ -1,110 +1,109 @@
+@font-face{font-family:"Baloo 2";src:url(/fonts/baloo2-800.woff2) format("woff2");font-weight:800;font-display:swap}
 :root{
 	color-scheme:light dark;
-	--bg:#fff;--card:#FAF7F5;--text:#3A2116;--mute:#7A665C;--line:#EDE6E1;
-	--teal:#0F766E;--teal-text:#0F766E;--teal-soft:#DDF3EF;
-	--poop:#7A4022;--crack:#5A2B14;--sun:#FFC83D;
+	--bg:#fff;--text:#3A2116;--mute:#7A665C;--line:#E9E1DB;
+	--link:#0B6FA8;--button:#1277B0;--button-edge:#0B4F78;--note:#DDF4FF;
+	--sky:#4CC0FD;--mint:#15CFBE;--sun:#FFC83D;
+	--poop:#7A4022;--crack:#5A2B14;
 }
 @media (prefers-color-scheme:dark){:root{
-	--bg:#1C1310;--card:#2A1E19;--text:#F7EEE8;--mute:#C2AEA3;--line:#453530;
-	--teal-text:#5CD0C0;--teal-soft:#12403B;
-	--poop:#A65F38;--crack:#5A2B14;
+	--bg:#1C1310;--text:#F7EEE8;--mute:#C2AEA3;--line:#453530;
+	--link:#7CCBFF;--note:#17364A;
+	--sky:#17405F;--mint:#0E5A55;
+	--poop:#A65F38;
 }}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--text);font:500 1.125rem/1.55 ui-rounded,"SF Pro Rounded",system-ui,sans-serif}
+html{-webkit-text-size-adjust:100%;overflow-x:clip}
+body{--band:var(--sky);margin:0;background:var(--bg);color:var(--text);font:500 1.125rem/1.55 ui-rounded,"SF Pro Rounded",system-ui,sans-serif}
+.friends{--band:var(--mint)}
 header,main,footer{max-width:68rem;margin:0 auto;padding-inline:1.375rem}
-h1,h2,h3{overflow-wrap:break-word;line-height:1.15;font-weight:800;text-wrap:balance;margin:0}
-h1{font-size:clamp(2.25rem,6vw,3.5rem)}
-h2{font-size:clamp(1.625rem,4vw,2.25rem)}
-h3{font-size:1.1875rem}
+h1,h2,h3{overflow-wrap:break-word;line-height:1.15;font-family:"Baloo 2",ui-rounded,system-ui,sans-serif;font-weight:800;text-wrap:balance;margin:0}
+h1{font-size:clamp(2.5rem,7vw,4rem);line-height:1.05}
+h2{font-size:clamp(1.75rem,4vw,2.375rem)}
+h3{font-size:1.3125rem}
 p{margin:.75rem 0 0}
-a{color:var(--teal-text);text-underline-offset:.2em}
-a:focus-visible,summary:focus-visible{outline:3px solid var(--teal-text);outline-offset:3px;border-radius:6px}
+a{color:var(--link);text-underline-offset:.2em}
+a:focus-visible,summary:focus-visible{outline:3px solid var(--text);outline-offset:3px;border-radius:6px}
 .mute{color:var(--mute)}
 
-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;column-gap:1.5rem;padding-block:1rem}
+/* A flat color from one edge of the window to the other. The content keeps its width. */
+header,.band{background:var(--band);box-shadow:0 0 0 100vmax var(--band);clip-path:inset(0 -100vmax)}
+/* Without the overlap, rounding can leave a thin line under the header. */
+.band{margin-top:-1px}
+
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;column-gap:1.5rem;padding-block:.75rem}
 header a,footer a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none;font-weight:700}
-header a:hover,footer a:hover{text-decoration:underline}
-.brand img{width:36px;height:36px}
-.brand{gap:.625rem;color:var(--text);font-size:1.25rem;font-weight:800}
+header a{color:var(--text)}
+header a:hover,footer a:hover,[aria-current]{text-decoration:underline}
+.brand{gap:.5rem;font:800 1.625rem/1 "Baloo 2",ui-rounded,system-ui,sans-serif}
+.brand:hover{text-decoration:none}
 nav{display:flex;flex-wrap:wrap;gap:0 1.5rem}
-[aria-current]{color:var(--text)}
-footer{margin-top:5rem;padding-block:1.5rem 2.5rem;border-top:2px solid var(--line);display:flex;flex-wrap:wrap;gap:0 1.5rem;align-items:center}
+footer{margin-top:5rem;padding-block:1.5rem 2.5rem;border-top:2.5px solid var(--line);display:flex;flex-wrap:wrap;gap:0 1.5rem;align-items:center}
 footer p{margin:0;flex:1 1 16rem;color:var(--mute);font-size:1rem}
 
-.btn{display:grid;place-items:center;min-height:60px;padding:.5rem 2rem;border-radius:30px;background:var(--teal);color:#fff;font-size:1.25rem;font-weight:700;text-decoration:none;text-align:center}
-.btn:hover{background:#0B5F58}
-.note{background:var(--teal-soft);border-radius:20px;padding:1rem 1.25rem}
-
-/* The picture. Its shape can change, because it always fits inside these boxes. */
-.brand img,.pal{object-fit:contain}
-.pal{width:120px;height:120px}
+.btn{display:grid;place-items:center;min-height:60px;margin:1.5rem 0 6px;padding:.5rem 1.5rem;border-radius:20px;background:var(--button);box-shadow:0 6px 0 var(--button-edge);color:#fff;font:800 1.375rem/1.2 "Baloo 2",ui-rounded,system-ui,sans-serif;text-decoration:none;text-align:center}
+.btn:hover{background:#0F6A9E}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 var(--button-edge)}
+.btn:focus-visible{border-radius:20px}
+.note{background:var(--note);border-radius:20px;padding:1rem 1.25rem}
+.band .note{background:var(--bg)}
+.shapes li,.colors li,.levels li,.facts>div{border:2.5px solid var(--line);border-bottom-width:6px;border-radius:22px}
 
 /* Home */
-.hero{display:grid;grid-template-columns:minmax(0,1fr);gap:3rem;align-items:center;padding-block:2rem 1rem}
-.hero .pal{display:block;margin-bottom:1.25rem}
+.hero{display:grid;grid-template-columns:minmax(0,1fr);gap:1.5rem;padding-top:1.5rem}
 .hero .lead{font-size:1.3125rem;max-width:32rem}
-.phone{width:100%;max-width:21rem;margin:0 auto;border:1.5px solid var(--line);border-radius:40px;padding:1.75rem 1.375rem 1.25rem;background:var(--bg);box-shadow:0 18px 50px -24px #3A211666}
-.count{display:flex;flex-wrap:wrap;align-items:center;gap:0 1rem;font-size:1.75rem;font-weight:800;line-height:1.1}
-.count b{font-size:4.5rem;line-height:1;color:var(--teal-text)}
-.phone .item{display:flex;align-items:center;gap:.25rem 1rem;flex-wrap:wrap;padding:.625rem 0;font-weight:700;line-height:1.3}
-.phone .item>:last-child{flex:1 1 7rem}
-.phone small{display:block;font-size:1rem;font-weight:500;color:var(--mute)}
-.phone .item svg{width:66px;flex:none}
-.phone .btn{padding-inline:1rem;margin:.875rem 0 1.25rem;min-height:54px}
-.phone .btn:hover{background:var(--teal)}
-.phone .friends{border-top:2px solid var(--line);padding-top:.375rem}
-.face{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:800;flex:none;background:#FFE7A3;color:#3A2116}
-.face.two{background:#DDF3EF}
-section{margin-top:5rem}
+.hero img{display:block;width:min(100%,20rem);height:auto;margin:0 auto}
+section{margin-top:4.5rem}
 .shape{fill:var(--poop);color:var(--poop)}
 .crack{stroke:var(--crack)}
 ul.shapes,ul.colors,ul.levels{list-style:none;padding:0;margin:0}
 .asks{display:grid;grid-template-columns:minmax(0,1fr);gap:2.5rem;margin-top:2rem}
 .asks ul{margin-top:1rem}
-.shapes{display:grid;grid-template-columns:minmax(0,1fr);gap:.375rem}
-.shapes li{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem 1rem;min-height:60px;padding:.5rem 1rem;background:var(--card);border-radius:20px;font-weight:700}
+.shapes{display:grid;grid-template-columns:minmax(0,1fr);gap:.5rem}
+.shapes li{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem 1rem;min-height:64px;padding:.5rem 1rem;font-weight:700}
 .shapes svg{width:70px;flex:none}
 .sizes li{justify-content:space-between}
 .sizes svg{width:auto}
-.colors{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,5.5rem),1fr));gap:.375rem}
-.colors li{display:grid;justify-items:center;gap:.5rem;padding:1rem .25rem;background:var(--card);border-radius:20px;font-weight:700}
+.colors{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,5.5rem),1fr));gap:.5rem}
+.colors li{display:grid;justify-items:center;gap:.5rem;padding:1rem .25rem;font-weight:700}
 .colors path{stroke:var(--mute);stroke-width:1.5}
-.levels{margin-top:2rem!important;border-top:2px solid var(--line)}
-.levels li{display:grid;gap:.25rem 2rem;padding:1.125rem 0;border-bottom:2px solid var(--line)}
-.levels em{font-style:normal;font-size:1rem;font-weight:700;color:var(--teal-text)}
+ul.levels{display:grid;gap:.5rem;margin-top:2rem}
+.levels li{display:grid;gap:.25rem 2rem;padding:1rem 1.25rem}
+.levels em{font-style:normal;font-size:1rem;color:var(--link)}
 .levels p{margin:0}
-.facts{display:grid;gap:2rem;margin-top:2rem}
+.facts{display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem;margin-top:2rem}
+.facts>div{padding:1.25rem}
 .facts p{margin-top:.375rem}
 
 /* Text pages */
-.text{max-width:44rem;margin:2rem auto 0}
-.text h2{margin-top:3rem;font-size:1.625rem}
+.text{max-width:46.75rem}
+.text h1{padding-block:.5rem 1.25rem;margin-bottom:1.5rem;font-size:clamp(2.25rem,6vw,3rem)}
+.text h2{margin-top:3rem;font-size:1.75rem}
 .text h3{margin-top:1.5rem}
 .text li,.invite ul li{margin-top:.5rem}
 .text ul,.text ol,.invite ul{padding-left:1.375rem;margin:.75rem 0 0}
 .text li,.text p{overflow-wrap:break-word}
-details{border-bottom:2px solid var(--line)}
+details{border-bottom:2.5px solid var(--line)}
 summary{padding:1rem 0;font-weight:700;cursor:pointer}
 details>:last-child{margin-bottom:1.25rem}
 details p:first-of-type{margin-top:0}
-.invite{max-width:32rem;margin:1rem auto 0}
-.invite .pal{display:block;margin:0 auto 1.25rem}
-.invite h1,.invite .lead{text-align:center}
-.invite .btn{margin-top:1.5rem}
+.invite{max-width:34.75rem}
+.invite .band{padding-bottom:1.75rem;text-align:center}
+.invite .band img{display:block;width:min(100%,21rem);height:auto;margin:0 auto 1rem}
 .invite ol{list-style:none;counter-reset:step;padding:0;margin:1.25rem 0 0}
-.invite h2{margin-top:2.5rem;font-size:1.5rem}
+.invite h2{margin-top:2.5rem;font-size:1.625rem}
 .invite ol li{counter-increment:step;display:grid;grid-template-columns:2.25rem 1fr;gap:1rem;margin-top:1.25rem}
 .invite ol li::before{content:counter(step);display:grid;place-items:center;height:2.25rem;border-radius:50%;background:var(--sun);color:#3A2116;font-weight:800}
 .invite ol p{margin-top:.25rem}
 
 @media (min-width:52rem){
-	.hero{grid-template-columns:1.25fr 1fr;padding-block:3.5rem 1rem}
-	section{margin-top:7rem}
+	.hero{grid-template-columns:1.25fr 1fr;align-items:center;padding-top:2rem}
+	.hero img{width:min(100%,24rem)}
+	section{margin-top:6rem}
 	.asks{grid-template-columns:1.15fr 1fr;column-gap:3rem}
 	.asks>:first-child{grid-row:span 2}
 	.colors{grid-template-columns:repeat(3,1fr)}
-	.levels li{grid-template-columns:12rem 1fr;align-items:baseline}
-	.facts{grid-template-columns:1fr 1fr;column-gap:3rem}
+	.levels li{grid-template-columns:13rem 1fr;align-items:baseline}
+	.facts{grid-template-columns:1fr 1fr}
 }

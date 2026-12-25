@@ -18,17 +18,18 @@ The pages are `/`, `/privacy/`, `/support/`, and `/i/`. The last one opens when 
 1. Fill in `settings.txt`. Notes in the file explain each value.
 2. Run `node website/build.mjs`. It lists each missing or wrong value. Repeat until it says that the site is built.
 3. **Get the privacy policy reviewed by a lawyer.** Nobody has reviewed it yet. The note at the top of `public/privacy/index.html` lists what to ask. The build removes that note.
-4. One time only, connect Cloudflare and create the project:
+4. In the Supabase dashboard, go to **Authentication > Audit Logs** and turn off **Write audit logs to the database**. While it is on, the database keeps each login with the person's email address. [The server guide](../supabase/README.md) explains how to check it.
+5. One time only, connect Cloudflare and create the project:
 
 	```sh
 	npx wrangler@4 login
 	npx wrangler@4 pages project create <PAGES_PROJECT> --production-branch main
 	```
 
-5. Run `website/publish.sh`. It shows the target, and it uploads only after you type the domain.
-6. The first time, the last check fails, because the domain is not connected yet. In the Cloudflare dashboard, open the Pages project and add the domain under **Custom domains**. Keep Web Analytics off. If the domain is on Cloudflare, also turn off **Email Address Obfuscation**, because it changes the pages.
-7. When the domain is active, run `node website/check.mjs https://<domain>`.
-8. Add `INVITE_DOMAIN = <domain>` to `Config/Local.xcconfig`, and build the app again. On a real iPhone, tap an invite link in Messages, once with the app installed and once without it.
+6. Run `website/publish.sh`. It works on a private copy, so later edits cannot change what goes online. It shows the target, and it uploads only after you type the domain.
+7. The first time, the last check fails, because the domain is not connected yet. In the Cloudflare dashboard, open the Pages project and add the domain under **Custom domains**. Keep Web Analytics off. If the domain is on Cloudflare, also turn off **Email Address Obfuscation**, because it changes the pages.
+8. When the domain is active, run `node website/build.mjs && node website/check.mjs https://<domain>`.
+9. Add `INVITE_DOMAIN = <domain>` to `Config/Local.xcconfig`, and build the app again. On a real iPhone, tap an invite link in Messages, once with the app installed and once without it.
 
 For every later change, run `website/publish.sh` again. Apple can take a day to notice a change in its link file.
 
@@ -39,7 +40,11 @@ App Store review needs a live privacy policy and support page, so the site goes 
 ## Change things
 
 - **The name:** change `APP_NAME` in `settings.txt`. The bundle ID and the link type `com.kurtjallo.pooppal` stay the same.
-- **The picture:** replace `public/pal.svg`. Any shape fits, because the CSS keeps it inside a square box.
+- **The pictures:** replace these files in `public/`, and keep the same names. If a new picture has another shape, change its `width` and `height` in the page.
+	- `logo.svg` is next to the name on every page. `favicon.svg`, `favicon.ico`, and `apple-touch-icon.png` are the icons.
+	- `pictures/laughing.webp` is on the home page, and `pictures/friends.webp` is on the invite page.
+	- `link-preview.jpg` appears when someone shares a link. **It has the app name in it,** so replace it if the name changes.
+- **The title font:** `public/fonts/` has the Latin letters of Baloo 2 at weight 800, with its license.
 - **The privacy policy:** compare it with the code each time the app or the server stores something new. Update `LAST_UPDATED`.
 - **A part that depends on a value:** `<!-- if NAME -->`, `<!-- else -->`, and `<!-- end -->`. See `build.mjs`.
 

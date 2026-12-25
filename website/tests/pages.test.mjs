@@ -30,10 +30,10 @@ test("words that the site quotes are still in the app", { skip: !hasApp }, () =>
 		"Friends/AcceptInviteView": ["Add friend"],
 		"Friends/Friend": ["Nothing", "Yes or no", "Times", "Times and details", "Not sharing", "Pooped today", "Nothing logged yet"],
 		"Friends/FriendView": ["Remove friend"],
-		"Today/TodayView": ["Log symptoms only", "Not yet", "Add another"],
+		"Today/TodayView": ["Log symptoms only", "Not yet"],
 		"Settings/SettingsView": ["Delete account", "Export your log"],
 		"Settings/SharingSection": ["Pause sharing", "Blocked people"],
-		"Settings/DeleteAccountView": ["Delete the log on this phone"],
+		"Settings/DeleteAccountView": ["Delete the log on this phone", "Keep the log on this phone"],
 		"Notifications/NotificationViews": ["Friend updates"],
 	};
 	const site = html.map(([, text]) => text).join();
@@ -51,7 +51,7 @@ test("the pages load files from this site only", () => {
 		for (const [, target] of text.matchAll(/(?:src|<link[^>]*href)="([^"]*)"/g)) assert.match(target, /^\/(?!\/)/, `${path}: ${target}`);
 		assert.doesNotMatch(text, /\sstyle=|\son\w+=|<style|<script>/, `${path}: the security headers block inline code`);
 	}
-	assert.doesNotMatch(css, /url\(|@import/);
+	assert.doesNotMatch(css, /url\((?!\/[^/])|@import/);
 });
 
 test("the name is only in the settings", () => {
@@ -73,8 +73,8 @@ test("text has enough contrast in light and dark mode", () => {
 	};
 	for (const [mode, c] of [["light", light], ["dark", { ...light, ...dark }]]) {
 		const pairs = [
-			[c.text, c.bg], [c.text, c.card], [c.text, c["teal-soft"]], [c.mute, c.bg], [c["teal-text"], c.bg],
-			["#fff", c.teal], ["#fff", "#0B5F58"], ["#3A2116", c.sun], ["#3A2116", "#FFE7A3"], ["#3A2116", "#DDF3EF"],
+			[c.text, c.bg], [c.text, c.note], [c.text, c.sky], [c.text, c.mint], [c.mute, c.bg], [c.link, c.bg],
+			["#fff", c.button], ["#fff", "#0F6A9E"], ["#3A2116", c.sun],
 		];
 		for (const [text, back] of pairs) {
 			const ratio = contrast(text, back);
