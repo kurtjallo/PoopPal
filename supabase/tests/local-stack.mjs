@@ -256,6 +256,9 @@ try {
 	});
 	if (!privacy.ok) throw new Error(`The privacy checks failed:\n${privacy.out.replace(/^PASS.*\n/gm, '')}${privacy.error}`);
 	console.log('The privacy checks passed on this Supabase.');
+	const races = await run(Deno.execPath(), ['run', '-A', new URL('tests/races.mjs', supabase).href, `postgresql://postgres:postgres@127.0.0.1:${dbPort}/postgres`]);
+	if (!races.ok) throw new Error(`The race checks failed:\n${races.out.replace(/^PASS.*\n/gm, '')}${races.error}`);
+	console.log('The race checks passed on this Supabase.');
 
 	connection = startConnection(apiPort);
 	control = startControl(connection);

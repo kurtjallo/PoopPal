@@ -28,12 +28,20 @@ jobs:
   database:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 2s --health-retries 20
     steps:
       - uses: actions/checkout@v4
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
       - run: deno run -A supabase/tests/privacy.mjs
+      - run: deno run -A supabase/tests/races.mjs postgresql://postgres:postgres@127.0.0.1:5432/postgres
       - run: deno test -A supabase/tests
   website:
     runs-on: ubuntu-latest

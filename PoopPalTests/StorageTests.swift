@@ -78,6 +78,14 @@ struct StorageTests {
 		}
 	}
 
+	@Test func `a log that belongs to one account cannot move to another`() throws {
+		let store = try EntryStore.inMemory()
+		let (owner, other) = (UUID(), UUID())
+		try store.link(to: owner)
+		#expect(throws: LogBelongsToAnotherAccount.self) { try store.link(to: other) }
+		#expect(store.owner == owner)
+	}
+
 	@Test func `stores in memory do not share entries`() throws {
 		let store = try EntryStore.inMemory()
 		try store.save(poop(at: noon))

@@ -1,7 +1,7 @@
 // Tries to break the privacy rules as a stranger, a friend, a former friend, a blocked person, and someone signed out.
 // Run: deno run -A supabase/tests/privacy.mjs
 // With the address of a Supabase database in POOPPAL_DATABASE_URL, it checks that one. See supabase/README.md.
-import { hoursAgo, noonZone, openDatabase, openSupabase, poop } from './db.mjs';
+import { hoursAgo, noonZone, openDatabase, openSupabase, poop, zoneAt } from './db.mjs';
 
 const address = Deno.env.get('POOPPAL_DATABASE_URL');
 // An empty address is a mistake, and must not look like a check of the real project.
@@ -130,6 +130,19 @@ r = await see();
 ok('future poop stays hidden', r.pooped_today === false && r.last_pooped_at < new Date(), r);
 await as(A, `select delete_entry('${entry(4)}')`);
 
+await as(A, `insert into entries (id, kind, occurred_at, local_day) values ('${entry(8)}', 'check_in', ${hoursAgo(1)}, current_date)`);
+ok('a check-in does not change the last time', (await see()).last_pooped_at.getTime() === r.last_pooped_at.getTime());
+await as(A, `select delete_entry('${entry(8)}')`);
+
+// "Today" is the day of the person who logs. One of the two zones differs from UTC at any hour.
+for (const [hour, hours, isToday] of [[1, 3, false], [22, 20, true]]) {
+	await as(A, `update profiles set time_zone = '${zoneAt(hour)}'`);
+	await as(A, `update entries set occurred_at = ${hoursAgo(hours)} where kind = 'poop'`);
+	ok(`it is ${hour}:00 for them: a poop from ${hours} hours ago is ${isToday ? 'today' : 'yesterday'}`, (await see()).pooped_today === isToday, await see());
+}
+await as(A, `update profiles set time_zone = '${noonZone}'`);
+await as(A, `update entries set occurred_at = ${hoursAgo(30)} where kind = 'poop'`);
+
 // Color causes
 await as(A, `update entries set color_cause = 'unknown' where id = '${e1}'`);
 ok('color cause can be "I don\'t know"', (await one(A, `select color_cause from entries where id = '${e1}'`)).color_cause === 'unknown');
@@ -143,6 +156,20 @@ for (const date of ['-infinity', '0001-01-01 BC']) {
 }
 await fails('bad time zone rejected', 'check constraint', A, `update profiles set time_zone = 'Mars/Base'`);
 await fails('name with a line break rejected', 'check constraint', A, `update profiles set display_name = E'Alex\\nhi'`);
+
+await fails('a name cannot hide a huge text behind spaces, because every friend downloads it', 'check constraint', A,
+	`update profiles set display_name = 'Alex' || repeat(' ', 100000)`);
+await fails('a huge list of symptoms is rejected', 'check constraint', A,
+	`insert into entries (id, kind, occurred_at, local_day, symptoms) values (gen_random_uuid(), 'check_in', now(), current_date, array_fill('fever'::symptom, array[1000]))`);
+await as(A, `insert into entries (id, kind, occurred_at, local_day, symptoms) values ('${entry(9)}', 'check_in', now(), current_date, enum_range(null::symptom))`);
+ok('every symptom at once is fine', (await one(A, `select cardinality(symptoms) n from entries where id = '${entry(9)}'`)).n === 15);
+await as(A, `select delete_entry('${entry(9)}')`);
+await as(A, `insert into entries (id, kind, occurred_at, local_day, shape, size, color)
+	select gen_random_uuid(), 'poop', ${hoursAgo(1)} + n * interval '1 second', current_date, 4, 'small', 'yellow' from generate_series(1, 200) n`);
+r = await see();
+ok('a friend gets the 100 newest poops of a day at most, oldest first',
+	r.poops_today.length === 100 && r.poops_today[0].at < r.poops_today[99].at && new Date(r.poops_today[99].at).getTime() === r.last_pooped_at.getTime(), r.poops_today.length);
+for (const { id: old } of await as(A, `select id from entries where color = 'yellow'`)) await as(A, `select delete_entry('${old}')`);
 
 // Offensive names. Each one is refused by its own rule, so the app can say why.
 const rename = (user, name) => as(user, 'update profiles set display_name = $1', 'authenticated', [name]);
@@ -251,12 +278,22 @@ await share('yes_no');
 ok('yes_no: no push after the first poop today, because it would reveal a count', (await nextPoop(32)).length === 0);
 for (const { id: old } of await as(A, `select id from entries where kind = 'poop'`)) await as(A, `select delete_entry('${old}')`);
 ok('yes_no: push for the first poop today', (await nextPoop(33)).length === 1);
+for (const [hour, hours, pushed] of [[1, 3, 1], [22, 20, 0]]) {
+	for (const { id: old } of await as(A, `select id from entries where kind = 'poop'`)) await as(A, `select delete_entry('${old}')`);
+	await as(A, `update profiles set time_zone = '${zoneAt(hour)}'`);
+	await as(A, poop(entry(300 + hour), hoursAgo(hours)));
+	ok(`yes_no: it is ${hour}:00 for them, so a poop from ${hours} hours ago ${pushed ? 'does not count' : 'counts'} as today`, (await nextPoop(400 + hour)).length === pushed);
+}
+await as(A, `update profiles set time_zone = '${noonZone}'`);
 await share('details');
 ok('details: push', (await nextPoop(34)).length === 1);
 await as(A, poop(entry(35), hoursAgo(0)));
 ok('at most one push in 5 minutes', (await claim(A)).length === 0);
 await db.exec(`insert into blocks values ('${B}', '${A}')`);
 ok('blocked: no push, even if a link is left over', (await nextPoop(36)).length === 0);
+await db.exec('delete from blocks');
+await db.exec(`insert into blocks values ('${A}', '${B}')`);
+ok('blocked the other way: no push either', (await nextPoop(37)).length === 0);
 await db.exec('delete from blocks');
 
 // Reports
