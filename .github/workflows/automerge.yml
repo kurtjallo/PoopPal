@@ -20,12 +20,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      # Merges made with github.token do not start workflows, so the push run
+      # of ci.yml would skip main. A personal token makes the merge yours.
       - env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.AUTOMERGE_TOKEN }}
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
           REVIEWED_SHA: ${{ github.event.review.commit_id }}
         run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::The AUTOMERGE_TOKEN secret is missing or expired."
+            exit 1
+          fi
           head=$(gh pr view "$PR" --repo "$REPO" --json headRefOid --jq .headRefOid)
           if [ "$head" != "$REVIEWED_SHA" ]; then
             echo "Greptile approved $REVIEWED_SHA, but the PR is now at $head. Waiting for a new approval."
