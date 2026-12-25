@@ -102,23 +102,26 @@ First answer: **Yes, we collect data from this app.** For every type below, the 
 
 | Type in App Store Connect | What it is here | Proof in the code |
 |---|---|---|
-| Contact Info: Name | The name that Apple suggests, or the one you type | `AppleSignIn.swift:17`, `SupabaseServer.saveProfile` |
-| Contact Info: Email Address | The address from Sign in with Apple, which can be a hidden one | `AppleSignIn.swift:17`. Supabase Auth saves it with the account, and in its login history |
+| Contact Info: Name | The name that Apple or Google suggests, or the one you type. With Google, Supabase Auth also saves the name on the Google Account | `AppleSignIn.swift`, `GoogleSignIn.swift`, `SupabaseServer.saveProfile` |
+| Contact Info: Email Address | The address from Apple, which can be a hidden one, from Google, or the one you type | `AppleSignIn.swift`, `GoogleSignIn.swift`, `EmailSignIn.swift`. Supabase Auth saves it with the account, and in its login history |
 | Health & Fitness: Health | Every log, with symptoms | `ServerEntry` in `SupabaseServer.swift`, table `entries` |
 | Contacts: Contacts | Who your friends are, who you block, and who you report. Apple's definition includes a "social graph". The app never reads the address book | Tables `friend_links`, `blocks`, `reports` |
 | User Content: Other User Content | The text of a report about a friend. Apple names this type for "generic free form text fields" | `ReportView.swift`, table `reports` |
-| Identifiers: User ID | The account ID, and Apple's ID for the person | `profiles.id`. Supabase Auth saves Apple's ID |
+| Identifiers: User ID | The account ID, and the ID of Apple or Google for the person | `profiles.id`. Supabase Auth saves the other IDs |
 | Identifiers: Device ID | The notification address of the phone. Also the IP address that Supabase Auth saves with each login and in its login history | `Notifications.swift`, table `push_tokens`. [Supabase session model](https://github.com/supabase/auth/blob/master/internal/models/sessions.go) |
 | Other Data: Other Data Types | The time zone, and the settings for sharing. Also when each login started and was last used, and the name and version of the app and the system that it came from | `Account.updateTimeZone`, tables `profiles` and `friend_links`. The same session model |
 
 Do **not** select these, because the app does not ask for them and has no code that measures how people use it: Fitness, Location, Photos or Videos, Audio Data, Emails or Text Messages, Customer Support, Browsing or Search History, Purchases, Usage Data, Diagnostics, Sensitive Info. Decisions 1, 2, and 4 below say where a stricter reading is possible.
 
-Four answers need a decision:
+Five answers need a decision:
 
 1. **LAWYER: IP address.** Apple says to choose a type by how you use it. Supabase uses it for login security, so this draft puts it under Device ID. Nobody uses it as a location.
 2. **LAWYER: Time zone.** `America/Toronto` hints at a region. This draft uses Other Data Types. The stricter answer is Coarse Location.
 3. **LAWYER: Sensitive Info.** Apple's examples include pregnancy and disability, which the app never asks about. This draft treats all logs as Health only.
 4. **LAWYER: Technical logs.** Supabase logs each request with its time, the IP address, and often the account ID, so the logs show when a phone used the server. [Supabase's page about logs](https://supabase.com/docs/guides/telemetry/logs) says how long it keeps them. This draft assumes that nobody uses them to study how people use the app, so it counts them with the logins, under Other Data Types. The stricter answer is Usage Data: Other Usage Data, for App Functionality.
+5. **LAWYER: Google's profile picture.** Google's login also gives Supabase a link to the person's picture. The app never loads or shows it. This draft counts the link with Name. The stricter answer is Other User Contact Info.
+
+A password is not a type in Apple's list. Supabase keeps only a hash of it.
 
 If one answer changes, change `PoopPal/PrivacyInfo.xcprivacy` too.
 
@@ -195,7 +198,10 @@ HEALTH MESSAGES
 Fixed rules on the phone decide when to suggest a doctor. Each message links to its public source (NIDDK or Cleveland Clinic). To see one: on Home, tap "Log symptoms only", choose "High fever", and tap "Save check-in". Home then shows the message for 48 hours, or until you delete the check-in in Tracker. The app does not diagnose, measure, or treat anything, and does not use HealthKit. Logs are kept out of iCloud backup.
 
 ACCOUNT
-Accounts are optional and use only Sign in with Apple, so we cannot give you a password. Please use your own Apple Account: Settings > "Back up your log" > "Continue with Apple". The app then asks for the name that friends will see. It fills in the name that Apple shares, and you can change it. Tap "Continue".
+Accounts are optional. You can use this test account: Settings > "Back up your log" > "Continue with email" > "I already have an account".
+Email: [[REVIEW_EMAIL]]
+Password: [[REVIEW_PASSWORD]]
+You can also continue with Apple or Google. A new account then asks for the name that friends will see. Apple or Google can suggest it, and you can change it.
 
 FRIENDS (one iPhone is enough)
 We run a test friend named "[[TEST_FRIEND_NAME]]", who logs every day during the review. After you sign in, open one of these links on the iPhone, tap "Add friend", and then tap "Done". Each link works once:
@@ -211,7 +217,7 @@ NOTIFICATIONS
 Optional. After you add the test friend, tap "Turn on notifications" on the Friends tab. To change it later: Settings > "Friend updates". A notification says only "You have an update from" and the name.
 
 DELETE THE ACCOUNT
-Settings > "Delete account". On the next screen, tap "Delete account" again, and confirm with Apple. This deletes all server data and cancels the Apple login. The app then asks whether to delete the log on the phone too.
+Settings > "Delete account". On the next screen, tap "Delete account" again, and confirm. This deletes all server data. If the account uses Apple, Apple asks you to sign in, and the app also cancels the Apple login. If you delete the test account, make a new one with Apple, Google, or your own email. The app then asks whether to delete the log on the phone too.
 
 CONTACT DURING REVIEW
 [[CONTACT_NAME]], [[CONTACT_PHONE]], [[CONTACT_EMAIL]]
@@ -219,6 +225,15 @@ CONTACT DURING REVIEW
 VIDEO OF SIGN-IN, FRIENDS ON TWO IPHONES, AND ACCOUNT DELETION
 [[VIDEO_LINK]]
 ```
+
+### Prepare the test account
+
+The reviewer cannot read our email, so the account must exist and be confirmed before you submit. Email sign-in must be on in the build that you submit. If it is off, take the test account out of the notes, and say that the reviewer needs their own Apple Account.
+
+1. On an iPhone, create an account with **Continue with email**. Use an address that you can read, and a password that you use nowhere else.
+2. Type the code, choose a made-up name, and log a few brown poops. Then sign out, and delete the log on the phone.
+3. Put the email and the password into the notes in App Store Connect only. This repository is public.
+4. Sign in with it once more on the day you submit. Reviewers can delete the account, so check it again after each review.
 
 ### Prepare the test friend
 

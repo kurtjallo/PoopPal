@@ -25,7 +25,8 @@ struct SupabaseServer: AccountServer {
 			supabaseURL: url,
 			supabaseKey: key,
 			options: SupabaseClientOptions(
-				auth: .init(storage: loginStorage, emitLocalSessionAsInitialSession: true),
+				// The other flow is for links in emails. It would save a value for each email that we send.
+				auth: .init(storage: loginStorage, flowType: .implicit, emitLocalSessionAsInitialSession: true),
 				global: .init(session: URLSession(configuration: session))
 			)
 		)
@@ -33,11 +34,74 @@ struct SupabaseServer: AccountServer {
 
 	var signedInUser: UUID? { client.auth.currentSession?.user.id }
 
-	func signIn(with login: AppleLogin) async throws -> UUID {
+	func signIn(with login: Login) async throws -> UUID {
 		try await translatingErrors {
-			let credentials = OpenIDConnectCredentials(provider: .apple, idToken: login.idToken, nonce: login.nonce)
-			return try await client.auth.signInWithIdToken(credentials: credentials).user.id
+			switch login {
+			case .apple(let token): return try await signIn(with: token, from: .apple)
+			case .google(let token): return try await signIn(with: token, from: .google)
+			case .email(let email, .password(let password)):
+				return try await client.auth.signIn(email: email, password: password).user.id
+			case .email(let email, .code(let code, let password, let purpose)):
+				let type: EmailOTPType = purpose == .newAccount ? .signup : .recovery
+				let user = try await client.auth.verifyOTP(email: email, token: code, type: type).user.id
+				// Also for a new account: with the code, the server forgets the password of whoever signed up with this email.
+				try await savePassword(password)
+				return user
+			}
 		}
+	}
+
+	private func signIn(with login: TokenLogin, from provider: OpenIDConnectCredentials.Provider) async throws -> UUID {
+		let credentials = OpenIDConnectCredentials(
+			provider: provider, idToken: login.idToken, accessToken: login.accessToken, nonce: login.nonce
+		)
+		return try await client.auth.signInWithIdToken(credentials: credentials).user.id
+	}
+
+	private func savePassword(_ password: String) async throws {
+		do {
+			try await client.auth.update(user: UserAttributes(password: password))
+		} catch let error as AuthError where error.errorCode == .samePassword {
+			// It is saved already.
+		} catch let error as AuthError where error.errorCode == .weakPassword {
+			throw ServerError.weakPassword
+		} catch {
+			throw ServerError.passwordNotSaved
+		}
+	}
+
+	func signUp(email: String, password: String) async throws {
+		try await translatingErrors {
+			do {
+				let answer = try await client.auth.signUp(email: email, password: password)
+				// Only a server with wrong settings lets people in without a code.
+				if answer.session != nil {
+					await signOut()
+					throw ServerError.unavailable
+				}
+			} catch let error as AuthError where error.errorCode == .userAlreadyExists {
+				// Our settings hide this. If they ever do not, the app still does.
+			}
+		}
+	}
+
+	func sendCode(to email: String, for purpose: CodePurpose) async throws {
+		try await translatingErrors {
+			do {
+				switch purpose {
+				case .newAccount: try await client.auth.resend(email: email, type: .signup)
+				case .forgottenPassword: try await client.auth.resetPasswordForEmail(email)
+				}
+			} catch let error as AuthError where error.errorCode == .overEmailSendRateLimit {
+				// The server says this only about an email with an account.
+			}
+		}
+	}
+
+	func loginKinds() async -> Set<LoginKind> {
+		// The saved login can miss a kind that joined the account with that same login.
+		let identities = (try? await client.auth.userIdentities()) ?? []
+		return Set(identities.compactMap { LoginKind(rawValue: $0.provider) })
 	}
 
 	func signOut() async {
@@ -159,6 +223,7 @@ struct SupabaseServer: AccountServer {
 		case let error as ServerError: error
 		case is URLError: .noConnection
 		case AuthError.sessionMissing: .signedOut
+		case let error as AuthError: loginError(error.errorCode)
 		case FunctionsError.httpError(code: 401, _): .signedOut
 		case let error as PostgrestError where error.message.contains("display_name_is_polite"): .nameNotAllowed
 		// Postgres error classes 22 and 23 are about the data itself.
@@ -166,6 +231,18 @@ struct SupabaseServer: AccountServer {
 		case let error as PostgrestError where error.message == "profile_required": .signedOut
 		// The database functions say no with this code, for example for an invite that does not work.
 		case let error as PostgrestError where error.code == "P0001": .refused
+		default: .unavailable
+		}
+	}
+
+	private static func loginError(_ code: ErrorCode) -> ServerError {
+		switch code {
+		case .invalidCredentials: .wrongEmailOrPassword
+		case .emailNotConfirmed: .emailNotConfirmed
+		case .validationFailed, ErrorCode("email_address_invalid"): .badEmail
+		case .otpExpired: .wrongCode
+		case .weakPassword: .weakPassword
+		case .overEmailSendRateLimit, .overRequestRateLimit: .tooManyTries
 		default: .unavailable
 		}
 	}

@@ -15,6 +15,10 @@
 			</array>
 		</dict>
 	</array>
+	<key>EmailSignIn</key>
+	<string>$(EMAIL_SIGN_IN)</string>
+	<key>GoogleClientID</key>
+	<string>$(GOOGLE_CLIENT_ID)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>InviteDomain</key>
@@ -22,6 +26,7 @@
 	<key>UIAppFonts</key>
 	<array>
 		<string>Baloo2-ExtraBold.ttf</string>
+		<string>GoogleSans-Medium.ttf</string>
 	</array>
 	<key>SupabaseURL</key>
 	<string>$(SUPABASE_URL)</string>

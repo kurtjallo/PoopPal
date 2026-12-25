@@ -18,6 +18,9 @@ struct DeleteAccountView: View {
 	@Environment(\.dismiss) private var dismiss
 	@Environment(\.authorizationController) private var authorizationController
 	@State private var step = Step.confirm
+	/// Nil until the server answers.
+	@State private var usesApple: Bool?
+	@State private var isConfirming = false
 	@State private var wholeLog = WholeLog.downloading
 	@State private var isBusy = false
 	@State private var errorText: String?
@@ -77,10 +80,17 @@ struct DeleteAccountView: View {
 				ExportLink(entries: account.store.entries)
 			}
 		}
-		CardGroup(note: "Apple asks you to sign in once more, so the app can also cancel its Apple login.") {
-			Button("Delete account", role: .destructive) { Task { await askApple() } }
-				.buttonStyle(.row(.danger))
-				.disabled(wholeLog == .downloading)
+		CardGroup(note: usesApple == true ? "Apple asks you to sign in once more, so the app can also cancel its Apple login." : nil) {
+			Button("Delete account", role: .destructive) {
+				if usesApple == true { Task { await askApple() } } else { isConfirming = true }
+			}
+			.buttonStyle(.row(.danger))
+			.disabled(wholeLog == .downloading || usesApple == nil)
+			.confirmationDialog("Delete your account?", isPresented: $isConfirming, titleVisibility: .visible) {
+				Button("Delete account", role: .destructive) { Task { await delete(appleCode: nil) } }
+			} message: {
+				Text("This cannot be undone.")
+			}
 		}
 	}
 
@@ -97,7 +107,7 @@ struct DeleteAccountView: View {
 	@ViewBuilder private func deleted(_ appleRevoked: Bool) -> some View {
 		CardGroup {
 			line("Your account is deleted, with everything it had on the server.")
-			if !appleRevoked {
+			if usesApple == true, !appleRevoked {
 				line("The Apple login may not be cancelled. To remove it, open the Settings app, tap your name, and tap **Sign in with Apple**. If PoopPal is there, choose it, tap **Delete**, and confirm.")
 			}
 		}
@@ -113,6 +123,7 @@ struct DeleteAccountView: View {
 
 	private func downloadWholeLog() async {
 		wholeLog = .downloading
+		if usesApple == nil { usesApple = await account.usesApple() }
 		wholeLog = await account.downloadWholeLog() ? .here : .maybeIncomplete
 	}
 

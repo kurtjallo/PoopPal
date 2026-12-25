@@ -1,8 +1,8 @@
 import AuthenticationServices
 import CryptoKit
 
-/// A random value that ties Apple's answer to one sign-in, so a stolen answer cannot be used again.
-/// Apple gets the hash. The server gets the value and compares.
+/// A random value that ties the answer of Apple or Google to one sign-in, so a stolen answer cannot be used again.
+/// They get the hash. The server gets the value and compares.
 nonisolated struct Nonce {
 	let value = (0..<32).map { _ in String(format: "%02x", UInt8.random(in: .min ... .max)) }.joined()
 
@@ -19,7 +19,7 @@ extension ASAuthorizationAppleIDRequest {
 	}
 }
 
-extension AppleLogin {
+extension TokenLogin {
 	init?(_ authorization: ASAuthorization, nonce: Nonce) {
 		guard
 			let credential = authorization.credential as? ASAuthorizationAppleIDCredential,

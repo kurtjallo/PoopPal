@@ -6,5 +6,8 @@
 				"components": [{ "/": "/i" }, { "/": "/i/*" }]
 			}
 		]
+	},
+	"webcredentials": {
+		"apps": ["{{APPLE_TEAM_ID}}.com.kurtjallo.PoopPal"]
 	}
 }

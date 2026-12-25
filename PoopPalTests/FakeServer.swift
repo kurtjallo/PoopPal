@@ -10,10 +10,17 @@ final class FakeServer: AccountServer {
 		var deleted: Set<UUID> = []
 	}
 
-	/// Everyone with an account. A new Apple login adds a person.
+	/// Everyone with an account. A new login adds a person.
 	var people: [UUID: Person] = [:]
-	/// Apple's token decides who signs in.
-	var appleUsers: [String: UUID] = [:]
+	/// Who signs in: by the token of Apple or Google, or by email.
+	var users: [String: UUID] = [:]
+	var kinds: [UUID: Set<LoginKind>] = [:]
+	/// The saved passwords. An email without an account in `users` has not been confirmed yet.
+	var passwords: [String: String] = [:]
+	/// The newest code for each email.
+	private(set) var codes: [String: String] = [:]
+	/// Runs when a code has signed the person in, and before the new password is saved.
+	var beforePasswordIsSaved: (() async throws -> Void)?
 	var signedInUser: UUID?
 	var pageSize = 2
 
@@ -49,14 +56,52 @@ final class FakeServer: AccountServer {
 	private(set) var notifications = 0
 	private(set) var appleCodes: [String?] = []
 
-	func signIn(with login: AppleLogin) async throws -> UUID {
+	func signIn(with login: Login) async throws -> UUID {
 		if let failure { throw failure }
-		let user = appleUsers[login.idToken] ?? UUID()
-		appleUsers[login.idToken] = user
+		switch login {
+		case .apple(let token), .google(let token): return start(token.idToken, login.kind)
+		case .email(let email, .password(let password)):
+			guard passwords[email] == password else { throw ServerError.wrongEmailOrPassword }
+			guard users[email] != nil else { throw ServerError.emailNotConfirmed }
+			return start(email, .email)
+		case .email(let email, .code(let code, let password, let purpose)):
+			guard codes[email] == code else { throw ServerError.wrongCode }
+			codes[email] = nil
+			// It can be from someone who signed up with an email that is not theirs.
+			if purpose == .newAccount { passwords[email] = nil }
+			let user = start(email, .email)
+			try await beforePasswordIsSaved?()
+			passwords[email] = password
+			return user
+		}
+	}
+
+	private func start(_ key: String, _ kind: LoginKind) -> UUID {
+		let user = users[key] ?? UUID()
+		users[key] = user
+		kinds[user, default: []].insert(kind)
 		people[user] = people[user] ?? Person()
 		signedInUser = user
 		return user
 	}
+
+	func signUp(email: String, password: String) async throws {
+		if let failure { throw failure }
+		if users[email] != nil { return }
+		// Like the real server, a second sign-up does not change the password.
+		passwords[email] = passwords[email] ?? password
+		codes[email] = newCode()
+	}
+
+	func sendCode(to email: String, for purpose: CodePurpose) async throws {
+		if let failure { throw failure }
+		let isConfirmed = users[email] != nil
+		if purpose == .newAccount ? !isConfirmed && passwords[email] != nil : isConfirmed { codes[email] = newCode() }
+	}
+
+	private func newCode() -> String { String(Int.random(in: 1_000_000_000...9_999_999_999)) }
+
+	func loginKinds() async -> Set<LoginKind> { signedInUser.flatMap { kinds[$0] } ?? [] }
 
 	func signOut() async { signedInUser = nil }
 

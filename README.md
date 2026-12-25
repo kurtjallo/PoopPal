@@ -25,6 +25,8 @@ SUPABASE_URL = https:/$()/<project-ref>.supabase.co
 SUPABASE_PUBLISHABLE_KEY = <publishable-key>
 ```
 
+To also show Google, or an email and password, add `GOOGLE_CLIENT_ID = <client-id>` or `EMAIL_SIGN_IN = YES`. The server needs its own values first. [The server guide](supabase/README.md#turn-on-google-and-email) explains them.
+
 Keep the `$()`. Without it, Xcode reads `//` as the start of a comment. To run on a real iPhone, you need a paid Apple Developer account, because Sign in with Apple requires one.
 
 Invite links open the app directly until you have a website. When you have one, add `INVITE_DOMAIN = <domain>` to the same file, without `https://`. This also shows the privacy policy and support links in Settings. [The website guide](website/README.md) explains the other steps.

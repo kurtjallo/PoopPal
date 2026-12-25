@@ -4,7 +4,12 @@ import SwiftUI
 /// Asks for consent, signs in, and then asks whatever else is needed. Closing it leaves you signed out.
 struct SignInView: View {
 	let account: Account
+	var choices = SignInChoices.ours
 	@Environment(\.dismiss) private var dismiss
+	@Environment(\.webAuthenticationSession) private var webAuthenticationSession
+	@State private var emailStep: EmailStep?
+	@State private var email = ""
+	@State private var nextCodeAt = Date.distantPast
 	@State private var isBusy = false
 	@State private var errorText: String?
 
@@ -12,30 +17,60 @@ struct SignInView: View {
 		NavigationStack {
 			Group {
 				switch account.question {
-				case nil: ConsentStep(logCount: account.store.entries.count, onLogin: signIn, onFailure: showAppleError)
+				case nil:
+					if let emailStep {
+						EmailSignIn(step: emailStep, email: $email, nextCodeAt: nextCodeAt, actions: emailActions)
+					} else {
+						ConsentStep(logCount: account.store.entries.count, lastLogin: account.lastLogin) {
+							SignInButtons(
+								choices: choices, onLogin: signIn, onAppleFailure: showAppleError,
+								onGoogle: signInWithGoogle, onEmail: startEmail
+							)
+						}
+					}
 				case .name(let suggestion): NameForm(name: suggestion, button: "Continue", onAnswer: saveName)
-				case .replaceLog: ReplaceLogStep(entries: account.store.entries, waitingCount: account.waitingCount, onReplace: replaceLog)
-				case .keepLog: ReplaceLogStep(entries: account.store.entries, waitingCount: account.waitingCount, onReplace: replaceLog, onKeep: keepLog)
+				case .replaceLog: replaceLogStep(onKeep: nil)
+				case .keepLog: replaceLogStep(onKeep: keepLog)
 				}
 			}
 			.disabled(isBusy)
 			.overlay { if isBusy { ProgressView().controlSize(.large) } }
 			.toolbar {
 				ToolbarItem(placement: .cancellationAction) {
-					Button("Not now", action: cancel).disabled(isBusy)
+					if let emailStep, account.question == nil {
+						Button("Back") { self.emailStep = emailStep.previous }.disabled(isBusy)
+					} else {
+						Button("Not now", action: cancel).disabled(isBusy)
+					}
 				}
 			}
 		}
 		.tint(.action)
-		.interactiveDismissDisabled(isBusy || account.question != nil)
+		.interactiveDismissDisabled(isBusy || account.question != nil || emailStep != nil)
 		.alert("That did not work", isPresented: Binding { errorText != nil } set: { if !$0 { errorText = nil } }) {
 		} message: {
 			Text(errorText ?? "")
 		}
 	}
 
-	private func signIn(_ login: AppleLogin) {
+	private func replaceLogStep(onKeep: (() -> Void)?) -> some View {
+		ReplaceLogStep(
+			entries: account.store.entries, waitingCount: account.waitingCount, lastLogin: account.lastLogin,
+			onReplace: replaceLog, onKeep: onKeep
+		)
+	}
+
+	private func signIn(_ login: Login) {
 		run { try await account.signIn(with: login) }
+	}
+
+	private func signInWithGoogle(clientID: String) {
+		run {
+			let login = try await GoogleSignIn(clientID: clientID).login { page, scheme in
+				try await webAuthenticationSession.authenticate(using: page, callbackURLScheme: scheme)
+			}
+			if let login { try await account.signIn(with: .google(login)) }
+		}
 	}
 
 	private func saveName(_ name: String) {
@@ -69,23 +104,90 @@ struct SignInView: View {
 			do {
 				try await step()
 				if account.phase == .signedIn { dismiss() }
-			} catch ServerError.nameNotAllowed {
-				errorText = DisplayName.notAllowed
-			} catch ServerError.noConnection {
-				errorText = "There is no connection. Your log is safe on this phone. Try again later."
 			} catch {
-				errorText = "Something went wrong. Your log is safe on this phone. Try again later."
+				errorText = Self.words(for: error)
 			}
+		}
+	}
+
+	/// Never shows the text of an error, because it can quote what the person typed.
+	static func words(for error: any Error) -> String {
+		switch error as? ServerError {
+		case .nameNotAllowed: DisplayName.notAllowed
+		case .noConnection: "There is no connection. Your log is safe on this phone. Try again later."
+		case .wrongEmailOrPassword: "The email or the password is wrong. If you used Apple or Google before, go back and choose that."
+		case .badEmail: "This email address does not work. Check it, and then try again."
+		case .wrongCode: "This code is wrong or too old. Use the code from the newest email, or send a new one."
+		case .weakPassword: "This password is too easy to guess. Choose a different one."
+		case .passwordNotSaved: "The app could not confirm that your password was saved. Go back, tap \u{201C}Forgot password\u{201D}, and choose it again."
+		case .tooManyTries: "There were too many tries. Wait a few minutes, and then try again."
+		default: "Something went wrong. Your log is safe on this phone. Try again later."
 		}
 	}
 }
 
-private struct ConsentStep: View {
+// MARK: Email and password
+
+private extension SignInView {
+	/// Only for the email pages, which let nothing else through.
+	var address: String { cleanEmail(email) ?? "" }
+
+	var emailActions: EmailActions {
+		EmailActions(
+			signUp: { password in
+				run {
+					try await account.signUp(email: address, password: password)
+					codeWasSent(next: .newAccountCode(password: password))
+				}
+			},
+			signIn: signInWithEmail,
+			confirm: { code, password, purpose in
+				signInAndForget(.email(address, .code(code, newPassword: password, purpose)))
+			},
+			sendCode: { purpose in
+				run {
+					try await account.sendCode(to: address, for: purpose)
+					codeWasSent(next: purpose == .forgottenPassword ? .newPassword : nil)
+				}
+			},
+			show: { emailStep = $0 }
+		)
+	}
+
+	func startEmail() {
+		emailStep = account.lastLogin == .email ? .signIn : .signUp
+	}
+
+	func signInWithEmail(password: String) {
+		run {
+			do {
+				try await account.signIn(with: .email(address, .password(password)))
+				emailStep = nil
+			} catch ServerError.emailNotConfirmed {
+				try await account.sendCode(to: address, for: .newAccount)
+				codeWasSent(next: .newAccountCode(password: password))
+			}
+		}
+	}
+
+	/// The password goes away as soon as the sign-in worked.
+	func signInAndForget(_ login: Login) {
+		run {
+			try await account.signIn(with: login)
+			emailStep = nil
+		}
+	}
+
+	func codeWasSent(next: EmailStep?) {
+		nextCodeAt = .now + 60
+		if let next { emailStep = next }
+	}
+}
+
+private struct ConsentStep<Buttons: View>: View {
 	let logCount: Int
-	let onLogin: (AppleLogin) -> Void
-	let onFailure: (any Error) -> Void
-	@Environment(\.colorScheme) private var colorScheme
-	@State private var nonce = Nonce()
+	let lastLogin: LoginKind?
+	@ViewBuilder let buttons: Buttons
 
 	var body: some View {
 		CardPage {
@@ -100,26 +202,16 @@ private struct ConsentStep: View {
 		}
 		.pageBar("Backup")
 		.bottomBar {
-			Text("If you continue, you agree that we store this data for you.")
-				.font(.supporting)
-				.multilineTextAlignment(.center)
-			SignInWithAppleButton(.continue) { request in
-				nonce = Nonce()
-				request.prepareSignIn(nonce)
-			} onCompletion: { result in
-				switch result {
-				case .success(let authorization):
-					if let login = AppleLogin(authorization, nonce: nonce) {
-						onLogin(login)
-					} else {
-						onFailure(ServerError.unavailable)
-					}
-				case .failure(let error): onFailure(error)
+			VStack(spacing: 6) {
+				Text("If you continue, you agree that we store this data for you.").font(.supporting)
+				if let lastLogin {
+					Text("You used \(lastLogin.title) last time.").font(.supporting.weight(.heavy))
 				}
 			}
-			.signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
-			.id(colorScheme)
-			.frame(height: 52)
+			.multilineTextAlignment(.center)
+			// Three buttons are below. Larger words here would leave a small iPhone no room for the page.
+			.dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+			buttons
 		}
 	}
 }
@@ -127,6 +219,7 @@ private struct ConsentStep: View {
 private struct ReplaceLogStep: View {
 	let entries: [LogEntry]
 	let waitingCount: Int
+	let lastLogin: LoginKind?
 	let onReplace: () -> Void
 	/// Nil if the log cannot be this person's.
 	var onKeep: (() -> Void)?
@@ -142,6 +235,13 @@ private struct ReplaceLogStep: View {
 					.cardRow()
 				if waitingCount > 0 {
 					Text("\(waitingCount == 1 ? "1 change is" : "\(waitingCount) changes are") not in the other account's backup yet.")
+						.font(.reading)
+						.cardRow()
+				}
+			}
+			if let lastLogin {
+				CardGroup(title: "Is it your log?") {
+					Text("The last sign-in on this phone used \(lastLogin.title). If that was you, tap Not now, and sign in the same way again.")
 						.font(.reading)
 						.cardRow()
 				}

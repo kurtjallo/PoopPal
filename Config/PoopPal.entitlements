@@ -11,6 +11,8 @@
 	<key>com.apple.developer.associated-domains</key>
 	<array>
 		<string>applinks:$(INVITE_DOMAIN:default=example.invalid)</string>
+		<!-- Lets the iPhone save and fill in the password. -->
+		<string>webcredentials:$(INVITE_DOMAIN:default=example.invalid)</string>
 	</array>
 </dict>
 </plist>
