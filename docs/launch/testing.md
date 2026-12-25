@@ -24,7 +24,7 @@ Write the date, the build number, the iPhone model, the iOS version, and **pass*
 | 3 | A: tap **Log symptoms only**. Choose **Mild pain**. Tap **Save check-in**, then **Done** | Back on Home. The count is still 1 |
 | 4 | A: open **Settings**. Tap **Back up your log** | A screen that says "Nothing is sent until you continue." |
 | 5 | A: tap **Continue with Apple**. Choose **Hide My Email**. Confirm | The app asks for your name |
-| 6 | A: type a name, and tap **Continue** | Settings shows the name and **Backed up** |
+| 6 | A: type a name, and tap **Save name** | Settings shows the name and **Backed up** |
 | 7 | B: open the app, answer the age question, then **Settings > Back up your log**, with the **same** Apple Account | No question about the name |
 | 8 | B: open **Tracker**, with today chosen | The poop **and** the check-in, with the same times |
 | 9 | B: delete the poop in Tracker, with the trash button. A: close the app and open it again | The poop is gone on A too |
@@ -61,8 +61,8 @@ Phone B now needs the **second** Apple Account. On B: **Settings > your name > S
 | 6 | A: make a new link. B: open it in Safari, and tap **Open in PoopPal** | The app opens and asks again. Tap **Not now** |
 | 7 | B: delete the app. Tap the link from step 6 again | The website opens and says how to get the app. It shows no error |
 | 8 | B: install the app again, answer the age question, sign in, and tap the link once more | The app opens and asks "Share with a friend?" |
-| 9 | A: tap **Settings > your name > Change name**. Type a very rude word, and tap **Save** | "This name is not allowed". The old name stays |
-| 10 | A: type a normal name, and tap **Save**. B: pull down on Friends | B sees the new name |
+| 9 | A: tap **Settings > your name > Change name**. Type a very rude word, and tap **Save name** | "This name is not allowed". The old name stays |
+| 10 | A: type a normal name, and tap **Save name**. B: pull down on Friends | B sees the new name |
 
 If step 3 opens the website while the app is installed, run the check in [the website guide](../../website/README.md#publish), step 8. It also checks Apple's link file. iOS can need some hours after a first deploy.
 

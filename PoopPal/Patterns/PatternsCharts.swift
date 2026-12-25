@@ -73,7 +73,7 @@ private struct FrequencyChart: View {
 				let plot = chart.plotFrame.map({ space[$0] }),
 				let left = chart.position(forX: -0.4),
 				let right = chart.position(forX: Double(emptyPeriods) - 0.6) {
-				RoundedRectangle(cornerRadius: 6)
+				Rectangle()
 					.strokeBorder(.mutedText, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
 					.frame(width: right - left, height: plot.height)
 					.offset(x: plot.minX + left, y: plot.minY)
@@ -88,7 +88,6 @@ private struct FrequencyChart: View {
 			yStart: .value("Bottom", 0),
 			yEnd: .value("Poops", poops)
 		)
-		.clipShape(UnevenRoundedRectangle(topLeadingRadius: 5, topTrailingRadius: 5))
 		.foregroundStyle(.actionFill)
 	}
 
@@ -149,23 +148,5 @@ struct FrequencyDescriptor: AXChartDescriptorRepresentable {
 		descriptor.xAxis = new.xAxis
 		descriptor.yAxis = new.yAxis
 		descriptor.series = new.series
-	}
-}
-
-/// One bar in a list. The text next to it gives the number.
-struct CountBar: View {
-	let poops: Int
-	let most: Int
-
-	var body: some View {
-		Chart {
-			BarMark(x: .value("Poops", poops), y: .value("Row", ""), height: .fixed(14))
-				.clipShape(.capsule)
-				.foregroundStyle(.actionFill)
-		}
-		.chartXScale(domain: 0...most)
-		.chartXAxis(.hidden)
-		.chartYAxis(.hidden)
-		.frame(height: 14)
 	}
 }

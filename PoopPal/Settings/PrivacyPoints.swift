@@ -8,35 +8,35 @@ struct PrivacyPoints: View {
 	var body: some View {
 		CardGroup(title: title) {
 			PointRow(
-				title: "Your log", symbol: "externaldrive.fill",
+				title: "Your log",
 				text: "Every poop and check-in, with the time, shape, size, color and its cause, and symptoms. If you delete a log, only a random ID stays."
 			)
 			PointRow(
-				title: "Your account", symbol: "person.crop.circle.fill",
+				title: "Your account",
 				text: "Your name, your time zone, and your email. With Apple or Google, also an ID from Apple or Google. Apple lets you hide your real email. Google also gives us the name on your Google Account and a link to its picture. If you choose a password, we keep only a scrambled copy (a hash), not the password itself. Each login also saves the time, your IP address, and what kind of app connected."
 			)
 			PointRow(
-				title: "Friends and safety", symbol: "person.2.fill",
+				title: "Friends and safety",
 				text: "Your friends, what you share with each of them, whether sharing is paused, your invites, who you block, and reports by you or about you, with the reported name."
 			)
 			PointRow(
-				title: "Notifications", symbol: "bell.fill",
+				title: "Notifications",
 				text: "Which new poops your friends have not been told about yet, and when our server last handled a notification about you. If you turn on notifications, also the address that Apple gives this phone for them. Apple delivers them, and they show your name to your friends."
 			)
 			PointRow(
-				title: "What friends see", symbol: "eye.fill",
+				title: "What friends see",
 				text: "Your name, and only what you choose for each friend. Friends never see your symptoms."
 			)
 			PointRow(
-				title: "Who else could see it", symbol: "building.2.fill",
+				title: "Who else could see it",
 				text: "A company called Supabase runs our server and stores all of this. The server is not locked with a key that only you have. Our team and Supabase could technically read your data."
 			)
 			PointRow(
-				title: "Who helps you sign in", symbol: "key.fill",
+				title: "Who helps you sign in",
 				text: "If you use Apple or Google, that company knows that you use this app. If you use an email and password, another company delivers our emails with your codes, and it sees your email address."
 			)
 			PointRow(
-				title: "How to stop", symbol: "trash.fill",
+				title: "How to stop",
 				text: "You can delete your account in Settings at any time. This deletes your data from the server, except reports about you, which can stay for up to a year. Backups and technical logs can stay for a limited time."
 			)
 			if let website = Website.ours { PrivacyPolicyLink(website: website) }

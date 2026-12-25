@@ -3,12 +3,11 @@ import SwiftUI
 /// Asks for the name that friends see. Sign-in and Settings use it.
 struct NameForm: View {
 	@State var name: String
-	let button: String
 	let onAnswer: (String) -> Void
 
 	var body: some View {
 		CardPage {
-			CardGroup(note: "Friends you add will see this name. Use 1 to \(DisplayName.maxLength) characters.") {
+			CardGroup(note: isTooLong ? "Use at most \(DisplayName.maxLength) characters." : "Friends you add will see this name.") {
 				TextField("Name", text: $name)
 					.font(.cardTitle)
 					// The placeholder is the only name, and it goes away with the first letter.
@@ -18,11 +17,16 @@ struct NameForm: View {
 					.onSubmit(save)
 					.cardRow()
 			}
-			Button(button, action: save)
+			Button("Save name", action: save)
 				.buttonStyle(.main)
 				.disabled(DisplayName.clean(name) == nil)
 		}
 		.pageBar("Your name")
+	}
+
+	private var isTooLong: Bool {
+		DisplayName.clean(name) == nil
+			&& name.trimmingCharacters(in: .whitespacesAndNewlines).unicodeScalars.count > DisplayName.maxLength
 	}
 
 	private func save() {
@@ -40,7 +44,7 @@ struct ChangeNameView: View {
 
 	var body: some View {
 		NavigationStack {
-			NameForm(name: name, button: "Save", onAnswer: save)
+			NameForm(name: name, onAnswer: save)
 				.disabled(isBusy)
 				.overlay { if isBusy { ProgressView().controlSize(.large) } }
 				.toolbar {

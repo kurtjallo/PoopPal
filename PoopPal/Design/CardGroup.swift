@@ -125,21 +125,15 @@ struct Chevron: View {
 	}
 }
 
-/// One idea with an icon, a title, and a sentence or two.
+/// One idea with a title, and a sentence or two.
 struct PointRow: View {
 	let title: String
-	let symbol: String
 	let text: String
 
-	@Environment(\.dynamicTypeSize) private var textSize
-
 	var body: some View {
-		HStack(alignment: .top, spacing: 14) {
-			if !textSize.isAccessibilitySize { IconTile(symbol: symbol, color: .actionFill) }
-			VStack(alignment: .leading, spacing: 4) {
-				Text(title).font(.cardTitle)
-				Text(text).font(.supporting).foregroundStyle(.mutedText)
-			}
+		VStack(alignment: .leading, spacing: 4) {
+			Text(title).font(.cardTitle)
+			Text(text).font(.supporting).foregroundStyle(.mutedText)
 		}
 		.padding(.vertical, 4)
 		.cardRow()

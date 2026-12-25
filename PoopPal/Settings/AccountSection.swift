@@ -92,10 +92,8 @@ struct AccountView: View {
 				// The backup asks the server again, so a lost answer or an ended login shows here.
 				.sheet(isPresented: $isChangingName) { account.sync() } content: { ChangeNameView(account: account, name: name) }
 			}
-			if let login = account.lastLogin {
-				CardGroup(title: "Sign-in") { detailRow("Signed in with \(login.title)", nil) }
-			}
-			CardGroup(title: "Backup") {
+			CardGroup {
+				if let login = account.lastLogin { detailRow("Signed in with \(login.title)", nil) }
 				detailRow(backup.title, backup.detail)
 				if backup.canRetry {
 					Button { account.sync(downloading: true) } label: {

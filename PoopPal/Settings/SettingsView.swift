@@ -21,7 +21,7 @@ struct SettingsView: View {
 						NotificationSection(notifications: notifications, hasFriends: friends.list?.isEmpty == false)
 					}
 				}
-				CardGroup(note: store.entries.isEmpty ? "There is nothing to export yet." : "The export is a spreadsheet file (CSV) with your whole log.") {
+				CardGroup(note: store.entries.isEmpty ? "There is nothing to export yet." : nil) {
 					ExportLink(entries: store.entries)
 				}
 				CardGroup(note: HomeView.doctorReminder) {

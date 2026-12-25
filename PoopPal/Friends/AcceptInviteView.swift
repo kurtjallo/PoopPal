@@ -49,7 +49,7 @@ struct AcceptInviteView: View {
 			)
 			}
 		} else {
-			message("You cannot add friends yet", "This version of the app has no accounts. Your log still works.")
+			message("You cannot add friends yet", "This version of the app has no accounts.")
 		}
 	}
 

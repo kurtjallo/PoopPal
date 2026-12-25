@@ -119,7 +119,7 @@ struct CheckInQuestion: View {
 	let save: (Set<Symptom>) -> Void
 
 	var body: some View {
-		QuestionPage("How do you feel?", subtitle: "Save symptoms without a poop.") {
+		QuestionPage("How do you feel?") {
 			SymptomChoices(symptoms: $symptoms)
 				.sensoryFeedback(.selection, trigger: symptoms)
 		}
@@ -162,14 +162,12 @@ struct SymptomChoices: View {
 
 struct QuestionPage<Choices: View>: View {
 	let title: String
-	let subtitle: String?
 	@ViewBuilder let choices: Choices
 
 	@AccessibilityFocusState private var titleFocused: Bool
 
-	init(_ title: String, subtitle: String? = nil, @ViewBuilder choices: () -> Choices) {
+	init(_ title: String, @ViewBuilder choices: () -> Choices) {
 		self.title = title
-		self.subtitle = subtitle
 		self.choices = choices()
 	}
 
@@ -180,11 +178,6 @@ struct QuestionPage<Choices: View>: View {
 					.font(.screenTitle)
 					.accessibilityAddTraits(.isHeader)
 					.accessibilityFocused($titleFocused)
-				if let subtitle {
-					Text(subtitle)
-						.font(.reading)
-						.foregroundStyle(.mutedText)
-				}
 				choices
 			}
 			.frame(maxWidth: .infinity, alignment: .leading)

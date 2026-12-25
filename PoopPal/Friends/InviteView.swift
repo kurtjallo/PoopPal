@@ -7,17 +7,17 @@ struct InvitePoints: View {
 	var body: some View {
 		CardGroup {
 			PointRow(
-				title: "What they see", symbol: "eye.fill",
+				title: "What they see",
 				text: "How many times you pooped today, and the time of each. If there are none today, they see the time of your last poop."
 					+ (isSharingPaused ? " Sharing is paused now, so this starts when you turn it on again." : "")
 			)
-			PointRow(title: "What you see", symbol: "person.2.fill", text: "The same about them.")
+			PointRow(title: "What you see", text: "The same about them.")
 			PointRow(
-				title: "What stays private", symbol: "lock.fill",
+				title: "What stays private",
 				text: "Shape, size, and color, unless you choose to share them. Symptoms are never shared."
 			)
 			PointRow(
-				title: "You stay in control", symbol: "slider.horizontal.3",
+				title: "How to stop",
 				text: "You can share less, pause, or remove a friend at any time."
 			)
 		}
