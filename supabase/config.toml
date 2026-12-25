@@ -13,14 +13,53 @@ major_version = 17
 enabled = true
 site_url = "http://127.0.0.1:3000" # required by Supabase, not used by the app
 enable_signup = true
+minimum_password_length = 8
 
+# setup.sh fills in each env() value. Email sign-in and Google stay off if it has no values for them.
 [auth.email]
+enabled = "env(EMAIL_SIGN_IN)"
+enable_confirmations = true
+max_frequency = "60s" # the app waits this long before it offers a new code
+otp_length = 6
+otp_expiry = 3600
+
+# Supabase's own service sends emails only to the team of the project.
+[auth.email.smtp]
+enabled = "env(EMAIL_SIGN_IN)"
+host = "env(SMTP_HOST)"
+port = "env(SMTP_PORT)"
+user = "env(SMTP_USER)"
+pass = "env(SMTP_PASSWORD)"
+admin_email = "env(SMTP_SENDER)"
+sender_name = "PoopPal"
+
+# The app asks for a code, so these emails have no link.
+[auth.email.template.confirmation]
+subject = "Your PoopPal code"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = "Your PoopPal code for a new password"
+content_path = "./supabase/templates/recovery.html"
+
+[auth.rate_limit]
+email_sent = 30 # each hour, for the whole project
+
+# Phone numbers are not used. But unless both kinds of confirmation are on, a sign-up says if an email has an account.
+[auth.sms]
 enabled = false
+enable_confirmations = true
 
 # The app signs in with Apple on the phone, so Supabase needs the bundle ID and no secret.
 [auth.external.apple]
 enabled = true
 client_id = "com.kurtjallo.PoopPal"
+
+# The app signs in with Google on the phone too. It uses an iOS client, which has no secret.
+[auth.external.google]
+enabled = "env(GOOGLE_SIGN_IN)"
+client_id = "env(GOOGLE_CLIENT_ID)"
+skip_nonce_check = false
 
 [functions.delete-account]
 verify_jwt = true

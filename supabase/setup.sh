@@ -8,6 +8,7 @@ export NPM_CONFIG_UPDATE_NOTIFIER=false
 
 values=supabase/.env.setup
 names="PROJECT_REF APPLE_TEAM_ID APPLE_SIGN_IN_KEY_ID APPLE_SIGN_IN_KEY_FILE APNS_KEY_ID APNS_KEY_FILE"
+optional="GOOGLE_CLIENT_ID SMTP_HOST SMTP_PORT SMTP_USER SMTP_SENDER SMTP_PASSWORD_FILE"
 app_settings=Config/Local.xcconfig
 
 supabase() { npx --yes supabase@3.8.0 "$@"; }
@@ -36,7 +37,7 @@ if [ ! -f "$values" ]; then
 	(
 		umask 077
 		cat >"$values" <<-'TEMPLATE'
-			# Git ignores this file. It holds no secret, only where to find the two key files.
+			# Git ignores this file. It holds no secret, only where to find the files with the keys and the password.
 			# The 20 letters in the address of your project in the Supabase dashboard
 			PROJECT_REF=
 			# Apple Developer portal > Membership
@@ -47,13 +48,26 @@ if [ ! -f "$values" ]; then
 			# The key for notifications (APNs), and the path of its .p8 file
 			APNS_KEY_ID=
 			APNS_KEY_FILE=
+
+			# Optional: Google. Without this, nobody can sign in with Google.
+			# The ID of the Google client for iOS. It ends with .apps.googleusercontent.com
+			GOOGLE_CLIENT_ID=
+
+			# Optional: email and password. Without all five, nobody can sign in with an email.
+			# Your email service shows these. The sender is the address that people see.
+			SMTP_HOST=
+			SMTP_PORT=
+			SMTP_USER=
+			SMTP_SENDER=
+			# The path of a file that holds only the password
+			SMTP_PASSWORD_FILE=
 		TEMPLATE
 	)
 	stop "Fill in $values, and then run this script again. Nothing was changed."
 fi
 
 # Reads the file as text, so nothing in it can run.
-for name in $names; do
+for name in $names $optional; do
 	value=$(sed -n "s/^[[:space:]]*$name=//p" "$values" | tail -1 | tr -d '\r' | sed -e 's/[[:space:]]*$//' -e 's/^"\(.*\)"$/\1/')
 	case "$value" in "~/"*) value="$HOME/${value#"~/"}" ;; esac
 	printf -v "$name" '%s' "$value"
@@ -81,10 +95,36 @@ check_key APPLE_SIGN_IN_KEY_FILE APPLE_SIGN_IN_KEY_ID
 check APNS_KEY_ID '^[A-Z0-9]{10}$' '10 capital letters and digits'
 check_key APNS_KEY_FILE APNS_KEY_ID
 
+if [ -n "$GOOGLE_CLIENT_ID" ]; then
+	check GOOGLE_CLIENT_ID '^[A-Za-z0-9-]+\.apps\.googleusercontent\.com$' 'the ID of a Google client'
+fi
+if [ -n "$SMTP_HOST$SMTP_PORT$SMTP_USER$SMTP_SENDER$SMTP_PASSWORD_FILE" ]; then
+	check SMTP_HOST '^[A-Za-z0-9.-]+$' 'a server name, without https://'
+	check SMTP_PORT '^[0-9]{1,5}$' 'a number, for example 587'
+	check SMTP_USER '^[^[:space:]]+$' 'one word'
+	check SMTP_SENDER '^[^[:space:]@]+@[^[:space:]@]+$' 'an email address'
+	if [ -z "$SMTP_PASSWORD_FILE" ]; then
+		problems+=("- SMTP_PASSWORD_FILE is empty")
+	elif [ ! -f "$SMTP_PASSWORD_FILE" ]; then
+		problems+=("- SMTP_PASSWORD_FILE points to a file that does not exist")
+	elif [ -z "$(tr -d '[:space:]' <"$SMTP_PASSWORD_FILE")" ]; then
+		problems+=("- SMTP_PASSWORD_FILE points to an empty file")
+	fi
+fi
+
 bundle_id=$(sed -n '/^\[auth.external.apple\]/,/^\[/s/^client_id = "\(.*\)".*/\1/p' supabase/config.toml)
 grep -q "PRODUCT_BUNDLE_IDENTIFIER = $bundle_id;" PoopPal.xcodeproj/project.pbxproj ||
 	problems+=("- client_id in supabase/config.toml is not the bundle ID of the app")
 [ ${#problems[@]} -eq 0 ] || stop "Fix this in $values first. Nothing was changed." "${problems[@]}"
+
+# config.toml reads these. A choice without values is off.
+export GOOGLE_CLIENT_ID GOOGLE_SIGN_IN=false EMAIL_SIGN_IN=false
+export SMTP_HOST SMTP_USER SMTP_SENDER SMTP_PASSWORD="" SMTP_PORT="${SMTP_PORT:-587}"
+if [ -n "$GOOGLE_CLIENT_ID" ]; then GOOGLE_SIGN_IN=true; fi
+if [ -n "$SMTP_HOST" ]; then
+	EMAIL_SIGN_IN=true
+	SMTP_PASSWORD=$(tr -d '\r\n' <"$SMTP_PASSWORD_FILE")
+fi
 
 # 3. Login and project
 
@@ -108,6 +148,16 @@ publishable_key=$(json 'd.keys.find(k => k.type === "publishable")?.api_key' <<<
 echo
 echo "This script changes the Supabase project: $project"
 echo "App: $bundle_id"
+if $GOOGLE_SIGN_IN; then
+	echo "Google sign-in: on"
+else
+	echo "Google sign-in: off, because GOOGLE_CLIENT_ID is empty in $values"
+fi
+if $EMAIL_SIGN_IN; then
+	echo "Email sign-in: on. $SMTP_HOST sends the codes."
+else
+	echo "Email sign-in: off, because the SMTP values are empty in $values"
+fi
 ask "Is this the right project? Yes links this folder to it." || exit 0
 supabase link --project-ref "$PROJECT_REF"
 
@@ -195,12 +245,17 @@ fi
 
 # 5. The app
 
+app_lines() {
+	printf 'SUPABASE_URL = https:/$()/%s.supabase.co\nSUPABASE_PUBLISHABLE_KEY = %s\n' "$PROJECT_REF" "$publishable_key"
+	if $GOOGLE_SIGN_IN; then echo "GOOGLE_CLIENT_ID = $GOOGLE_CLIENT_ID"; fi
+	if $EMAIL_SIGN_IN; then echo "EMAIL_SIGN_IN = YES"; fi
+}
 echo
 if [ -f "$app_settings" ]; then
-	echo "$app_settings exists already, so it was not changed. The app needs these two lines in it:"
-	printf 'SUPABASE_URL = https:/$()/%s.supabase.co\nSUPABASE_PUBLISHABLE_KEY = %s\n' "$PROJECT_REF" "$publishable_key"
-elif ask "Write the address and the publishable key to $app_settings, so the app uses $project?"; then
-	printf 'SUPABASE_URL = https:/$()/%s.supabase.co\nSUPABASE_PUBLISHABLE_KEY = %s\n' "$PROJECT_REF" "$publishable_key" >"$app_settings"
+	echo "$app_settings exists already, so it was not changed. The app needs these lines in it:"
+	app_lines
+elif ask "Write the address, the publishable key, and the sign-in choices to $app_settings, so the app uses $project?"; then
+	app_lines >"$app_settings"
 	echo "Done. Git ignores this file."
 fi
 echo

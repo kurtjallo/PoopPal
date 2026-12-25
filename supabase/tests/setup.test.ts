@@ -9,6 +9,16 @@ const complete = {
 	APNS_KEY_ID: "APNS123456",
 	APNS_KEY_FILE: "apns.p8",
 };
+const optional = {
+	GOOGLE_CLIENT_ID: "123-abc.apps.googleusercontent.com",
+	SMTP_HOST: "smtp.example.com",
+	SMTP_PORT: "465",
+	SMTP_USER: "resend",
+	SMTP_SENDER: "code@example.com",
+	SMTP_PASSWORD_FILE: "smtp password",
+};
+const smtpPassword = 'p4ss $(touch ran) "word"';
+const lines = (values: Record<string, string>) => Object.entries(values).map((pair) => pair.join("=")).join("\n");
 
 // Writes down each call. `secrets set` also keeps the file that it gets.
 const fakeCLI = `#!/bin/bash
@@ -20,6 +30,7 @@ case "$1 $2" in
 	"projects list") echo '{"projects":[{"ref":"${ref}","name":"My project","region":"eu-west-1"}]}' ;;
 	"projects api-keys") cat keys.json ;;
 	"db query") cat history.json ;;
+	"config push") env | grep -E '^(GOOGLE|EMAIL|SMTP)_' | sort >sent-settings ;;
 	"config diff") [ -f up-to-date ] || exit 2 ;;
 	"secrets set") cp "$5" sent-secrets; echo "$5" >secrets-path ;;
 esac`;
@@ -84,6 +95,8 @@ function test(name: string, run: (world: {
 				await writer.close().catch(() => {});
 				const { code, stdout, stderr } = await child.output();
 				const text = new TextDecoder().decode(stdout) + new TextDecoder().decode(stderr);
+				check(!text.includes(smtpPassword), "it showed the SMTP password");
+				check(!read("calls")!.includes(smtpPassword), "the SMTP password was an argument of a command");
 				for (const key of [signInKey, apnsKey]) {
 					check(!key.split("\n").slice(1, -1).some((line) => text.includes(line)), "it showed a secret key");
 				}
@@ -146,6 +159,61 @@ test("says at the end which steps were skipped", async ({ setup }) => {
 	check(all.text.includes("You skipped: settings, database, secrets, functions\n"), all.text);
 	const none = await setup("yyyyyy");
 	check(!none.text.includes("You skipped") && none.text.includes("Finished."), none.text);
+});
+
+test("leaves Google and email off without their values, and says so", async ({ read, setup }) => {
+	const { code, text } = await setup("yyyyyy");
+	check(code === 0, text);
+	check(text.includes("Google sign-in: off, because GOOGLE_CLIENT_ID is empty"), text);
+	check(text.includes("Email sign-in: off, because the SMTP values are empty"), text);
+	check(read("sent-settings") === [
+		"EMAIL_SIGN_IN=false", "GOOGLE_CLIENT_ID=", "GOOGLE_SIGN_IN=false",
+		"SMTP_HOST=", "SMTP_PASSWORD=", "SMTP_PORT=587", "SMTP_SENDER=", "SMTP_USER=", "",
+	].join("\n"), read("sent-settings")!);
+	check(!/GOOGLE|EMAIL/.test(read("Config/Local.xcconfig")!), "the app would show a choice that does not work");
+});
+
+test("turns on Google and email with their values", async ({ write, read, setup }) => {
+	write("smtp password", `${smtpPassword}\r\n`);
+	write("supabase/.env.setup", lines({ ...complete, ...optional }));
+	const { code, text } = await setup("yyyyyy");
+	check(code === 0 && text.includes("Google sign-in: on") && text.includes("Email sign-in: on. smtp.example.com"), text);
+	check(read("sent-settings") === [
+		"EMAIL_SIGN_IN=true", `GOOGLE_CLIENT_ID=${optional.GOOGLE_CLIENT_ID}`, "GOOGLE_SIGN_IN=true",
+		"SMTP_HOST=smtp.example.com", `SMTP_PASSWORD=${smtpPassword}`, "SMTP_PORT=465",
+		"SMTP_SENDER=code@example.com", "SMTP_USER=resend", "",
+	].join("\n"), read("sent-settings")!);
+	check(read("ran") === null, "it ran the SMTP password");
+	const app = read("Config/Local.xcconfig")!;
+	check(app.endsWith(`GOOGLE_CLIENT_ID = ${optional.GOOGLE_CLIENT_ID}\nEMAIL_SIGN_IN = YES\n`), app);
+});
+
+test("can turn on only one of the two", async ({ write, read, setup }) => {
+	write("supabase/.env.setup", lines({ ...complete, GOOGLE_CLIENT_ID: optional.GOOGLE_CLIENT_ID }));
+	const { code, text } = await setup("yyyyyy");
+	check(code === 0 && text.includes("Google sign-in: on") && text.includes("Email sign-in: off"), text);
+	check(read("sent-settings")!.includes("EMAIL_SIGN_IN=false") && read("sent-settings")!.includes("GOOGLE_SIGN_IN=true"), text);
+});
+
+test("names each wrong value for Google and email", async ({ write, setup }) => {
+	write("supabase/.env.setup", lines({ ...complete, ...optional, GOOGLE_CLIENT_ID: "123", SMTP_PORT: "tls", SMTP_USER: "", SMTP_SENDER: "me" }));
+	const { code, text, calls } = await setup("yyyyyy");
+	check(code === 1 && calls[0] === "", text);
+	for (const problem of [
+		"GOOGLE_CLIENT_ID must be", "SMTP_PORT must be", "SMTP_USER is empty", "SMTP_SENDER must be",
+		"SMTP_PASSWORD_FILE points to a file that does not exist",
+	]) check(text.includes(problem), `${problem} is not in: ${text}`);
+	write("smtp password", "\n");
+	write("supabase/.env.setup", lines({ ...complete, ...optional }));
+	const empty = await setup("yyyyyy");
+	check(empty.code === 1 && empty.text.includes("SMTP_PASSWORD_FILE points to an empty file"), empty.text);
+});
+
+test("knows every env() value in config.toml", async ({ read }) => {
+	const used = [...read("supabase/config.toml")!.matchAll(/env\((\w+)\)/g)].map(([, name]) => name);
+	const script = read("supabase/setup.sh")!;
+	check(used.length > 5, "config.toml has no env() values");
+	for (const name of used) check(new RegExp(`^(export|\t).*\\b${name}\\b`, "m").test(script), `${name} is never set`);
 });
 
 test("changes nothing without a yes", async ({ setup }) => {
