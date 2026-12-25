@@ -409,9 +409,10 @@ ok('a report goes away with the account that made it', await count(`reports wher
 // Old reports about deleted accounts
 await db.exec('delete from reports');
 await as(B, `select report_user('${C}', 'old, and the account exists')`);
-await db.exec(`update reports set created_at = now() - interval '366 days'`);
+// One day more or less than a year. A number of days would be wrong in a leap year.
+await db.exec(`update reports set created_at = now() - interval '1 year 1 day'`);
 await db.exec(`insert into reports (reporter_id, reported_id, reported_name, reason, created_at) values
-	('${B}', '${A}', 'Alex', 'old', now() - interval '366 days'), ('${B}', '${A}', 'Alex', 'newer', now() - interval '364 days')`);
+	('${B}', '${A}', 'Alex', 'old', now() - interval '1 year 1 day'), ('${B}', '${A}', 'Alex', 'newer', now() - interval '1 year' + interval '1 day')`);
 await db.exec('select private.forget_old_reports()');
 const reasons = (await db.query('select reason from reports order by 1')).rows.map((row) => row.reason).join();
 ok('a report about a deleted account goes away after a year, and other reports stay', reasons === 'newer,old, and the account exists', reasons);
