@@ -108,7 +108,7 @@
 		<li><strong>Apple</strong> provides Sign in with Apple, delivers the app, and delivers notifications. To deliver a notification, Apple gets its text, which includes your display name, and the token of your friend’s phone.</li>
 		<li><strong>Cloudflare</strong> hosts this website.</li>
 	</ul>
-	<p>Supabase and Cloudflare receive your IP address when your device connects to them, and may keep it in technical logs. Supabase’s logs can also show your account ID, your email address, what kind of request the app made, and when. These logs are kept for up to {{LOG_RETENTION}}.</p>
+	<p>Supabase and Cloudflare receive your IP address when your device connects to them, and may keep it in technical logs. Supabase’s logs can also show your account ID, your email address, your iOS version, what kind of request the app made, and when. These logs are kept for up to {{LOG_RETENTION}}.</p>
 	<p>If you allow it in your iPhone settings, Apple also sends app developers crash reports and usage statistics. We did not add any other code that collects these.</p>
 
 	<h2>This website</h2>
@@ -131,6 +131,7 @@
 		<!-- else -->
 		<!-- end -->
 		<li><strong>Supabase’s technical logs</strong> stay for up to {{LOG_RETENTION}}. They can include your account ID, your email address, and the fact that you deleted your account.</li>
+		<li><strong>The app’s login in your Apple Account</strong> stays if the app could not cancel it. The app tells you if this happens. <a href="/support/#delete">You can remove it yourself</a>.</li>
 		<li><strong>Your other phones</strong> keep their own copy of the log until you delete it there.</li>
 		<li><strong>The phone of someone who blocked you</strong> can keep your display name until they open their list of blocked people.</li>
 		<li><strong>Files you exported,</strong> and notifications that friends already received, are not under our control.</li>
@@ -138,8 +139,7 @@
 
 	<h2>Your choices</h2>
 	<p>You can edit your logs in the app, and export them from Settings as a spreadsheet file. The file has your whole log, including symptoms, and it is not encrypted. Be careful where you save it.</p>
-	<!-- Change this sentence when POOP-016 adds the name to Settings. -->
-	<p>You cannot change your display name in the app yet. For any request about your data, <a href="mailto:{{CONTACT_EMAIL}}">email us</a>.</p>
+	<p>For any request about your data, such as a change to your display name, <a href="mailto:{{CONTACT_EMAIL}}">email us</a>.</p>
 
 	<h2>Age</h2>
 	<p>{{APP_NAME}} is for people aged 18 and over. The app asks you to confirm this once on each phone. The answer is not sent to us.</p>

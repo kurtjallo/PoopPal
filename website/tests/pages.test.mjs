@@ -16,7 +16,12 @@ test("links and IDs match the app", { skip: !hasApp }, () => {
 	const script = read("../public/i/invite.js");
 	assert.ok(app.includes('"https://\\($0)/i/#" } ?? "\\(Self.appScheme)://i/#"'), "the link form changed");
 	assert.ok(script.includes(`\`${scheme}://i/#\${code}\``));
-	assert.ok(read("../../Config/Info.plist").includes(`<string>${scheme}</string>`));
+	const info = read("../../Config/Info.plist");
+	assert.ok(info.includes(`<string>${scheme}</string>`));
+	// iOS and the app must both use the domain of this site. Each reads its own setting.
+	assert.match(info, /<key>InviteDomain<\/key>\s*<string>\$\(INVITE_DOMAIN\)<\/string>/);
+	assert.match(app, /settings\["InviteDomain"\]/);
+	assert.match(read("../../Config/PoopPal.entitlements"), /<string>applinks:\$\(INVITE_DOMAIN[:)]/);
 	const codeRule = app.match(/wholeMatch\(of: \/(.+?)\/\)/)[1];
 	assert.ok(script.includes(`/^${codeRule}$/`));
 
@@ -35,7 +40,7 @@ test("words that the site quotes are still in the app", { skip: !hasApp }, () =>
 		"LogFlow/Questions": ["What did it look like?", "How big was it?", "What color was it?"],
 		"Settings/SettingsView": ["Delete account", "Export your log"],
 		"Settings/SharingSection": ["Pause sharing", "Blocked people"],
-		"Settings/DeleteAccountView": ["Delete the log on this phone"],
+		"Settings/DeleteAccountView": ["Delete account anyway", "Delete the log on this phone"],
 		"Notifications/NotificationViews": ["Friend updates"],
 	};
 	const site = html.map(([, text]) => text).join();
