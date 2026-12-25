@@ -50,7 +50,9 @@ struct HealthTableTests {
 			.sixLooseInADay: .rightAway,
 			.looseThreeDays: .rightAway,
 			.constipationWithSymptoms: .rightAway,
+			.seriousSymptom: .rightAway,
 			.unusualColor: .soon,
+			.symptomToMention: .soon,
 			.constipation: .selfCare,
 		])
 	}
@@ -103,9 +105,9 @@ struct HealthBleedingTests {
 	}
 
 	@Test(arguments: [StoolColor.red, .black], [ColorCause.food, .medicine])
-	func `an explained color stays quiet, even with faintness`(color: StoolColor, cause: ColorCause) {
-		let entries = [poop(.smoothSnake, color, cause: cause, [.faint])]
-		#expect(check(entries) == HealthCheck(advice: [], questions: []))
+	func `an explained color stays quiet and does not make faintness an emergency`(color: StoolColor, cause: ColorCause) {
+		#expect(check([poop(.smoothSnake, color, cause: cause)]) == HealthCheck(advice: [], questions: []))
+		#expect(ids([poop(.smoothSnake, color, cause: cause, [.faint])]) == [.seriousSymptom])
 	}
 
 	@Test func `a food cause does not hide logged blood`() {
@@ -121,7 +123,6 @@ struct HealthBleedingTests {
 	func `faint or confused makes it an emergency and hides the lesser message`(symptom: Symptom) {
 		#expect(ids([poop(.smoothSnake, .brown, [.visibleBlood, symptom])]) == [.bleedingEmergency])
 		#expect(ids([poop(.smoothSnake, .black, cause: .unknown, ago: days(3)), checkIn([symptom])]) == [.bleedingEmergency])
-		#expect(ids([checkIn([symptom])]).isEmpty)
 	}
 
 	@Test func `an emergency does not wait for the color answer`() {
@@ -205,8 +206,8 @@ struct HealthLooseTests {
 	func `one loose poop with a serious symptom shows advice`(symptom: Symptom) {
 		#expect(ids([poop(.liquid, .brown, [symptom])]) == [.looseWithSymptoms])
 		#expect(ids([poop(.mushy, ago: hours(48)), checkIn([symptom])]) == [.looseWithSymptoms])
-		#expect(ids([poop(.mushy, ago: hours(48) + 1), checkIn([symptom])]).isEmpty)
-		#expect(ids([poop(.softBlobs, .brown, [symptom])]).isEmpty)
+		#expect(!ids([poop(.mushy, ago: hours(48) + 1), checkIn([symptom])]).contains(.looseWithSymptoms))
+		#expect(!ids([poop(.softBlobs, .brown, [symptom])]).contains(.looseWithSymptoms))
 	}
 
 	@Test(arguments: [Symptom.fever, .mildPain, .straining])
@@ -244,7 +245,7 @@ struct HealthConstipationTests {
 		#expect(ids([poop(.pebbles, .brown, [symptom])]) == [.constipationWithSymptoms])
 		#expect(ids([poop(.pebbles), poop(.pebbles), checkIn([symptom], ago: days(7))]) == [.constipationWithSymptoms])
 		#expect(ids([poop(.pebbles), poop(.pebbles), checkIn([symptom], ago: days(7) + 1)]) == [.constipation])
-		#expect(ids([poop(), checkIn([symptom])]).isEmpty)
+		#expect(!ids([poop(), checkIn([symptom])]).contains(.constipationWithSymptoms))
 	}
 
 	@Test func `blood with constipation shows both messages`() {
@@ -319,6 +320,56 @@ struct HealthColorTests {
 		let explained = [0.0, 1, 2, 3].map { poop(.smoothSnake, .black, cause: .medicine, ago: days($0)) }
 		#expect(ids(explained).isEmpty)
 		#expect(ids(green([0, 1, 3]) + [explained[2]]) == [.unusualColor])
+	}
+}
+
+struct HealthSymptomTests {
+	@Test(arguments: [Symptom.severePain, .cannotPassGas, .faint, .confusion, .dehydration, .highFever])
+	func `a serious symptom alone shows advice for exactly 48 hours`(symptom: Symptom) {
+		#expect(check([checkIn([symptom])]) == HealthCheck(advice: [advice(.seriousSymptom)], questions: []))
+		#expect(ids([checkIn([symptom], ago: hours(48))]) == [.seriousSymptom])
+		#expect(ids([checkIn([symptom], ago: hours(48) + 1)]).isEmpty)
+	}
+
+	@Test(arguments: [Symptom.vomiting, .weightLoss])
+	func `vomiting or weight loss alone shows advice for exactly 48 hours`(symptom: Symptom) {
+		#expect(check([checkIn([symptom])]) == HealthCheck(advice: [advice(.symptomToMention)], questions: []))
+		#expect(ids([checkIn([symptom], ago: hours(48))]) == [.symptomToMention])
+		#expect(ids([checkIn([symptom], ago: hours(48) + 1)]).isEmpty)
+	}
+
+	@Test(arguments: [Symptom.mildPain, .straining, .unfinished])
+	func `a mild symptom alone shows nothing`(symptom: Symptom) {
+		#expect(check([checkIn([symptom])]) == HealthCheck(advice: [], questions: []))
+	}
+
+	@Test func `both kinds of symptom show only the more urgent message`() {
+		#expect(ids([checkIn([.severePain, .vomiting])]) == [.seriousSymptom])
+	}
+
+	@Test func `another message of the same or higher urgency hides the symptom message`() {
+		#expect(ids([poop(.liquid, .brown, [.severePain])]) == [.looseWithSymptoms])
+		#expect(ids([checkIn([.visibleBlood, .faint])]) == [.bleedingEmergency])
+		#expect(ids([checkIn([.visibleBlood, .vomiting])]) == [.bleeding])
+		#expect(ids(greenFor4Days + [checkIn([.vomiting])]) == [.unusualColor])
+	}
+
+	@Test func `a less urgent message does not hide the symptom message`() {
+		#expect(ids(greenFor4Days + [checkIn([.severePain])]) == [.seriousSymptom, .unusualColor])
+		// Confusion is not a constipation symptom, so the tips still show.
+		#expect(ids([poop(.pebbles), poop(.pebbles), checkIn([.confusion])]) == [.seriousSymptom, .constipation])
+	}
+
+	@Test func `an unanswered color does not hide the symptom message`() {
+		let result = check([poop(.smoothSnake, .red, [.severePain])])
+		#expect(result.advice.map(\.id) == [.seriousSymptom])
+		#expect(result.questions.count == 1)
+	}
+
+	private let greenFor4Days = (0..<4).map { poop(.smoothSnake, .green, ago: days(Double($0))) }
+
+	private func advice(_ id: Advice.ID) -> Advice {
+		HealthRule.all.first { $0.advice.id == id }!.advice
 	}
 }
 

@@ -129,7 +129,9 @@ The rules are one table in the app code. Each row has a condition, a message, an
 | Six or more type 6 or 7 logs in 24 hours | Contact a doctor right away | [Diarrhea][diarrhea] |
 | Types 6 or 7 on 3 days in a row | Contact a doctor right away | [Diarrhea][diarrhea] |
 | Constipation pattern, plus severe pain, vomiting, fever, blood, lower back pain, weight loss, or no gas in the last 7 days | Contact a doctor right away | [Constipation][constipation] |
+| Severe pain, no gas, faint, confused, dehydration, or high fever in the last 48 hours, with or without a poop | Contact a doctor right away | [Diarrhea][diarrhea] |
 | Color other than brown for more than 3 days | Contact a doctor soon | [Color][color] |
+| Vomiting or weight loss without trying in the last 48 hours, with or without a poop | Contact a doctor soon | [Constipation][constipation] |
 | Constipation pattern alone | Self-care tips | [Constipation][constipation] |
 
 [bleeding]: https://www.niddk.nih.gov/health-information/digestive-diseases/gastrointestinal-bleeding/symptoms-causes
@@ -137,7 +139,9 @@ The rules are one table in the app code. Each row has a condition, a message, an
 [constipation]: https://www.niddk.nih.gov/health-information/digestive-diseases/constipation/symptoms-causes
 [color]: https://my.clevelandclinic.org/health/symptoms/stool-poop-color
 
-The rows belong to four topics: bleeding, diarrhea, constipation, and color. Each topic shows only its most urgent message, so one bad day does not repeat the same advice.
+The rows belong to five topics: bleeding, diarrhea, constipation, color, and symptoms. Each topic shows only its most urgent message, so one bad day does not repeat the same advice.
+
+The **symptoms** topic is the two rows that say "with or without a poop". It exists for people who have symptoms but no poop to log. It shows only when no other topic shows a message of the same or higher urgency. For example, a loose poop with severe pain shows only the diarrhea message, but a self-care tip never hides a symptom message.
 
 A **blood sign** means visible blood, a tarry poop, or a red or black color with the answer "I don't know". **Possible blood** also includes a red or black color that has no answer yet, because an emergency must not wait for a question.
 

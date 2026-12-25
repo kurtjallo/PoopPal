@@ -39,6 +39,7 @@ nonisolated struct Advice: Identifiable, Hashable, Sendable {
 		case looseWithSymptoms, sixLooseInADay, looseThreeDays
 		case constipationWithSymptoms, constipation
 		case unusualColor
+		case seriousSymptom, symptomToMention
 	}
 
 	let id: ID
@@ -49,7 +50,7 @@ nonisolated struct Advice: Identifiable, Hashable, Sendable {
 
 nonisolated struct HealthRule: Sendable {
 	enum Topic: Hashable, Sendable {
-		case bleeding, loose, constipation, color
+		case bleeding, loose, constipation, color, symptoms
 	}
 
 	let topic: Topic
@@ -70,7 +71,8 @@ nonisolated struct HealthRule: Sendable {
 	}
 
 	/// Matches "Health rules" in `docs/system-design.md`. Most urgent first.
-	/// Only the first matching row of each topic is shown.
+	/// Only the first matching row of each topic is shown. The symptoms topic needs no poop, so it
+	/// is the safety net: it shows only when no other topic shows the same or a higher urgency.
 	static let all: [HealthRule] = [
 		HealthRule(
 			.bleedingEmergency, .bleeding, .emergency,
@@ -109,10 +111,20 @@ nonisolated struct HealthRule: Sendable {
 				])
 		},
 		HealthRule(
+			.seriousSymptom, .symptoms, .rightAway,
+			"You logged severe pain, high fever, dehydration, not passing gas, or feeling faint or confused. A doctor needs to know about this, even if you have no poop to log.",
+			source: .diarrhea
+		) { $0.hasRecent([.severePain, .cannotPassGas, .faint, .confusion, .dehydration, .highFever]) },
+		HealthRule(
 			.unusualColor, .color, .soon,
 			"You have not logged a brown poop for more than 3 days. Food is often the reason, but a doctor can check for other causes.",
 			source: .color
 		) { $0.hasUnusualColorForMoreThanThreeDays },
+		HealthRule(
+			.symptomToMention, .symptoms, .soon,
+			"You logged vomiting or weight loss without trying. A doctor can check for the cause.",
+			source: .constipation
+		) { $0.hasRecent([.vomiting, .weightLoss]) },
 		HealthRule(
 			.constipation, .constipation, .selfCare,
 			"You logged few or hard poops this week. More fiber, more water, and moving more may help. Check with a doctor if this does not get better, or if colon or rectal cancer runs in your family.",
@@ -146,8 +158,13 @@ nonisolated func checkHealth(
 	let facts = HealthFacts(entries, now: now, timeZone: timeZone, loggedEveryPoop: loggedEveryPoop)
 
 	var shownTopics: Set<HealthRule.Topic> = []
-	let advice = HealthRule.all
-		.filter { $0.applies(facts) && shownTopics.insert($0.topic).inserted }
+	let matches = HealthRule.all.filter { $0.applies(facts) && shownTopics.insert($0.topic).inserted }
+	let highestOther = matches.filter { $0.topic != .symptoms }.map(\.advice.urgency).max()
+	let advice = matches
+		.filter { rule in
+			guard rule.topic == .symptoms, let highestOther else { return true }
+			return rule.advice.urgency > highestOther
+		}
 		.map(\.advice)
 
 	var questions = facts.unansweredColors
