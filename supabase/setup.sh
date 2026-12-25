@@ -63,21 +63,23 @@ problems=()
 check() { # name, pattern, what it looks like
 	if [ -z "${!1}" ]; then problems+=("- $1 is empty"); elif ! [[ ${!1} =~ $2 ]]; then problems+=("- $1 must be $3"); fi
 }
-check_key() {
+check_key() { # name of the file, name of the key ID
 	if [ -z "${!1}" ]; then
 		problems+=("- $1 is empty")
 	elif [ ! -f "${!1}" ]; then
 		problems+=("- $1 points to a file that does not exist")
 	elif ! grep -q 'BEGIN PRIVATE KEY' "${!1}" || ! openssl pkey -in "${!1}" -noout 2>/dev/null; then
 		problems+=("- $1 is not a .p8 key from Apple")
+	elif [[ ${!1##*/} =~ ^AuthKey_([A-Z0-9]{10})\.p8$ && ${BASH_REMATCH[1]} != "${!2}" ]]; then # the name that Apple gives it
+		problems+=("- $1 is the key ${BASH_REMATCH[1]}, but $2 is ${!2:-empty}")
 	fi
 }
 check PROJECT_REF '^[a-z]{20}$' '20 small letters'
 check APPLE_TEAM_ID '^[A-Z0-9]{10}$' '10 capital letters and digits'
 check APPLE_SIGN_IN_KEY_ID '^[A-Z0-9]{10}$' '10 capital letters and digits'
-check_key APPLE_SIGN_IN_KEY_FILE
+check_key APPLE_SIGN_IN_KEY_FILE APPLE_SIGN_IN_KEY_ID
 check APNS_KEY_ID '^[A-Z0-9]{10}$' '10 capital letters and digits'
-check_key APNS_KEY_FILE
+check_key APNS_KEY_FILE APNS_KEY_ID
 
 bundle_id=$(sed -n '/^\[auth.external.apple\]/,/^\[/s/^client_id = "\(.*\)".*/\1/p' supabase/config.toml)
 grep -q "PRODUCT_BUNDLE_IDENTIFIER = $bundle_id;" PoopPal.xcodeproj/project.pbxproj ||
@@ -111,20 +113,23 @@ supabase link --project-ref "$PROJECT_REF"
 
 # 4. Changes
 
+skipped=""
+skip() { skipped="${skipped:+$skipped, }$1"; }
+
 echo
 echo "Step 1 of 5: settings"
 status=0
 supabase config diff "$remote" --exit-code || status=$?
 case $status in
 	0) echo "The settings are up to date." ;;
-	2) if ask "Send these settings to $project?"; then supabase config push "$remote" --yes; fi ;;
+	2) if ask "Send these settings to $project?"; then supabase config push "$remote" --yes; else skip settings; fi ;;
 	*) stop "The settings could not be compared. Nothing after the link was changed." ;;
 esac
 
 echo
 echo "Step 2 of 5: database"
 supabase db push "$remote" --dry-run
-if ask "Apply the migrations listed above, if any, to $project?"; then supabase db push "$remote" --yes; fi
+if ask "Apply the migrations listed above, if any, to $project?"; then supabase db push "$remote" --yes; else skip database; fi
 
 echo
 echo "Step 3 of 5: secrets"
@@ -143,6 +148,8 @@ if ask "Set these 6 secrets for the functions of $project? Old values are replac
 	} >"$secrets"
 	supabase secrets set "$remote" --env-file "$secrets" --yes
 	rm -f "$secrets"
+else
+	skip secrets
 fi
 
 echo
@@ -157,6 +164,8 @@ if ask "Deploy delete-account and notify-friends to $project?"; then
 			stop "$function was deployed, but it does not answer as expected. Look at its logs in the dashboard."
 		echo "$function works."
 	done
+else
+	skip functions
 fi
 
 echo
@@ -195,4 +204,8 @@ elif ask "Write the address and the publishable key to $app_settings, so the app
 	echo "Done. Git ignores this file."
 fi
 echo
+if [ -n "$skipped" ]; then
+	echo "You skipped: $skipped"
+	echo "The server does not work until each step was done once. Run this script again for the missing steps."
+fi
 echo "Finished. To change something later, run this script again."

@@ -123,6 +123,31 @@ test("names each wrong value", async ({ write, setup }) => {
 	check(!text.includes("SIGN_IN_KEY_ID"), "it complained about a good value");
 });
 
+test("notices two keys that were mixed up", async ({ write, setup }) => {
+	write("AuthKey_SIGNIN1234.p8", signInKey);
+	write("AuthKey_APNS123456.p8", apnsKey);
+	const use = (signIn: string, apns: string) =>
+		write("supabase/.env.setup", Object.entries({ ...complete, APPLE_SIGN_IN_KEY_FILE: signIn, APNS_KEY_FILE: apns }).map((pair) => pair.join("=")).join("\n"));
+	use("AuthKey_APNS123456.p8", "AuthKey_SIGNIN1234.p8");
+	const { code, text, calls } = await setup("yyyyyy");
+	check(code === 1 && calls[0] === "", text);
+	check(text.includes("APPLE_SIGN_IN_KEY_FILE is the key APNS123456, but APPLE_SIGN_IN_KEY_ID is SIGNIN1234"), text);
+	check(text.includes("APNS_KEY_FILE is the key SIGNIN1234, but APNS_KEY_ID is APNS123456"), text);
+	use("AuthKey_SIGNIN1234.p8", "AuthKey_APNS123456.p8");
+	const right = await setup("yyyyyy");
+	check(right.code === 0, right.text);
+});
+
+test("says at the end which steps were skipped", async ({ setup }) => {
+	const some = await setup("yynyyn");
+	check(some.code === 0 && some.text.includes("notify-friends works."), some.text);
+	check(some.text.includes("You skipped: database\n") && some.text.includes("does not work"), some.text);
+	const all = await setup("ynnnnn");
+	check(all.text.includes("You skipped: settings, database, secrets, functions\n"), all.text);
+	const none = await setup("yyyyyy");
+	check(!none.text.includes("You skipped") && none.text.includes("Finished."), none.text);
+});
+
 test("changes nothing without a yes", async ({ setup }) => {
 	for (const answers of ["", "n"]) {
 		const { code, text, calls } = await setup(answers);
