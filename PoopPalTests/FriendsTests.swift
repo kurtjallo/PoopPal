@@ -13,7 +13,7 @@ struct FriendsTests {
 	}
 
 	private func signIn(_ friends: Friends, as name: String = "Alex") async throws -> UUID {
-		try await friends.account.signIn(with: AppleLogin(idToken: name, nonce: "n", name: name))
+		try await friends.account.signIn(with: .apple(TokenLogin(idToken: name, nonce: "n", name: name)))
 		if case .replaceLog = friends.account.question { try friends.account.answerReplaceLog() }
 		if case .name = friends.account.question { try await friends.account.answerName(name) }
 		await friends.account.waitForSync()

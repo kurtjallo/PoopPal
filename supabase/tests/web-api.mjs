@@ -62,7 +62,7 @@ try {
 		create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
 		create role authenticator login noinherit password '${secret}';
 		grant anon, authenticated, service_role to authenticator;
-		create schema auth; create table auth.users (id uuid primary key);
+		create schema auth; create table auth.users (id uuid primary key, encrypted_password text, email_confirmed_at timestamptz, email_change text);
 		create table auth.audit_log_entries (payload json);
 		create function auth.uid() returns uuid language sql stable as
 			$$ select nullif(current_setting('request.jwt.claims', true)::jsonb ->> 'sub', '')::uuid $$;
@@ -74,7 +74,7 @@ try {
 	for (const file of [...Deno.readDirSync(migrations)].map((file) => file.name).sort()) {
 		await sql(Deno.readTextFileSync(new URL(file, migrations)));
 	}
-	await sql(`insert into auth.users values ${people.map((id) => `('${id}')`).join(',')};`);
+	await sql(`insert into auth.users (id) values ${people.map((id) => `('${id}')`).join(',')};`);
 
 	await docker([
 		'run', '-d', '--rm', '--name', `${name}-api`, '--network', name, '-p', '127.0.0.1::3000',

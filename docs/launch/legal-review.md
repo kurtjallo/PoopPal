@@ -35,7 +35,9 @@ This list comes from the database file and the app's code.
 |---|---|---|
 | Every log: time, shape, size, color, cause of a red or black color, symptoms | The person deletes the log or the account | Only what the person chose, for today, and the time of the last poop. Never symptoms |
 | ID numbers of deleted logs, with no content | The account is deleted | No |
-| Email from Apple, which can be a hidden one, and Apple's ID | The account is deleted | No |
+| Email from Apple (which can be a hidden one), from Google, or typed, and the ID of Apple or Google | The account is deleted | No |
+| With Google: the name on the Google Account, and a link to its picture | The account is deleted | No |
+| With a password: a hash of it, and a hash of the last code that we emailed | The account is deleted | No |
 | Display name, time zone, pause setting | The account is deleted | The name |
 | Friends, and the sharing level in each direction | Removed, blocked, or account deleted | Each friend sees the friendship |
 | Invites, as scrambled codes | The next invite after they end, or account deletion | No |
@@ -52,16 +54,18 @@ This list comes from the database file and the app's code.
 
 - **Supabase** hosts everything above. Its [data processing agreement](https://supabase.com/legal/dpa) calls Supabase a processor, and it lists health data as possible sensitive data. [Read] The owner must accept it.
 - **Apple** handles the login and delivers notifications, which hold the text "You have an update from" and the sender's name.
+- **Google** handles the login of people who choose it. It learns that they use the app, and it gets nothing from the log.
+- **An email service** will send the codes to people who use an email and password. It gets the address and the code. The owner has not chosen it yet. It needs a data processing agreement too, and the policy must then name it.
 - **Cloudflare** will host the website. It receives IP addresses, but no logs and no invite codes.
 - The data is **not** end-to-end encrypted. The team, Supabase, and anyone with a legal order could read it. The app says the first two of these before the first upload.
 
 ### Consent today
 
-1. Before the first upload, one screen lists what is stored, what friends see, who could read it, and how to stop. Below it is: "If you continue, you agree that we store this data for you." Then comes the Apple button.
+1. Before the first upload, one screen lists what is stored, what friends see, who could read it, and how to stop. Below it is: "If you continue, you agree that we store this data for you." Then come the buttons for Apple, Google, and email. A build can hide the last two.
 2. Before adding a friend, one screen says what each side will see. The default level is **Times**: how many poops today, the time of each, and the time of the last one.
 3. The first screen asks "Are you 18 or over?". The app does not check the answer.
 
-The screen in step 1 now also lists the friend list, blocks, reports, and the IP address, and it names Supabase and Apple. No lawyer has read these words yet. See question 37.
+The screen in step 1 now also lists the friend list, blocks, reports, and the IP address, and it names Supabase, Apple, and Google. No lawyer has read these words yet. See question 37.
 
 ## Part 2: Decisions we need first
 
