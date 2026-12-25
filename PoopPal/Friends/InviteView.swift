@@ -43,6 +43,10 @@ struct InviteView: View {
 			List {
 				Section {
 					InvitePoints(isSharingPaused: friends.account.profile?.isSharingPaused == true)
+				} header: {
+					MascotView(pose: .friends)
+						.frame(maxWidth: .infinity)
+						.padding(.bottom, 12)
 				} footer: {
 					Text("The link works once and expires after 48 hours. Anyone who has it can use it, so send it to one person.")
 				}

@@ -29,7 +29,7 @@ struct TodayView: View {
 					}
 					OwnCard(
 						card: TodayCard(entries: store.entries, now: now, timeZone: timeZone, notYetDay: LocalDay(notYetDay)),
-						showsMascot: health.questions.isEmpty && !health.advice.contains { $0.urgency >= .soon },
+						showsMascot: health.allowsMascot,
 						open: { request = $0 },
 						notYet: { notYetDay = today.text }
 					)
@@ -73,6 +73,10 @@ private struct OwnCard: View {
 		VStack(spacing: 4) {
 			switch card {
 			case .question:
+				if showsMascot {
+					MascotView(pose: .waiting)
+						.padding(.bottom, 14)
+				}
 				intro("Did you poop today?")
 				Button("Yes, log it") { open(.poop()) }
 					.buttonStyle(.main)
@@ -102,11 +106,6 @@ private struct OwnCard: View {
 
 	private func intro(_ title: String, detail: String? = nil) -> some View {
 		VStack(spacing: 6) {
-			if showsMascot {
-				MascotView(mood: .hello)
-					.frame(width: 190)
-					.padding(.bottom, 14)
-			}
 			Text(title)
 				.font(.screenTitle)
 				.accessibilityAddTraits(.isHeader)
