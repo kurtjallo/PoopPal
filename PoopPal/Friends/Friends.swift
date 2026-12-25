@@ -21,6 +21,8 @@ import Observation
 
 	private let server: any FriendServer
 	private let names: BlockedNames
+	/// In memory until the server confirms the block, so a failed one leaves no name on the phone.
+	private var blocking: [UUID: String] = [:]
 	private var loaded: Loaded?
 	/// Goes up with every refresh and change, so an older answer cannot replace a newer one.
 	private var latestCall = 0
@@ -56,6 +58,7 @@ import Observation
 		if owner == nil {
 			loaded = nil
 			accepting = nil
+			blocking = [:]
 			refreshError = nil
 		}
 		// The log keeps its owner after a sign-out, and so do the names.
@@ -120,9 +123,10 @@ extension Friends {
 
 	func block(_ friend: Friend) async throws {
 		guard let owner else { throw ServerError.signedOut }
-		names.save(names.names(for: owner).merging([friend.id: friend.name]) { $1 }, for: owner)
+		blocking[friend.id] = friend.name
 		do {
 			try await change { try await server.block(friend.id, owner: $0) }
+			names.save(names.names(for: owner).merging([friend.id: friend.name]) { $1 }, for: owner)
 			update(friend.id, nil)
 		} catch {
 			// A missing friend is not enough proof here, because they could have removed you.
@@ -139,7 +143,7 @@ extension Friends {
 	func blockedPeople() async throws -> [BlockedPerson] {
 		guard let owner else { throw ServerError.signedOut }
 		let blocked = try await server.blockedPeople(of: owner)
-		let known = names.names(for: owner).filter { blocked.contains($0.key) }
+		let known = names.names(for: owner).merging(blocking) { $1 }.filter { blocked.contains($0.key) }
 		if owner == self.owner { names.save(known, for: owner) }
 		return blocked
 			.map { BlockedPerson(id: $0, name: known[$0]) }
