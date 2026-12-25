@@ -39,6 +39,22 @@ create table profiles (
 	sharing_paused boolean not null default false
 );
 
+-- The login service can keep its own history, with the email of each person. Without this step,
+-- that history would stay after the account is gone. A failure must not stop the deletion,
+-- so it becomes a warning in the Postgres logs. supabase/setup.sh also counts what is left.
+create function private.forget_login_history() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+	delete from auth.audit_log_entries a
+	where a.payload ->> 'actor_id' = old.id::text or a.payload -> 'traits' ->> 'user_id' = old.id::text;
+	return null;
+exception when others then
+	raise warning 'login history of a deleted account was not removed (%)', sqlstate; -- no personal data
+	return null;
+end $$;
+create trigger forget_login_history after delete on auth.users
+	for each row execute function private.forget_login_history();
+
 create table entries (
 	id uuid not null, -- made on the phone, so a retried upload cannot create a duplicate
 	owner_id uuid not null default auth.uid() references profiles (id) on delete cascade,

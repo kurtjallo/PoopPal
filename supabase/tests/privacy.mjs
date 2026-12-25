@@ -162,7 +162,11 @@ await as(A, `select remove_push_token('${token(1)}')`);
 ok("cannot remove another person's token", await count('push_tokens') === 1);
 await as(B, `select remove_push_token('${token(1)}')`);
 ok('can remove own token', await count('push_tokens') === 0);
-for (let n = 1; n <= 12; n++) await as(B, `select register_push_token('${token(n)}', false)`);
+for (let n = 1; n <= 12; n++) {
+	// Two calls can fall in the same millisecond, and then neither phone is newer.
+	await db.exec(`update push_tokens set registered_at = registered_at - interval '1 minute'`);
+	await as(B, `select register_push_token('${token(n)}', false)`);
+}
 tokens = (await db.query('select token from push_tokens')).rows.map((row) => row.token);
 ok('only the 10 newest phones are kept', tokens.length === 10 && !tokens.includes(token(2)) && tokens.includes(token(12)), tokens);
 await as(null, `select drop_push_tokens(array(select token from push_tokens where token <> '${token(12)}'))`, 'postgres');
@@ -272,7 +276,14 @@ await as(A, `select register_push_token('${token(50)}', false)`);
 await as(A, poop(entry(50), hoursAgo(0)));
 await as(A, `select block_user('${C}')`);
 await as(B, `select report_user('${A}', 'x')`);
+const history = (id) => db.exec(`insert into auth.audit_log_entries values
+	('{"actor_id":"${id}","actor_username":"a@example.com"}'), ('{"actor_id":"other","traits":{"user_id":"${id}"}}')`);
+await history(A);
+await history(C);
 await db.exec(`delete from auth.users where id = '${A}'`);
+const historyLeft = (await db.query('select payload::text from auth.audit_log_entries')).rows;
+ok('account deletion removes the login history of that person only',
+	historyLeft.length === 2 && historyLeft.every((row) => row.payload.includes(C)), historyLeft);
 const columns = (await db.query(`
 	select conrelid::regclass::text as table, a.attname as column from pg_constraint c
 	join pg_attribute a on a.attrelid = c.conrelid and a.attnum = any (c.conkey)
@@ -280,6 +291,10 @@ const columns = (await db.query(`
 let left = await count(`profiles where id = '${A}'`) + await count(`private.new_poops where owner_id = '${A}'`);
 for (const { table, column } of columns) left += await count(`${table} where ${column} = '${A}'`);
 ok('account deletion removes all data in every table', left === 0 && columns.length >= 11, { left, columns });
+
+await db.exec('alter table auth.audit_log_entries rename to moved');
+await db.exec(`delete from auth.users where id = '${C}'`);
+ok('a failed cleanup of the login history does not stop the deletion', await count(`profiles where id = '${C}'`) === 0);
 
 console.log(bad ? `${bad} FAILED` : 'ALL PASSED');
 Deno.exit(bad ? 1 : 0);

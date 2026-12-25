@@ -1,0 +1,200 @@
+// Runs setup.sh in a copy of the repository, with stand-ins for the Supabase CLI and curl. Nothing leaves this computer.
+const root = new URL("../../", import.meta.url).pathname;
+const ref = "abcdefghijklmnopqrst";
+const complete = {
+	PROJECT_REF: ref,
+	APPLE_TEAM_ID: "TEAM123456",
+	APPLE_SIGN_IN_KEY_ID: "SIGNIN1234",
+	APPLE_SIGN_IN_KEY_FILE: "sign in.p8",
+	APNS_KEY_ID: "APNS123456",
+	APNS_KEY_FILE: "apns.p8",
+};
+
+// Writes down each call. `secrets set` also keeps the file that it gets.
+const fakeCLI = `#!/bin/bash
+shift 2
+echo "$*" >>calls
+case "$1 $2" in
+	"whoami "*) [ ! -f signed-out ] ;;
+	"login "*) rm signed-out ;;
+	"projects list") echo '{"projects":[{"ref":"${ref}","name":"My project","region":"eu-west-1"}]}' ;;
+	"projects api-keys") cat keys.json ;;
+	"db query") cat history.json ;;
+	"config diff") [ -f up-to-date ] || exit 2 ;;
+	"secrets set") cp "$5" sent-secrets; echo "$5" >secrets-path ;;
+esac`;
+const fakeCurl = `#!/bin/bash
+[ -f broken ] && echo '{"error":"internal"}' || echo '{"error":"not_signed_in"}'`;
+
+function check(condition: unknown, message: string) {
+	if (!condition) throw new Error(message);
+}
+
+async function newKey() {
+	const { privateKey } = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+	const text = btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.exportKey("pkcs8", privateKey))));
+	return `-----BEGIN PRIVATE KEY-----\n${text.match(/.{1,64}/g)!.join("\n")}\n-----END PRIVATE KEY-----`;
+}
+const [signInKey, apnsKey] = [await newKey(), await newKey()];
+
+function test(name: string, run: (world: {
+	write: (path: string, text: string) => void;
+	read: (path: string) => string | null;
+	remove: (path: string) => void;
+	setup: (answers?: string) => Promise<{ code: number; text: string; calls: string[] }>;
+}) => Promise<void>) {
+	Deno.test(`setup.sh ${name}`, async () => {
+		const folder = Deno.makeTempDirSync();
+		const write = (path: string, text: string) => Deno.writeTextFileSync(`${folder}/${path}`, text);
+		const read = (path: string) => {
+			try {
+				return Deno.readTextFileSync(`${folder}/${path}`);
+			} catch {
+				return null;
+			}
+		};
+		try {
+			for (const path of ["supabase", "Config", "PoopPal.xcodeproj", "bin"]) Deno.mkdirSync(`${folder}/${path}`);
+			for (const path of ["supabase/setup.sh", "supabase/config.toml", "PoopPal.xcodeproj/project.pbxproj"]) {
+				Deno.copyFileSync(root + path, `${folder}/${path}`);
+			}
+			for (const [path, text] of [["bin/npx", fakeCLI], ["bin/curl", fakeCurl]]) {
+				write(path, text);
+				Deno.chmodSync(`${folder}/${path}`, 0o755);
+			}
+			write("sign in.p8", signInKey);
+			write("apns.p8", apnsKey);
+			write("supabase/.env.setup", Object.entries(complete).map((pair) => pair.join("=")).join("\n"));
+			write("history.json", '[{"newest":null,"left_over":0}]');
+			write("keys.json", JSON.stringify({
+				keys: [
+					{ type: "publishable", name: "default", api_key: "sb_publishable_1" },
+					{ type: "secret", name: "default", api_key: "sb_secret_masked" },
+				],
+			}));
+			const setup = async (answers = "") => {
+				write("calls", "");
+				const child = new Deno.Command(`${folder}/supabase/setup.sh`, {
+					env: { PATH: `${folder}/bin:${Deno.env.get("PATH")}` },
+					stdin: "piped", stdout: "piped", stderr: "piped",
+				}).spawn();
+				const writer = child.stdin.getWriter();
+				// The script can stop before it reads everything.
+				await writer.write(new TextEncoder().encode([...answers].join("\n") + "\n")).catch(() => {});
+				await writer.close().catch(() => {});
+				const { code, stdout, stderr } = await child.output();
+				const text = new TextDecoder().decode(stdout) + new TextDecoder().decode(stderr);
+				for (const key of [signInKey, apnsKey]) {
+					check(!key.split("\n").slice(1, -1).some((line) => text.includes(line)), "it showed a secret key");
+				}
+				return { code, text, calls: read("calls")!.trim().split("\n") };
+			};
+			await run({ write, read, remove: (path) => Deno.removeSync(`${folder}/${path}`), setup });
+		} finally {
+			Deno.removeSync(folder, { recursive: true });
+		}
+	});
+}
+
+const changes = (calls: string[]) => calls.filter((call) => /^(link|config push|db push(?!.*--dry-run)|secrets set|functions deploy)/.test(call));
+
+test("makes a form for the values the first time", async ({ remove, read, setup }) => {
+	remove("supabase/.env.setup");
+	const first = await setup("yyyyyy");
+	check(first.code === 1 && first.calls[0] === "" && first.text.includes("Fill in supabase/.env.setup"), first.text);
+	const { code, text, calls } = await setup("yyyyyy");
+	check(code === 1 && calls[0] === "", text);
+	for (const name of Object.keys(complete)) check(text.includes(`${name} is empty`), `${name} is not in: ${text}`);
+	check(read("Config/Local.xcconfig") === null, "it wrote app settings");
+});
+
+test("names each wrong value", async ({ write, setup }) => {
+	write("not-a-key", "-----BEGIN PRIVATE KEY-----\nnope\n-----END PRIVATE KEY-----");
+	write("supabase/.env.setup", [
+		"PROJECT_REF=https://x.supabase.co", "APPLE_TEAM_ID=$(touch ran)", "APPLE_SIGN_IN_KEY_ID=SIGNIN1234",
+		"APPLE_SIGN_IN_KEY_FILE=missing.p8", "APNS_KEY_ID=APNS123456", "APNS_KEY_FILE=not-a-key",
+	].join("\n"));
+	const { code, text, calls } = await setup("yyyyyy");
+	check(code === 1 && calls[0] === "", text);
+	for (const problem of [
+		"PROJECT_REF must be", "APPLE_TEAM_ID must be",
+		"APPLE_SIGN_IN_KEY_FILE points to a file that does not exist", "APNS_KEY_FILE is not a .p8 key",
+	]) check(text.includes(problem), `${problem} is not in: ${text}`);
+	check(!text.includes("SIGN_IN_KEY_ID"), "it complained about a good value");
+});
+
+test("changes nothing without a yes", async ({ setup }) => {
+	for (const answers of ["", "n"]) {
+		const { code, text, calls } = await setup(answers);
+		check(code === 0 && text.includes(`My project (${ref}, eu-west-1)`), text);
+		check(changes(calls).length === 0, calls.join("\n"));
+	}
+	const { calls } = await setup("ynnnnn");
+	check(changes(calls).join() === `link --project-ref ${ref}`, calls.join("\n"));
+});
+
+test("stops for a missing login, project, or secret key", async ({ write, read, setup }) => {
+	write("signed-out", "");
+	let result = await setup("n");
+	check(result.code === 1 && !result.calls.includes("login"), result.text);
+	result = await setup("yn");
+	check(result.code === 0 && result.calls.includes("login") && read("signed-out") === null, result.text);
+
+	write("keys.json", '{"keys":[{"type":"publishable","name":"default","api_key":"sb_publishable_1"}]}');
+	result = await setup("yyyyyy");
+	check(result.code === 1 && result.text.includes('no secret key named "default"') && !changes(result.calls).length, result.text);
+
+	write("supabase/.env.setup", Object.entries({ ...complete, PROJECT_REF: "z".repeat(20) }).map((pair) => pair.join("=")).join("\n"));
+	result = await setup("yyyyyy");
+	check(result.code === 1 && result.text.includes("no project zzzz") && !changes(result.calls).length, result.text);
+});
+
+test("sends everything to the one project, and can run again", async ({ write, read, setup }) => {
+	const first = await setup("yyyyyy");
+	check(first.code === 0 && first.text.includes("notify-friends works."), first.text);
+	const sent = changes(first.calls).map((call) => call.replace(/--env-file \S+/, "--env-file F"));
+	const remote = `--remote=${ref}`;
+	const expected = [
+		`link --project-ref ${ref}`, `config push ${remote} --yes`, `db push ${remote} --yes`,
+		`secrets set ${remote} --env-file F --yes`, `functions deploy delete-account notify-friends ${remote} --use-api --yes`,
+	];
+	check(sent.join("\n") === expected.join("\n"), sent.join("\n"));
+	check(read("sent-secrets") === [
+		"APPLE_TEAM_ID=TEAM123456", "APPLE_BUNDLE_ID=com.kurtjallo.PoopPal", "APPLE_SIGN_IN_KEY_ID=SIGNIN1234",
+		`APPLE_SIGN_IN_KEY="${signInKey}"`, "APNS_KEY_ID=APNS123456", `APNS_KEY="${apnsKey}"`, "",
+	].join("\n"), "the secrets are wrong");
+	try {
+		Deno.statSync(read("secrets-path")!.trim());
+		throw new Error("the secrets are still on the disk");
+	} catch (error) {
+		if (!(error instanceof Deno.errors.NotFound)) throw error;
+	}
+	const settings = `SUPABASE_URL = https:/$()/${ref}.supabase.co\nSUPABASE_PUBLISHABLE_KEY = sb_publishable_1\n`;
+	check(read("Config/Local.xcconfig") === settings, "the app settings are wrong");
+
+	write("Config/Local.xcconfig", "INVITE_DOMAIN = example.com\n");
+	write("up-to-date", "");
+	const second = await setup("yyyyy");
+	check(second.code === 0 && second.text.includes("The settings are up to date."), second.text);
+	check(!second.calls.some((call) => call.startsWith("config push")), "it sent settings that did not change");
+	check(read("Config/Local.xcconfig") === "INVITE_DOMAIN = example.com\n", "it replaced the app settings");
+});
+
+test("tells you to turn off the login history, and checks it", async ({ write, setup }) => {
+	const clean = await setup("yyyyyy");
+	check(clean.text.includes("Write audit logs to the database") && clean.text.includes("no login history now"), clean.text);
+	check(!clean.text.includes("WARNING"), clean.text);
+	// The CLI wraps the rows when an agent runs it.
+	write("history.json", '{"rows":[{"newest":"2026-12-25 03:30","left_over":"2"}]}');
+	const { code, text } = await setup("yyyyyy");
+	check(code === 0 && text.includes("from 2026-12-25 03:30 UTC") && text.includes("WARNING: 2 of these"), text);
+	write("history.json", "");
+	const failed = await setup("yyyyyy");
+	check(failed.code === 0 && failed.text.includes("could not be checked"), failed.text);
+});
+
+test("says so when a deployed function does not work", async ({ write, setup }) => {
+	write("broken", "");
+	const { code, text } = await setup("yyyyyy");
+	check(code === 1 && text.includes("delete-account was deployed, but it does not answer"), text);
+});
