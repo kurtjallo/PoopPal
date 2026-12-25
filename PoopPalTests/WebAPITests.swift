@@ -68,7 +68,7 @@ struct WebAPITests {
 		await #expect(throws: ServerError.signedOut) { try await bo.entries(of: alexID, after: nil) }
 		// The server stops it too.
 		await #expect(throws: PostgrestError.self) {
-			try await bo.client.from("entries").insert(EntryRow(LogEntry(kind: .checkIn, occurredAt: date), owner: alexID)).execute()
+			try await bo.client.from("entries").insert(EntryRecord(LogEntry(kind: .checkIn, occurredAt: date), owner: alexID)).execute()
 		}
 		#expect(try await bo.entries(of: boID, after: nil).isEmpty)
 		#expect(try await entries(alex, alexID) == [entry])
@@ -80,7 +80,7 @@ struct WebAPITests {
 		let first = try EntryStore.inMemory()
 		let logs = (0..<1005).map { LogEntry(kind: .checkIn, occurredAt: date + Double($0) * 60.007) }
 		// One request for all, to keep the test short. The other tests cover single uploads.
-		try await server.client.from("entries").insert(logs.map { EntryRow($0, owner: me) }).execute()
+		try await server.client.from("entries").insert(logs.map { EntryRecord($0, owner: me) }).execute()
 		let extra = LogEntry(kind: .poop(Poop(shape: .pebbles, size: .small, color: .pale)), occurredAt: .now)
 		try first.save(extra)
 		try first.link(to: me)

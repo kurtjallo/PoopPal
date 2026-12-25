@@ -82,7 +82,7 @@ struct SupabaseServer: AccountServer {
 	func upload(_ entry: LogEntry, owner: UUID) async throws {
 		try await signedIn(as: owner) {
 			try await client.from("entries")
-				.upsert(EntryRow(entry, owner: owner), onConflict: "owner_id,id", returning: .minimal).execute()
+				.upsert(EntryRecord(entry, owner: owner), onConflict: "owner_id,id", returning: .minimal).execute()
 		}
 	}
 
@@ -97,7 +97,7 @@ struct SupabaseServer: AccountServer {
 	}
 
 	func entries(of owner: UUID, after last: UUID?) async throws -> [DownloadedEntry] {
-		let rows: [EntryRow] = try await page(of: "entries", columns: EntryRow.columns, owner: owner, after: last)
+		let rows: [EntryRecord] = try await page(of: "entries", columns: EntryRecord.columns, owner: owner, after: last)
 		return rows.map { DownloadedEntry(id: $0.id, entry: $0.entry) }
 	}
 
@@ -167,7 +167,7 @@ private nonisolated struct ProfileRow: Decodable {
 }
 
 /// A row of the `entries` table. The names match the columns.
-nonisolated struct EntryRow: Codable, Equatable {
+nonisolated struct EntryRecord: Codable, Equatable {
 	static let columns = "id,owner_id,kind,occurred_at,local_day,shape,size,color,color_cause,symptoms"
 
 	let id: UUID
