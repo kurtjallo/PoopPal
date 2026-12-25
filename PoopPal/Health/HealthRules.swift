@@ -115,7 +115,7 @@ nonisolated struct HealthRule: Sendable {
 		)]) { $0.hasUnexplainedBloodSign },
 		HealthRule(.looseWithSymptoms, .loose, .rightAway, [SourcedMessage(
 			logged: "You logged a mushy or liquid poop, and one or more of these: high fever, severe pain, vomiting, dehydration, or feeling faint or confused.",
-			says: "On its page about diarrhea, NIDDK, part of the US National Institutes of Health, says adults should talk with a doctor right away if they have symptoms such as high fever, severe pain in the abdomen or rectum, frequent vomiting, a change in mental state, or symptoms of dehydration, which may include feeling lightheaded.",
+			says: "On its page about diarrhea, NIDDK, part of the US National Institutes of Health, says adults with diarrhea should talk with a doctor right away if they have symptoms such as high fever, severe pain in the abdomen or rectum, frequent vomiting, a change in mental state, or symptoms of dehydration, which may include feeling lightheaded.",
 			source: .diarrhea
 		)]) { $0.hasRecentLoosePoop && $0.hasRecent(.seriousWithLoosePoop) },
 		HealthRule(.sixLooseInADay, .loose, .rightAway, [SourcedMessage(
@@ -159,7 +159,7 @@ nonisolated struct HealthRule: Sendable {
 			),
 			SourcedMessage(
 				logged: "You logged a high fever.",
-				says: "MedlinePlus, from the US National Library of Medicine, says to call the local emergency number if you have a fever and, for example, seem confused, have a seizure, difficulty breathing, a stiff neck, or a very bad headache. It says adults should contact their health care provider right away if, for example, a fever is 105°F (40.6°C) or higher and does not come down easily with treatment, stays at or keeps rising above 103°F (39.4°C), or lasts longer than 48 to 72 hours.",
+				says: "MedlinePlus, from the US National Library of Medicine, says to call the local emergency number if you have a fever and, for example, seem confused, have a seizure, difficulty breathing, a stiff neck, or a very bad headache. It says adults should contact their health care provider right away if, for example, a fever stays at or keeps rising above 103°F (39.4°C), lasts longer than 48 to 72 hours, or is 105°F (40.6°C) or higher, unless it comes down easily with treatment and you are comfortable.",
 				source: .fever, symptom: .highFever
 			),
 			SourcedMessage(

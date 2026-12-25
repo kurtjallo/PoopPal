@@ -92,7 +92,7 @@ private func describe(_ id: Advice.ID) -> Description {
 		ours: "The 7 days. One hard poop is enough if more than half of the week's poops are hard, for example if it is the only one. The source says \"constant pain\", and the app counts \"severe pain\"."
 	)
 	case .seriousSymptom: Description(
-		name: "A serious symptom without any poop",
+		name: "A serious symptom, with or without a poop",
 		when: "One of these in the last 48 hours, with or without a poop: \(list(.seriousAlone)).",
 		source: "Each symptom has its own MedlinePlus page. The sentences come from its part \"When to Contact a Medical Professional\".",
 		ours: "The whole rule. We added it for people who feel ill but have no poop to log. The 48 hours are also ours. The app shows only the messages for the symptoms that were logged. It does not ask where the pain is, how high the fever is, or if confusion came on suddenly. The page about a blocked bowel does not say \"right away\"."
@@ -104,7 +104,7 @@ private func describe(_ id: Advice.ID) -> Description {
 		ours: "We read \"a few days\" as more than 3 days. Pale poop has no faster rule. The app does not ask about yellow skin or dark urine."
 	)
 	case .symptomToMention: Description(
-		name: "Vomiting or weight loss without any poop",
+		name: "Vomiting or weight loss, with or without a poop",
 		when: "One of these in the last 48 hours, with or without a poop: \(list(.worthMentioning)).",
 		source: "Each symptom has its own MedlinePlus page. The sentences come from its part \"When to Contact a Medical Professional\".",
 		ours: "The whole rule, and the 48 hours. The app shows only the messages for the symptoms that were logged. The app does not ask how often someone vomits, or whether there is blood in it."
@@ -153,7 +153,7 @@ private func row(_ example: Example) -> String {
 	guard shown == example.expected else {
 		stop("\"\(example.text)\" now shows \(shown), not \(example.expected). Correct the example and the descriptions.")
 	}
-	var result = check.advice.map { "\(numbers[$0.id]!): \(describe($0.id).name)" }
+	var result = check.advice.map { "\(numbers[$0.id]!): \(title($0.urgency))" }
 	for question in check.questions {
 		switch question {
 		case .color(.red, _): result.append("Question Q1")
