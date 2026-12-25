@@ -39,6 +39,9 @@ final class FakeServer: AccountServer {
 	var blocks: [UUID: Set<UUID>] = [:]
 	var reports: [(reported: UUID, reason: String)] = []
 	var acceptedCodes: [String] = []
+	/// Whose phone it is, by token.
+	var pushTokens: [String: UUID] = [:]
+	var pushCalls: [String] = []
 
 	private(set) var uploads: [(owner: UUID, id: UUID)] = []
 	private(set) var notifications = 0

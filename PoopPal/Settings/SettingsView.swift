@@ -4,6 +4,7 @@ struct SettingsView: View {
 	@Environment(EntryStore.self) private var store
 	@Environment(Account.self) private var account: Account?
 	@Environment(Friends.self) private var friends: Friends?
+	@Environment(Notifications.self) private var notifications: Notifications?
 
 	var body: some View {
 		List {
@@ -11,6 +12,9 @@ struct SettingsView: View {
 				AccountSection(account: account)
 				if let friends, account.phase == .signedIn {
 					SharingSection(account: account, friends: friends)
+					if let notifications {
+						NotificationSection(notifications: notifications, hasFriends: friends.list?.isEmpty == false)
+					}
 				}
 			} else {
 				Section {
