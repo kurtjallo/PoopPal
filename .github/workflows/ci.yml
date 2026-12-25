@@ -34,3 +34,12 @@ jobs:
           deno-version: v2.x
       - run: deno run -A supabase/tests/privacy.mjs
       - run: deno test -A supabase/tests
+  website:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test website/tests/*.test.mjs
