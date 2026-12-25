@@ -305,6 +305,36 @@ ok('signed out: can call nothing', await callable('anon') === '', await callable
 ok('signed in: can call only the app functions', await callable('authenticated') === 'accept_invite,block_user,create_invite,delete_entry,friends_today,register_push_token,remove_friend,remove_push_token,report_user', await callable('authenticated'));
 ok('every table has row level security', await count(`pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity`) === 0);
 
+// The consent screen tells people about everything that is stored. A new table or column needs new words there, and then here.
+const consent = Deno.readTextFileSync(new URL('../../PoopPal/Settings/PrivacyPoints.swift', import.meta.url));
+const words = {
+	profiles: { display_name: 'your name', time_zone: 'time zone', sharing_paused: 'sharing is paused' },
+	entries: {
+		kind: 'poop and check-in', occurred_at: 'time', local_day: 'time', shape: 'shape', size: 'size', color: 'color',
+		color_cause: 'its cause', symptoms: 'symptoms',
+	},
+	deleted_entries: { id: 'random ID' },
+	friend_links: { viewer_id: 'your friends', level: 'what you share with each' },
+	invites: { code_hash: 'your invites', expires_at: 'your invites', accepted_at: 'your invites' },
+	blocks: { blocked_id: 'who you block' },
+	reports: { reported_id: 'reports', reason: 'reports', created_at: 'reports' },
+	push_tokens: { token: 'address that Apple gives this phone', sandbox: 'address that Apple gives this phone', registered_at: 'address that Apple gives this phone' },
+	'private.new_poops': { entry_id: 'tell your friends about' },
+	'private.last_pushes': { sent_at: 'tell your friends about' },
+};
+// Whose row it is.
+const owners = ['id', 'owner_id', 'user_id', 'inviter_id', 'blocker_id', 'reporter_id'];
+const stored = (await db.query(`
+	select case nspname when 'public' then '' else 'private.' end || relname as table, attname as column
+	from pg_attribute join pg_class c on c.oid = attrelid join pg_namespace n on n.oid = relnamespace
+	where nspname in ('public', 'private') and relkind = 'r' and attnum > 0 and not attisdropped`)).rows;
+const untold = stored.filter(({ table, column }) => {
+	const text = words[table]?.[column];
+	return text ? !consent.toLowerCase().includes(text.toLowerCase()) : !owners.includes(column);
+});
+ok('the consent screen lists every table and column', untold.length === 0 && stored.length > 20, untold);
+for (const text of ['Supabase', 'email', 'IP address', 'ID from Apple']) ok(`the consent screen names: ${text}`, consent.includes(text));
+
 // Account deletion
 await as(A, `select register_push_token('${token(50)}', false)`);
 await as(A, poop(entry(50), hoursAgo(0)));

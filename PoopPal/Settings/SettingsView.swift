@@ -23,10 +23,19 @@ struct SettingsView: View {
 				}
 				CardGroup(note: store.entries.isEmpty ? "There is nothing to export yet." : "The export is a spreadsheet file (CSV) with your whole log.") {
 					ExportLink(entries: store.entries)
+				}
+				CardGroup {
 					NavigationLink(value: Page.privacy) {
 						TileLabel(title: "Privacy", symbol: "lock.fill", color: .headerPurple, opensPage: true)
 					}
 					.buttonStyle(.row)
+					if let website = Website.ours {
+						PrivacyPolicyLink(website: website)
+						Link(destination: website.support) {
+							TileLabel(title: "Support", symbol: "questionmark.bubble.fill", color: .tilePink, opensPage: true)
+						}
+						.buttonStyle(.row)
+					}
 				}
 				// The sheet stays open after the account is gone, because it asks about the log on this phone.
 				if let account, account.phase == .signedIn || isDeleting {

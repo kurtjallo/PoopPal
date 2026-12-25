@@ -1,28 +1,54 @@
 import SwiftUI
 
-/// What a backup stores and who can see it. The consent screen and the Privacy screen show the same words.
+/// What the server stores and who can see it. The consent screen and the Privacy screen show the same words.
+/// `supabase/tests/privacy.mjs` compares them with the database.
 struct PrivacyPoints: View {
 	var title: String?
 
 	var body: some View {
 		CardGroup(title: title) {
 			PointRow(
-				title: "What is stored", symbol: "externaldrive.fill",
-				text: "Your poops and check-ins, with the time, shape, size, color and its cause, and symptoms. Also your name, your time zone, and the email that Apple gives us. You can hide your real email. If you turn on notifications, also the address that Apple gives this phone for them."
+				title: "Your log", symbol: "externaldrive.fill",
+				text: "Every poop and check-in, with the time, shape, size, color and its cause, and symptoms. If you delete a log, only a random ID stays."
 			)
 			PointRow(
-				title: "What friends see", symbol: "person.2.fill",
-				text: "Only what you choose for each friend. Friends never see your symptoms."
+				title: "Your account", symbol: "person.crop.circle.fill",
+				text: "Your name, your time zone, an ID from Apple, and the email that Apple gives us. You can hide your real email. Each login also saves the time, your IP address, and what kind of app connected."
 			)
 			PointRow(
-				title: "What our team could see", symbol: "eye.fill",
-				text: "The server is not locked with a key that only you have. Our team and our hosting company could technically read your data."
+				title: "Friends and safety", symbol: "person.2.fill",
+				text: "Your friends, what you share with each of them, whether sharing is paused, your invites, who you block, and reports by you or about you."
+			)
+			PointRow(
+				title: "Notifications", symbol: "bell.fill",
+				text: "Which new poops we must still tell your friends about, and when we last did. If you turn on notifications, also the address that Apple gives this phone for them. Apple delivers them, and they show your name to your friends."
+			)
+			PointRow(
+				title: "What friends see", symbol: "eye.fill",
+				text: "Your name, and only what you choose for each friend. Friends never see your symptoms."
+			)
+			PointRow(
+				title: "Who else could see it", symbol: "building.2.fill",
+				text: "A company called Supabase runs our server and stores all of this. The server is not locked with a key that only you have. Our team and Supabase could technically read your data."
 			)
 			PointRow(
 				title: "How to stop", symbol: "trash.fill",
-				text: "You can delete your account and everything on the server in Settings at any time."
+				text: "You can delete your account in Settings at any time. This deletes your data from the server. Backups and technical logs can stay for a limited time."
 			)
+			if let website = Website.ours { PrivacyPolicyLink(website: website) }
 		}
+	}
+}
+
+/// A row of a `CardGroup`.
+struct PrivacyPolicyLink: View {
+	let website: Website
+
+	var body: some View {
+		Link(destination: website.privacyPolicy) {
+			TileLabel(title: "Privacy policy", symbol: "doc.text.fill", color: .tileTeal, opensPage: true)
+		}
+		.buttonStyle(.row)
 	}
 }
 
