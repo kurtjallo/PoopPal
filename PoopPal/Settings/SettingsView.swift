@@ -3,11 +3,15 @@ import SwiftUI
 struct SettingsView: View {
 	@Environment(EntryStore.self) private var store
 	@Environment(Account.self) private var account: Account?
+	@Environment(Friends.self) private var friends: Friends?
 
 	var body: some View {
 		List {
 			if let account {
 				AccountSection(account: account)
+				if let friends, account.phase == .signedIn {
+					SharingSection(account: account, friends: friends)
+				}
 			} else {
 				Section {
 					Label("Accounts are not available yet", systemImage: "person.crop.circle.badge.clock")

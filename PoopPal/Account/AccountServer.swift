@@ -15,6 +15,7 @@ protocol AccountServer {
 	/// Creates the profile, or changes the name and time zone of the one that exists.
 	func saveProfile(of owner: UUID, name: String, timeZone: String) async throws
 	func saveTimeZone(_ timeZone: String, of owner: UUID) async throws
+	func saveSharingPaused(_ isPaused: Bool, of owner: UUID) async throws
 
 	func upload(_ entry: LogEntry, owner: UUID) async throws
 	func deleteEntry(_ id: LogEntry.ID, owner: UUID) async throws
