@@ -14,7 +14,7 @@ private func inviteCode(in link: URL) throws -> String {
 	return code
 }
 
-/// The app's own code against a complete Supabase. Only Apple is fake.
+/// The app's own code against a complete Supabase. Only Apple and Google are fake.
 /// `supabase/tests/local-stack.mjs` starts everything and runs this suite.
 @Suite(.enabled(if: settings["LOCAL_STACK_URL"] != nil, "Run supabase/tests/local-stack.mjs"), .serialized)
 struct LocalStackTests {
@@ -68,12 +68,159 @@ struct LocalStackTests {
 
 	@Test func `an Apple login works only with the secret of the phone that asked for it`() async throws {
 		let phone = try stack.phone()
-		var login = try await stack.login(alex)
-		login = AppleLogin(idToken: login.idToken, nonce: Nonce().value, name: login.name)
-		await #expect(throws: ServerError.self) { try await phone.account.signIn(with: login) }
+		let token = try await stack.token(alex, from: .apple)
+		let login = TokenLogin(idToken: token.idToken, nonce: Nonce().value, name: token.name)
+		await #expect(throws: ServerError.self) { try await phone.account.signIn(with: .apple(login)) }
 		#expect(phone.account.phase == .signedOut)
 		#expect(phone.account.question == nil)
 	}
+
+	// MARK: Google
+
+	@Test func `a Google login works only with its own secret and its own access token`() async throws {
+		let phone = try stack.phone()
+		let token = try await stack.token(alex, from: .google)
+		var wrong = token
+		wrong.accessToken = "another"
+		await #expect(throws: ServerError.self) { try await phone.account.signIn(with: .google(wrong)) }
+		wrong = TokenLogin(idToken: token.idToken, nonce: Nonce().value, accessToken: token.accessToken)
+		await #expect(throws: ServerError.self) { try await phone.account.signIn(with: .google(wrong)) }
+		#expect(phone.server.signedInUser == nil)
+
+		try await phone.account.signIn(with: .google(token))
+		#expect(phone.account.question == .name(suggestion: alex.name))
+		#expect(await phone.server.loginKinds() == [.google])
+	}
+
+	// MARK: Email and password
+
+	@Test func `an email account works only after the code, and then on every phone`() async throws {
+		let phone = try stack.phone()
+		let password = "correct horse"
+		try await phone.account.signUp(email: alex.email, password: password)
+		let code = try await stack.code(for: alex)
+		await #expect(throws: ServerError.emailNotConfirmed) {
+			try await phone.account.signIn(with: .email(alex.email, .password(password)))
+		}
+		await #expect(throws: ServerError.tooManyTries) { try await phone.account.sendCode(to: alex.email, for: .newAccount) }
+		let wrong = code == "123456" ? "654321" : "123456"
+		await #expect(throws: ServerError.wrongCode) {
+			try await phone.account.signIn(with: .email(alex.email, .code(wrong, newPassword: password, .newAccount)))
+		}
+		#expect(phone.server.signedInUser == nil)
+
+		// A minute later, a new code replaces the old one.
+		try await stack.letAMinutePass(for: alex)
+		try await phone.account.sendCode(to: alex.email, for: .newAccount)
+		let newCode = try await stack.code(for: alex, email: 2)
+		try await phone.account.signIn(with: .email(alex.email, .code(newCode, newPassword: password, .newAccount)))
+		#expect(phone.account.question == .name(suggestion: ""))
+		try await phone.account.answerName(alex.name)
+		await phone.account.waitForSync()
+		#expect(phone.account.phase == .signedIn)
+		#expect(await phone.server.loginKinds() == [.email])
+
+		let second = try stack.phone()
+		await #expect(throws: ServerError.wrongEmailOrPassword) {
+			try await second.account.signIn(with: .email(alex.email, .password("wrong horse")))
+		}
+		await #expect(throws: ServerError.wrongCode) {
+			try await second.account.signIn(with: .email(alex.email, .code(newCode, newPassword: "stolen horse", .newAccount)))
+		}
+		try await second.account.signIn(with: .email(alex.email, .password(password)))
+		#expect(second.account.phase == .signedIn)
+		#expect(second.owner == phone.owner)
+	}
+
+	@Test func `a person who signed up with your email first gets no working password`() async throws {
+		let phone = try stack.phone()
+		try await phone.account.signUp(email: alex.email, password: "their password")
+		_ = try await stack.code(for: alex)
+		try await stack.letAMinutePass(for: alex)
+		try await phone.account.signUp(email: alex.email, password: "my password")
+		let code = try await stack.code(for: alex, email: 2)
+		try await phone.account.signIn(with: .email(alex.email, .code(code, newPassword: "my password", .newAccount)))
+
+		let other = try stack.phone()
+		await #expect(throws: ServerError.wrongEmailOrPassword) {
+			try await other.account.signIn(with: .email(alex.email, .password("their password")))
+		}
+		try await other.account.signIn(with: .email(alex.email, .password("my password")))
+	}
+
+	@Test func `the server does not say if an email has an account`() async throws {
+		let phone = try stack.phone()
+		try await stack.signUp(phone, as: alex, password: "correct horse")
+		let other = try stack.phone()
+		// The app would hide this error, so the test asks the login service itself.
+		try await other.server.client.auth.signUp(email: alex.email, password: "wrong horse")
+		try await other.account.sendCode(to: bo.email, for: .forgottenPassword)
+		try await other.account.sendCode(to: bo.email, for: .newAccount)
+		await #expect(throws: ServerError.wrongEmailOrPassword) {
+			try await other.account.signIn(with: .email(bo.email, .password("correct horse")))
+		}
+		#expect(try await stack.emails(for: alex).count == 1)
+		#expect(try await stack.emails(for: bo).isEmpty)
+	}
+
+	@Test func `a code sets a new password, and the old one stops working`() async throws {
+		let phone = try stack.phone()
+		try await stack.signUp(phone, as: alex, password: "old password")
+		let entry = poop(at: earlier)
+		try phone.store.save(entry)
+		await phone.sync()
+		try await phone.account.signOut(erasingLog: false)
+
+		try await phone.account.sendCode(to: alex.email, for: .forgottenPassword)
+		let code = try await stack.code(for: alex, email: 2)
+		// The app closes after the code, and before the new password is saved.
+		let halfway = try stack.phone(store: phone.store)
+		halfway.defaults.set(true, forKey: "hasUnfinishedSignIn")
+		try await halfway.server.client.auth.verifyOTP(email: alex.email, token: code, type: .recovery)
+		#expect(halfway.server.signedInUser == phone.owner)
+		let restarted = try stack.phone(login: halfway.login, store: phone.store, defaults: halfway.defaults)
+		#expect(restarted.account.phase == .signedOut)
+		await restarted.account.appOpened()
+		#expect(restarted.server.signedInUser == nil)
+
+		try await stack.letAMinutePass(for: alex)
+		try await phone.account.sendCode(to: alex.email, for: .forgottenPassword)
+		let newCode = try await stack.code(for: alex, email: 3)
+		try await phone.account.signIn(with: .email(alex.email, .code(newCode, newPassword: "new password", .forgottenPassword)))
+		#expect(phone.account.phase == .signedIn)
+		#expect(try await phone.backup() == [entry])
+
+		let second = try stack.phone()
+		await #expect(throws: ServerError.wrongEmailOrPassword) {
+			try await second.account.signIn(with: .email(alex.email, .password("old password")))
+		}
+		try await second.account.signIn(with: .email(alex.email, .password("new password")))
+		#expect(second.account.phase == .signedIn)
+	}
+
+	@Test func `Google and a password lead to the same account, and deleting it leaves nothing`() async throws {
+		let phone = try stack.phone()
+		try await stack.signUp(phone, as: alex, password: "correct horse")
+		let owner = phone.owner
+		try await phone.account.signOut(erasingLog: false)
+		try await phone.account.signIn(with: stack.login(alex, from: .google))
+		#expect(phone.account.phase == .signedIn)
+		#expect(phone.owner == owner)
+		#expect(await phone.server.loginKinds() == [.email, .google])
+		#expect(await phone.account.usesApple() == false)
+
+		// A code that nobody used yet.
+		try await stack.letAMinutePass(for: alex)
+		try await phone.server.sendCode(to: alex.email, for: .forgottenPassword)
+		let traces = [owner.uuidString, alex.name, alex.email, alex.appleID]
+		#expect(try await stack.tables(with: traces).contains("auth.one_time_tokens"))
+		try await stack.appleBehaves()
+		#expect(try await phone.account.deleteAccount(appleCode: nil) == false)
+		#expect(try await stack.appleCalls().isEmpty)
+		#expect(try await stack.tables(with: traces) == [])
+	}
+
+	// MARK: More about the backup
 
 	@Test func `a second phone gets a log of more than 1,000 entries, with exact times and deletions`() async throws {
 		let first = try stack.phone()
@@ -388,6 +535,7 @@ private struct Row: Hashable {
 /// One iPhone, with its own log and login.
 private struct Phone {
 	let store: EntryStore
+	let defaults: UserDefaults
 	let login: SavedLogin
 	let server: SupabaseServer
 	let account: Account
@@ -478,25 +626,69 @@ private struct LocalStack {
 
 	private func json(_ value: some Encodable) throws -> String { String(decoding: try JSONEncoder().encode(value), as: UTF8.self) }
 
-	func phone(login: SavedLogin = SavedLogin()) throws -> Phone {
-		let store = try EntryStore.inMemory()
+	func phone(
+		login: SavedLogin = SavedLogin(), store: EntryStore? = nil, defaults: UserDefaults = UserDefaults(suiteName: UUID().uuidString)!
+	) throws -> Phone {
+		let store = try store ?? .inMemory()
 		let url = try #require(URL(string: try setting("URL")))
 		let server = SupabaseServer(url: url, key: try setting("KEY"), loginStorage: login)
-		let account = Account(store: store, server: server)
+		let account = Account(store: store, server: server, defaults: defaults)
 		let names = BlockedNames(folder: .temporaryDirectory.appending(path: UUID().uuidString))
 		let friends = Friends(account: account, server: server, links: InviteLinks(domain: nil), names: names)
-		return Phone(store: store, login: login, server: server, account: account, friends: friends)
+		return Phone(store: store, defaults: defaults, login: login, server: server, account: account, friends: friends)
 	}
 
-	/// What Apple's sheet gives the app. The app makes the nonce, and Apple signs its hash.
-	func login(_ person: Person) async throws -> AppleLogin {
+	/// What Apple's sheet or Google's token server gives the app. The app makes the nonce, and they sign its hash.
+	func token(_ person: Person, from kind: LoginKind) async throws -> TokenLogin {
 		let nonce = Nonce()
 		let request = [
 			"sub": person.appleID, "email": person.email, "nonce": nonce.hash,
-			"audience": try #require(Bundle.main.bundleIdentifier),
+			"name": person.name, "provider": kind.rawValue,
 		]
-		let token = String(decoding: try await ask("APPLE", "/login", json(request)), as: UTF8.self)
-		return AppleLogin(idToken: token, nonce: nonce.value, name: person.name)
+		let answer = try JSONDecoder().decode([String: String].self, from: await ask("APPLE", "/login", json(request)))
+		return TokenLogin(idToken: try #require(answer["idToken"]), nonce: nonce.value, name: person.name, accessToken: answer["accessToken"])
+	}
+
+	func login(_ person: Person, from kind: LoginKind = .apple) async throws -> Login {
+		let token = try await token(person, from: kind)
+		return kind == .google ? .google(token) : .apple(token)
+	}
+
+	/// Makes an account with an email and password, as a person does.
+	func signUp(_ phone: Phone, as person: Person, password: String) async throws {
+		try await phone.account.signUp(email: person.email, password: password)
+		let code = try await code(for: person)
+		try await phone.account.signIn(with: .email(person.email, .code(code, newPassword: password, .newAccount)))
+		try await phone.account.answerName(person.name)
+		await phone.account.waitForSync()
+		try #require(phone.account.phase == .signedIn)
+	}
+
+	/// The HTML of each email, the oldest first.
+	func emails(for person: Person) async throws -> [String] {
+		try JSONDecoder().decode([String].self, from: Data(try await text("/emails", person.email).utf8))
+	}
+
+	/// The code in the first, second, or later email.
+	func code(for person: Person, email number: Int = 1) async throws -> String {
+		for _ in 0..<50 {
+			let emails = try await emails(for: person)
+			if emails.count >= number {
+				let html = emails[number - 1]
+				#expect(!html.contains("href") && !html.contains("http"), "An email must have no link")
+				return String(try #require(html.firstMatch(of: />([0-9]{6})</)).1)
+			}
+			try await Task.sleep(for: .milliseconds(200))
+		}
+		throw Failure(message: "No email came")
+	}
+
+	/// The server sends one email each minute at most.
+	func letAMinutePass(for person: Person) async throws {
+		_ = try await sql("""
+			update auth.users set confirmation_sent_at = confirmation_sent_at - interval '1 minute',
+				recovery_sent_at = recovery_sent_at - interval '1 minute' where email = '\(person.email)'
+			""")
 	}
 
 	func signIn(_ phone: Phone, as person: Person) async throws {

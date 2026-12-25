@@ -1,12 +1,12 @@
 // Runs the app's own code against a complete Supabase on this computer: the real database, web API,
-// login service, and edge runtime. Only Apple is fake. See supabase/README.md.
+// login service, and edge runtime. Only Apple and Google are fake, and the emails stay here. See supabase/README.md.
 // Needs Docker, Node, Deno, and Xcode. From the root of the repository:
 //   deno run -A supabase/tests/local-stack.mjs [simulator name]
 const simulator = Deno.args[0] ?? 'iPhone 17';
 const cli = 'supabase@3.8.0';
-const unused = 'studio,storage-api,realtime,imgproxy,logflare,vector,mailpit,postgres-meta,supavisor';
+const unused = 'studio,storage-api,realtime,imgproxy,logflare,vector,postgres-meta,supavisor';
 const id = `pooppal-test-${crypto.randomUUID().slice(0, 8)}`;
-const names = { db: `supabase_db_${id}`, auth: `supabase_auth_${id}`, functions: `supabase_edge_runtime_${id}`, apple: `${id}-apple` };
+const names = { db: `supabase_db_${id}`, auth: `supabase_auth_${id}`, functions: `supabase_edge_runtime_${id}`, mail: `supabase_inbucket_${id}`, apple: `${id}-apple` };
 const folder = Deno.makeTempDirSync({ prefix: `${id}-` });
 const supabase = new URL('../', import.meta.url);
 
@@ -40,7 +40,13 @@ async function must(command, args, options) {
 	if (!result.ok) throw new Error(`${command} ${args[0]} failed: ${result.error || result.out}`);
 	return result.out.trim();
 }
-const cliEnv = { DO_NOT_TRACK: '1', SUPABASE_TELEMETRY_DISABLED: '1' };
+const googleClient = '123-test.apps.googleusercontent.com';
+const cliEnv = {
+	DO_NOT_TRACK: '1', SUPABASE_TELEMETRY_DISABLED: '1',
+	// What setup.sh fills in for the real project.
+	GOOGLE_SIGN_IN: 'true', GOOGLE_CLIENT_ID: googleClient,
+	EMAIL_SIGN_IN: 'true', SMTP_HOST: names.mail, SMTP_PORT: '1025', SMTP_USER: 'test', SMTP_PASSWORD: 'test', SMTP_SENDER: 'code@example.test',
+};
 const cliArgs = (...args) => ['--yes', cli, ...args, '--workdir', folder];
 const openssl = (...args) => must('openssl', args);
 
@@ -69,20 +75,21 @@ function copy(from, to) {
 	}
 }
 
-async function prepareFiles(apiPort, dbPort) {
+async function prepareFiles(apiPort, dbPort, mailPort) {
 	copy(new URL('migrations/', supabase), `${folder}/supabase/migrations`);
 	copy(new URL('functions/', supabase), `${folder}/supabase/functions`);
+	copy(new URL('templates/', supabase), `${folder}/supabase/templates`);
 	// The settings stay as they are. Only the name and ports change, so another local stack can keep running.
 	const config = Deno.readTextFileSync(new URL('config.toml', supabase))
 		.replace(/^project_id = .*$/m, `project_id = "${id}"`)
 		.replace(/^\[api\]$/m, `[api]\nport = ${apiPort}`)
-		.replace(/^\[db\]$/m, `[db]\nport = ${dbPort}`);
+		.replace(/^\[db\]$/m, `[db]\nport = ${dbPort}`) + `\n[local_smtp]\nport = ${mailPort}\n`;
 	Deno.writeTextFileSync(`${folder}/supabase/config.toml`, config);
 
 	const apple = `${folder}/apple`;
 	Deno.mkdirSync(apple);
 	Deno.copyFileSync(new URL('tests/local/fake-apple.js', supabase), `${apple}/fake-apple.js`);
-	Deno.writeTextFileSync(`${apple}/server.ext`, 'subjectAltName=DNS:appleid.apple.com,DNS:api.push.apple.com,DNS:api.sandbox.push.apple.com');
+	Deno.writeTextFileSync(`${apple}/server.ext`, 'subjectAltName=DNS:appleid.apple.com,DNS:api.push.apple.com,DNS:api.sandbox.push.apple.com,DNS:accounts.google.com');
 	await openssl('req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-subj', '/CN=PoopPal local test', '-keyout', `${folder}/ca.key`, '-out', `${folder}/ca.crt`);
 	await openssl('req', '-newkey', 'rsa:2048', '-nodes', '-subj', '/CN=appleid.apple.com', '-keyout', `${apple}/server.key`, '-out', `${folder}/server.csr`);
 	await openssl('x509', '-req', '-days', '2', '-in', `${folder}/server.csr`, '-CA', `${folder}/ca.crt`, '-CAkey', `${folder}/ca.key`, '-CAcreateserial', '-extfile', `${apple}/server.ext`, '-out', `${apple}/server.crt`);
@@ -103,13 +110,13 @@ async function prepareFiles(apiPort, dbPort) {
 }
 
 /**
- * Puts a fake Apple on the private network of this stack, and makes the two containers that call Apple trust it.
+ * Puts a fake Apple and Google on the private network of this stack, and makes the two containers that call them trust it.
  * The functions and settings do not change, so nothing here can reach a real project.
  */
 async function startApple() {
 	await must('docker', [
 		'run', '-d', '--name', names.apple, '--network', `supabase_network_${id}`, '-p', '127.0.0.1::8080',
-		'--network-alias', 'appleid.apple.com', '--network-alias', 'api.push.apple.com', '--network-alias', 'api.sandbox.push.apple.com',
+		'--network-alias', 'appleid.apple.com', '--network-alias', 'api.push.apple.com', '--network-alias', 'api.sandbox.push.apple.com', '--network-alias', 'accounts.google.com', '-e', `GOOGLE_CLIENT_ID=${googleClient}`,
 		'-v', `${folder}/apple:/apple:ro`, 'denoland/deno:alpine-2.9.8', 'run', '-A', '/apple/fake-apple.js',
 	]);
 	for (const name of [names.auth, names.functions]) {
@@ -183,8 +190,15 @@ async function logs(name) {
 	return (out + error).replace(/\x1b\[\d*m/g, ''); // without colors
 }
 
+/** The HTML of each email to this address, the oldest first. */
+async function emails(address, mailPort) {
+	const mail = async (path) => (await fetch(`http://127.0.0.1:${mailPort}/api/v1/${path}`)).json();
+	const { messages } = await mail(`search?query=${encodeURIComponent(`to:"${address}"`)}`);
+	return Promise.all(messages.reverse().map(async ({ ID }) => (await mail(`message/${ID}`)).HTML));
+}
+
 /** What the tests in the simulator can ask this script to do. */
-function startControl(connection) {
+function startControl(connection, mailPort) {
 	return Deno.serve({ port: 0, hostname: '127.0.0.1', onListen() {} }, async (request) => {
 		const body = await request.text();
 		try {
@@ -193,6 +207,7 @@ function startControl(connection) {
 				case '/tables-with': return new Response(await tablesWith(JSON.parse(body)));
 				case '/function-logs': return new Response(await logs(names.functions));
 				case '/database-logs': return new Response(await logs(names.db));
+				case '/emails': return Response.json(await emails(body, mailPort));
 				case '/uploads': return new Response(String(connection.uploads()));
 				case '/lose-answer': return new Response(connection.loseAnswer(Number(body)));
 				case '/restore': return new Response(connection.restore());
@@ -234,8 +249,8 @@ for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143]]) {
 }
 
 try {
-	const [apiPort, dbPort] = [freePort(), freePort()];
-	await prepareFiles(apiPort, dbPort);
+	const [apiPort, dbPort, mailPort] = [freePort(), freePort(), freePort()];
+	await prepareFiles(apiPort, dbPort, mailPort);
 	console.log('Starting Supabase. The first time, this downloads about 1 GB.');
 	await must('npx', cliArgs('start', '-x', unused), { env: cliEnv });
 	const appleURL = await startApple();
@@ -258,7 +273,7 @@ try {
 	console.log('The privacy checks passed on this Supabase.');
 
 	connection = startConnection(apiPort);
-	control = startControl(connection);
+	control = startControl(connection, mailPort);
 	// xcodebuild passes on variables that start with TEST_RUNNER_.
 	const env = {
 		TEST_RUNNER_LOCAL_STACK_URL: connection.url,
