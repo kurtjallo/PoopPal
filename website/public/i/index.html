@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>You have an invite</title>
+<meta name="description" content="Open this link on your iPhone to accept it.">
+<link rel="icon" href="/pal.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<meta name="robots" content="noindex">
+<script src="/i/invite.js" defer></script>
+</head>
+<body>
+<header>
+	<a class="brand" href="/"><img src="/pal.svg" alt="" width="36" height="35">PoopPal</a>
+	<nav aria-label="Main"><a href="/support/">Support</a><a href="/privacy/">Privacy</a></nav>
+</header>
+<main class="invite">
+	<img class="pal" src="/pal.svg" alt="" width="120" height="116">
+	<h1>A friend invited you</h1>
+	<p class="lead">They want to share with you on PoopPal, a private poop tracker for iPhone.</p>
+	<a class="btn" id="open" hidden>Open in PoopPal</a>
+	<p class="note" id="missing" role="status" hidden>This link has no invite code. Open the full link from your friend’s message, or ask them for a new one.</p>
+
+	<h2>If you do not have the app</h2>
+	<ol>
+		<li><div><h3>Get PoopPal on your iPhone</h3>
+			<!-- [[APP_STORE_LINK]] When the app is on the App Store, replace the next paragraph. See website/README.md. -->
+			<p>We are still building the app. You cannot download it yet.</p></div></li>
+		<li><div><h3>Tap your friend’s link again</h3><p>Go back to their message and tap the link. It opens the app.</p></div></li>
+		<li><div><h3>Sign in and accept</h3><p>You need an account to add a friend. At first, you each see how many times the other pooped today, and when. You can change what you share.</p></div></li>
+	</ol>
+
+	<h2>About this link</h2>
+	<p>It works once and expires 48 hours after your friend makes it. Keep it to yourself, because anyone who has it can use it.</p>
+	<p>This page does not send or save your invite code. <a href="/support/#invites">Get help with invites</a>.</p>
+	<noscript><p class="note">The button on this page needs JavaScript. You do not need the button: with the app installed, tap the link in your friend’s message.</p></noscript>
+</main>
+<footer>
+	<p>PoopPal is not medical advice. It never says that you are healthy or sick.</p>
+	<a href="/support/">Support</a>
+	<a href="/privacy/">Privacy policy</a>
+</footer>
+</body>
+</html>
