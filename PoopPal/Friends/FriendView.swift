@@ -167,7 +167,7 @@ private struct TheirPoops: View {
 			layout {
 				FriendFace(friend: friend)
 				VStack(alignment: .leading, spacing: 2) {
-					Text(words.summary(of: friend.sharing)).font(.cardTitle)
+					Text(title).font(.cardTitle)
 					if let last = words.lastTime(of: friend.sharing) {
 						Text(last).font(.supporting).foregroundStyle(.mutedText)
 					}
@@ -186,6 +186,12 @@ private struct TheirPoops: View {
 				.accessibilityElement(children: .combine)
 			}
 		}
+	}
+
+	/// The rows below show the times, unless one poop came without details.
+	private var title: String {
+		if case .times(let poops, _) = friend.sharing, !poops.isEmpty, poops.count == detailed.count { return words.count(of: poops) }
+		return words.summary(of: friend.sharing)
 	}
 
 	private var detailed: [(date: Date, details: Poop)] {

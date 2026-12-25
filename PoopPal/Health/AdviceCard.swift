@@ -11,6 +11,8 @@ struct AdviceCard: View {
 				if !textSize.isAccessibilitySize { IconTile(symbol: advice.urgency.symbol, color: .adviceIcon) }
 				Text(advice.urgency.title)
 					.font(.heading)
+					// At the largest size, "information" would break in the middle.
+					.dynamicTypeSize(...DynamicTypeSize.accessibility4)
 					.accessibilityAddTraits(.isHeader)
 			}
 
