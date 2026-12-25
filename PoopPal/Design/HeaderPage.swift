@@ -182,7 +182,7 @@ private struct SpeechBubble: View {
 }
 
 private struct BubbleTail: Shape {
-	func path(in box: CGRect) -> Path {
+	nonisolated func path(in box: CGRect) -> Path {
 		Path { path in
 			path.move(to: box.origin)
 			path.addLine(to: CGPoint(x: box.maxX, y: box.minY))

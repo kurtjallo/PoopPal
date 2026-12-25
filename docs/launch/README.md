@@ -16,17 +16,16 @@ No doctor, lawyer, or tester has checked anything yet.
 
 These take the longest because they depend on other people.
 
-- [ ] **Choose the name and the icon** (POOP-014). Unlocks: domain, listing, screenshots, trademark check.
-- [ ] **Find a lawyer.** Fill in the placeholders at the top of [legal-review.md](legal-review.md) and send it. Ask for the four decisions in Part 2 first. Unlocks: company or person, countries, age check, medical device answer.
+- [ ] **Find a lawyer.** Fill in the placeholders at the top of [legal-review.md](legal-review.md) and send it. Ask for the four decisions in Part 2 first, and for the trademark check in question 40. Unlocks: company or person, countries, age check, medical device answer, domain.
 - [ ] **Find a doctor** who treats adults, such as a family doctor or a gastroenterologist. Send [doctor-review.md](doctor-review.md) as a PDF. Unlocks: TestFlight with other people.
-- [ ] **Fix the app items** that need no decision, in [app-review-risks.md](app-review-risks.md): 7, 9, 10, 11, 12, and 17. Item 7 needs the doctor's words.
+- [ ] **Fix the app items** that need no decision (POOP-016), in [app-review-risks.md](app-review-risks.md): 7, 9, 10, 12, and 17. Item 7 needs the doctor's words.
 
 **Do not pay Apple yet.** The lawyer's answer decides whether you join as a person or a company.
 
 ## Stage 2: Accounts
 
 - [ ] **If the lawyer says so, create the company.** Then get its D-U-N-S number, a public website, and an email address on its domain ([Apple's list](https://developer.apple.com/programs/enroll/)).
-- [ ] **Buy the domain.** Needs the name.
+- [ ] **Buy the domain.** Wait for the trademark check.
 - [ ] **Join the Apple Developer Program** (99 USD a year). Unlocks: Sign in with Apple, notifications, TestFlight.
 - [ ] **Set up the server** (POOP-008, [server guide](../../supabase/README.md)). Choose the region with the lawyer. Accept Supabase's data processing agreement. Needs the Apple account.
 - [ ] **Decide who reads reports,** and how fast. Write it down.
@@ -39,11 +38,10 @@ The website and the app changes can run at the same time.
 - [ ] **Add the privacy and support links to the app** (risks 1 and 10).
 - [ ] **Apply the doctor's changes.** Then run `docs/launch/doctor-review.sh`. The packet gets a new version number. The doctor must confirm what changed.
 - [ ] **Apply the lawyer's changes** to the consent screen, the age check, and the policy.
-- [ ] **Put the final name into the app** (risk 3). An icon is already there. If you choose another one, replace it too.
 
 ## Stage 4: Test on your own iPhones
 
-- [ ] **Upload the first build.** Use Xcode 26.2 or later if the app uses Apple's age check. Set the version to `1.0`. Raise `CURRENT_PROJECT_VERSION` for every upload.
+- [ ] **Upload the first build.** Use Xcode 26 or later, because [Apple refuses older ones](https://developer.apple.com/news/upcoming-requirements/). Apple's age check needs 26.2 or later. Set the version to `1.0`. Raise `CURRENT_PROJECT_VERSION` for every upload.
 - [ ] **Run tests 1 to 7** in [testing.md](testing.md). Fix what fails, and repeat.
 
 ## Stage 5: TestFlight
@@ -56,6 +54,7 @@ While the testers work:
 - [ ] Compare the App Privacy answers with the final code. Ask the lawyer about the three marked answers.
 - [ ] Take the screenshots.
 - [ ] Prepare the test friend, the review links, and the video.
+- [ ] Fill in the App Review contact: a name, an email, and a phone number that starts with + and the country code. Someone must answer during the review.
 - [ ] In App Store Connect, answer the questions about the EU trader status and the medical device.
 
 ## Stage 6: Submit
@@ -67,7 +66,7 @@ While the testers work:
 	docs/launch/check-app.sh "<archive>"
 	```
 
-- [ ] Check the live website. In `website/settings.txt`, `APP_NAME` must be the final name, and only `APP_STORE_LINK` may be empty. Then run this with your domain. It must end with "works: pages, links, headers, and the Apple link file.":
+- [ ] Check the live website. In `website/settings.txt`, `APP_NAME` must be PoopPal, and only `APP_STORE_LINK` may be empty. Then run this with your domain. It must end with "works: pages, links, headers, and the Apple link file.":
 
 	```sh
 	node website/build.mjs && node website/check.mjs https://<domain>
@@ -75,7 +74,7 @@ While the testers work:
 
 - [ ] Search this folder for `[[`. Nothing in the pasted texts may contain it.
 - [ ] Read the [App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/) again if the date at the bottom is later than October 16, 2026. Read the [age rules page](https://developer.apple.com/support/age-assurance/) too, because it changes often.
-- [ ] Choose **Manually release this version**. Then submit. Log a poop with the test friend every day until Apple answers.
+- [ ] Choose **Manually release this version**. Then submit. Keep the server and the website running, and log a poop with the test friend every day until Apple answers.
 
 ## Stage 7: Release
 

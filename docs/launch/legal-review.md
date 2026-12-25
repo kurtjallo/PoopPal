@@ -193,10 +193,10 @@ Facts that point **away**: it names no disease, gives no diagnosis, treatment, o
 
 ## Part 7: Texts and rights
 
-37. Please review the [privacy policy draft](../../website/public/privacy/index.html), the consent screen (`PoopPal/Settings/PrivacyPoints.swift`), the invite screen (`PoopPal/Friends/InviteView.swift`), and the [App Store text and privacy answers](app-store.md).
+37. Please review the [privacy policy draft](../../website/public/privacy/index.html), the consent screen (`PoopPal/Settings/PrivacyPoints.swift`), the invite screen (`PoopPal/Friends/InviteView.swift`), and the [App Store text and privacy answers](app-store.md). Apple's guideline 5.1.1(i) also wants the policy to confirm that each third party gives the same or equal protection. The draft does not say this yet.
 38. Do we need our own terms of use? The app has none, so Apple's standard license applies.
 39. **The Bristol stool chart.** The app uses the chart's seven types with its own names, drawings, and close descriptions, such as "Fluffy pieces with ragged edges". The [Rome Foundation](https://theromefoundation.org/resources/bristol-stool-form-scale/) marks its version "All Rights Reserved" and asks for a license for research. [Not opened] Do we need a license, or other words?
-40. Is the final name free to use as a trademark? The name is not chosen yet.
+40. Is the name "PoopPal" free to use as a trademark in the launch places? Nobody has checked. Risk 3 in [our list](app-review-risks.md) names an app with a similar name.
 41. Are the brand names "Pepto-Bismol", "NIDDK", and "Cleveland Clinic" in the app acceptable?
 
 ## Please return

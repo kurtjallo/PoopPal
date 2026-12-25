@@ -18,25 +18,25 @@ Write the date, the build number, the iPhone model, the iOS version, and **pass*
 
 | | Do this | Expect |
 |---|---|---|
-| 1 | A: open the app. Tap **Yes, I am 18 or over** | The Today screen |
-| 2 | A: tap **Yes, log it**. Choose **Smooth snake**, **Medium**, **Brown**. Tap **Done** | "1 time today", with the time |
-| 3 | A: tap **Log symptoms only**. Choose **Mild pain**. Tap **Save check-in**, then **Done** | Back on Today. The count is still 1 |
+| 1 | A: open the app. Tap **Yes, I am 18 or over** | The Home tab, with "Did you poop today?" |
+| 2 | A: tap **Yes, log it!**. Choose **Smooth snake**, **Medium**, **Brown**. Tap **Done** | "1 time today!", with the time below |
+| 3 | A: tap **Log symptoms only**. Choose **Mild pain**. Tap **Save check-in**, then **Done** | Back on Home. The count is still 1 |
 | 4 | A: open **Settings**. Tap **Back up your log** | A screen that says "Nothing is sent until you continue." |
 | 5 | A: tap **Continue with Apple**. Choose **Hide My Email**. Confirm | The app asks for your name |
 | 6 | A: type a name, and tap **Continue** | Settings shows the name and **Backed up** |
 | 7 | B: open the app, answer the age question, then **Settings > Back up your log**, with the **same** Apple Account | No question about the name |
-| 8 | B: open **History**, and choose today | The poop **and** the check-in, with the same times |
-| 9 | B: delete the poop in History. A: close the app and open it again | The poop is gone on A too |
+| 8 | B: open **Tracker**, with today chosen | The poop **and** the check-in, with the same times |
+| 9 | B: delete the poop in Tracker, with the trash button. A: close the app and open it again | The poop is gone on A too |
 | 10 | A: turn on Airplane Mode. Log another poop | It saves at once. Settings says **Waiting for a connection** |
 | 11 | A: turn off Airplane Mode, and open the app again | **Backed up**. The poop appears on B after you open the app there |
 
 ## 2. Friends: invite link, with and without the app
 
-Phone B now needs the **second** Apple Account. On B: **Settings > Sign out > Sign out and delete the log here**. Then sign in with the second account.
+Phone B now needs the **second** Apple Account. On B: **Settings > your name > Sign out > Sign out and delete the log here**. Then sign in with the second account.
 
 | | Do this | Expect |
 |---|---|---|
-| 1 | A: on Today, tap **Add a friend**, then **Create a link** | The share sheet opens |
+| 1 | A: on Friends, tap **Invite a friend**, then **Create a link** | The share sheet opens |
 | 2 | A: send the link to B in Messages | A link that starts with your domain |
 | 3 | B: tap the link | The app opens and asks "Share with a friend?". Nothing is shared yet |
 | 4 | B: tap **Add friend** | "You and … are friends" |
@@ -53,14 +53,14 @@ A and B must be friends.
 
 | | Do this | Expect |
 |---|---|---|
-| 1 | B: on Today, tap **Turn on notifications**, then **Allow** | The card disappears |
+| 1 | B: on Friends, tap **Turn on notifications**, then **Allow** | The card disappears |
 | 2 | B: lock the phone | |
 | 3 | A: log a poop | Within a minute, B shows "You have an update from" and the name. The message has no word about poop |
 | 4 | B: look at the whole lock screen, with the app's name and icon | Write down whether a stranger would know the topic |
-| 5 | B: tap the notification | Today opens and shows the new time |
+| 5 | B: tap the notification | The Friends tab opens and shows the new time |
 | 6 | A: change the size of that log | B stays silent |
 | 7 | A: wait 6 minutes. B: turn off **Settings > Friend updates**, then lock. A: log again | B stays silent |
-| 8 | B: turn it on again, then **Settings > Sign out**. A: wait 6 minutes and log again | B stays silent |
+| 8 | B: turn it on again, then **Settings > your name > Sign out > Sign out and keep the log here**. A: wait 6 minutes and log again | B stays silent |
 
 A build from Xcode and a TestFlight build use different Apple services. Run steps 1 to 5 with both.
 
@@ -76,9 +76,9 @@ Test 3 ends with B signed out. First sign in again on B, and check that A is in 
 | 2 | A: in the app, open **Settings > Delete account** | It says what will be deleted, and offers an export |
 | 3 | A: tap **Export your log**, and save the file. Open it in Numbers | One row for each log |
 | 4 | A: tap **Delete account**, and confirm with Apple | "Your account is deleted, with everything it had on the server." No sentence says that the Apple login is **not** cancelled |
-| 5 | A: tap **Keep the log on this phone** | The log is still in History |
+| 5 | A: tap **Keep the log on this phone** | The log is still in Tracker |
 | 6 | A: look at the iPhone's **Sign in with Apple** list again | The app is gone |
-| 7 | B: open the app, still signed in, and pull down to refresh | A is no longer in the list of friends |
+| 7 | B: open the app, still signed in, and pull down on the Friends tab | A is no longer in the list of friends |
 | 8 | Supabase dashboard: look at **Authentication > Users**, and at the tables `profiles`, `entries`, `friend_links`, `reports`, and `push_tokens` | Nothing of A is left |
 | 9 | Supabase dashboard: run `select count(*) from auth.audit_log_entries where payload::text like '%<A's user ID>%';` | 0, because the server deletes the login history with the account. Write down the number. The lawyer needs to know if old login entries stay |
 
@@ -109,15 +109,15 @@ Turn on VoiceOver: **Settings > Accessibility > VoiceOver**. Swipe right to move
 For each screen, check four things: every item is read, the order makes sense, the words explain the action, and you never get stuck.
 
 - [ ] Age question, with **Yes** and with **No**
-- [ ] Today: before a log, after **Not yet**, after two logs
+- [ ] Home: before a log, after **Not yet**, after two logs
 - [ ] Log flow: shape, size, color, done. You must be able to log a poop without seeing the screen
 - [ ] A red poop: the question, an answer, and the doctor message
 - [ ] Log symptoms only, with several symptoms
 - [ ] Change the time, and add symptoms after a log
-- [ ] History: change the month, choose a day, edit, delete
-- [ ] Patterns, with 10 or more logs. The charts must say their numbers
-- [ ] Settings, Privacy, export, sign-in, and the name screen
-- [ ] Add a friend, accept an invite, a friend's page, change a level
+- [ ] Tracker: change the month, choose a day, edit, delete
+- [ ] Your patterns, from the card below the calendar in Tracker, with 10 or more poops on at least 4 days. The charts must say their numbers
+- [ ] Settings, your account, Privacy, export, sign-in, and the name screen
+- [ ] Invite a friend, accept an invite, a friend's page, change a level
 - [ ] Report, block, and the list of blocked people
 - [ ] Delete account
 
@@ -140,7 +140,7 @@ Then repeat the first four with the largest text size, with dark mode, and with 
 
 These numbers are our suggestion, not an Apple rule.
 
-**Before stage 2:** a doctor should have reviewed the messages, because testers will read them about their own health. Ask the lawyer whether testers need the final privacy policy. The privacy policy page must be live.
+**Before stage 2:** a doctor should have reviewed the messages, because testers will read them about their own health. Ask the lawyer whether testers need the final privacy policy. The privacy policy page must be live. In App Store Connect, open **TestFlight > Test Information** and fill in the beta description, the feedback email, and the contact for the review ([Apple's steps](https://developer.apple.com/help/app-store-connect/test-a-beta-version/provide-test-information/)).
 
 Text for **What to Test**:
 
@@ -151,7 +151,7 @@ Please use the app every day for two weeks:
 1. Log each poop. Try it once without an account.
 2. Turn on backup in Settings.
 3. Add one friend who also tests. Change what you share with them.
-4. Look at Patterns after 10 logs.
+4. After 10 logs, tap the card below the calendar in Tracker to see your patterns.
 5. Export your log, and tell us if the file is right.
 
 This test version can have mistakes. Do not use it to decide about your health. If you feel ill, contact a doctor. In an emergency, call your local emergency number.
