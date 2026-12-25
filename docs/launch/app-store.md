@@ -15,7 +15,7 @@ Draft from December 24, 2026. The screens, the notes for the reviewer, and the A
 PoopPal
 ```
 
-Risk 3 in [app-review-risks.md](app-review-risks.md) names an app with a similar name.
+Risk 3 in [app-review-risks.md](app-review-risks.md) names four apps with the same main name.
 
 ### Subtitle (30 characters at most)
 
@@ -128,7 +128,7 @@ If one answer changes, change `PoopPal/PrivacyInfo.xcprivacy` too.
 
 | Entry | Why | Proof |
 |---|---|---|
-| User defaults, reason `CA92.1` (data that only this app can read) | The answer to "18 or over", and the notification choice. The day of the last "Not yet" too, until POOP-016 moves it to a file | `@AppStorage` in `AdultGate.swift` and `HomeView.swift`, `UserDefaults` in `Notifications.swift` |
+| User defaults, reason `CA92.1` (data that only this app can read) | The answer to "18 or over", the notification choice, and which account you asked to delete, until the server confirms it | `@AppStorage` in `AdultGate.swift`, `UserDefaults` in `Notifications.swift` and `Account.swift` |
 
 How this was checked on December 25, 2026, after the redesign, with a Release build for iPhone. Repeat it when a package or the storage code changes:
 
