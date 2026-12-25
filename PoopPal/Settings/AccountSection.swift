@@ -6,6 +6,7 @@ struct AccountCard: View {
 
 	/// Nil if this build has no server.
 	let account: Account?
+	@Environment(\.ageGroup) private var ageGroup
 	@State private var isSigningIn = false
 
 	var body: some View {
@@ -24,7 +25,7 @@ struct AccountCard: View {
 				.buttonStyle(.card())
 			}
 		} else {
-			row("Accounts are not available yet", Self.onlyOnThisPhone, opensPage: false)
+			row(ageGroup == .teen ? "Your log" : "Accounts are not available yet", Self.onlyOnThisPhone, opensPage: false)
 				.chunky(.card)
 				.accessibilityElement(children: .combine)
 		}

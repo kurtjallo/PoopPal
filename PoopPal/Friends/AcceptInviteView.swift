@@ -12,6 +12,7 @@ struct AcceptInviteView: View {
 	/// Nil if this build has no server.
 	let friends: Friends?
 	@Environment(\.dismiss) private var dismiss
+	@Environment(\.ageGroup) private var ageGroup
 	@State private var step = Step.confirm
 	@State private var isBusy = false
 	@State private var isSigningIn = false
@@ -48,6 +49,8 @@ struct AcceptInviteView: View {
 				mood: .oops
 			)
 			}
+		} else if ageGroup == .teen {
+			message("Friends are for people who are 18 or over", "Your log stays on this phone, and nobody else sees it.")
 		} else {
 			message("You cannot add friends yet", "This version of the app has no accounts.")
 		}

@@ -41,6 +41,7 @@ private struct LogCover: ViewModifier {
 	@Environment(LoggedEveryPoopAnswer.self) private var loggedEveryPoop
 	@Environment(\.timeZone) private var timeZone
 	@Environment(\.isLogging) private var isLogging
+	@Environment(\.ageGroup) private var ageGroup
 
 	func body(content: Content) -> some View {
 		content.fullScreenCover(item: $request) { request in
@@ -65,7 +66,7 @@ private struct LogCover: ViewModifier {
 			timeZone: timeZone,
 			loggedEveryPoop: loggedEveryPoop.value(on: LocalDay(now, in: timeZone))
 		)
-		guard case .calm(let advice, let question) = result else { return nil }
+		guard case .calm(let advice, let question) = result, ageGroup == .adult || result.needsAnAdult else { return nil }
 		return AnyView(CalmResult(advice: advice, question: question) {
 			entry.wrappedValue = entry.wrappedValue.answering($0)
 		})

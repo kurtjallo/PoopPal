@@ -6,6 +6,7 @@ struct CalmResult: View {
 	let question: ColorQuestion?
 	let onAnswer: (ColorAnswer) -> Void
 
+	@Environment(\.ageGroup) private var ageGroup
 	@AccessibilityFocusState private var titleFocused: Bool
 
 	var body: some View {
@@ -14,9 +15,13 @@ struct CalmResult: View {
 				.font(.heading)
 				.accessibilityAddTraits(.isHeader)
 				.accessibilityFocused($titleFocused)
-			ForEach(advice) { AdviceCard(advice: $0) }
-			if let question {
-				ColorQuestionView(question: question, onAnswer: onAnswer)
+			if ageGroup == .teen {
+				TellAnAdultCard()
+			} else {
+				ForEach(advice) { AdviceCard(advice: $0) }
+				if let question {
+					ColorQuestionView(question: question, onAnswer: onAnswer)
+				}
 			}
 		}
 		.onAppear { titleFocused = true }

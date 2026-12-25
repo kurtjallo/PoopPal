@@ -4,6 +4,7 @@ struct RootView: View {
 	@Binding var invite: OpenedInvite?
 	@Environment(Friends.self) private var friends: Friends?
 	@Environment(PushInbox.self) private var inbox: PushInbox?
+	@Environment(\.ageGroup) private var ageGroup
 	@State private var selection = AppTab.home
 	/// The pages that are open on top of each tab.
 	@State private var openPages: [AppTab: NavigationPath] = [:]
@@ -14,14 +15,14 @@ struct RootView: View {
 	var body: some View {
 		VStack(spacing: 0) {
 			TabView(selection: $selection) {
-				ForEach(AppTab.allCases) { tab in
+				ForEach(AppTab.shown(for: ageGroup)) { tab in
 					Tab(tab.title, systemImage: "circle", value: tab) {
 						NavigationStack(path: pages(of: tab)) { screen(for: tab) }
 							.toolbarVisibility(.hidden, for: .tabBar)
 					}
 				}
 			}
-			TabBar(selection: selection) { tab in
+			TabBar(tabs: AppTab.shown(for: ageGroup), selection: selection) { tab in
 				if tab == selection { openPages[tab] = nil }
 				selection = tab
 			}
@@ -32,7 +33,7 @@ struct RootView: View {
 			AcceptInviteView(invite: $0, friends: friends)
 		}
 		.onChange(of: inbox?.taps ?? 0, initial: true) { _, taps in
-			guard taps > 0 else { return }
+			guard taps > 0, ageGroup == .adult else { return }
 			selection = .friends
 			openPages[.friends] = nil
 			Task { await friends?.refresh() }

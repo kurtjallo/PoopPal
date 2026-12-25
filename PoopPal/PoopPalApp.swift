@@ -19,7 +19,7 @@ struct PoopPalApp: App {
 			Group {
 				switch storage {
 				case .success(let store):
-					AdultGate { RootView(invite: $invite) }
+					AgeGate { RootView(invite: $invite) }
 						.environment(store)
 						.environment(account)
 						.environment(friends)

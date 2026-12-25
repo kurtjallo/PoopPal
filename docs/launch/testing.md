@@ -19,7 +19,7 @@ Write the date, the build number, the iPhone model, the iOS version, and **pass*
 
 | | Do this | Expect |
 |---|---|---|
-| 1 | A: open the app. Tap **Yes, I am 18 or over** | The Home tab, with "Did you poop today?" |
+| 1 | A: open the app. Tap **18 or over** | The Home tab, with "Did you poop today?" |
 | 2 | A: tap **Yes, log it!**. Choose **Smooth snake**, **Medium**, **Brown**. Tap **Done** | "1 time today!", with the time below |
 | 3 | A: tap **Log symptoms only**. Choose **Mild pain**. Tap **Save check-in**, then **Done** | Back on Home. The count is still 1 |
 | 4 | A: open **Settings**. Tap **Back up your log** | A screen that says "Nothing is sent until you continue." |
@@ -155,12 +155,13 @@ Then repeat the first four with the largest text size, with dark mode, and with 
 
 This needs iOS 26.2 or later, and a build from Xcode 26.2 or later. Apple's [Sandbox](https://developer.apple.com/documentation/storekit/testing-age-assurance-in-sandbox) lets a test account stand in for a place with such a law.
 
-| | Choose this in the Sandbox | Expect after **Yes, I am 18 or over** |
+| | Choose this in the Sandbox | Expect after **18 or over** |
 |---|---|---|
 | 1 | An adult in Texas | The app opens, and does not ask again |
-| 2 | Someone under 18 in Texas | "This app is for adults". **Go back** and **Yes** lead to the same page |
-| 3 | A person who does not share the age range | "Your age range was not shared". The app stays closed |
-| 4 | No place with such a law | The app opens, and iOS asks nothing |
+| 2 | Someone from 13 to 17 in Texas | The app opens without the Friends tab, and Settings offers no backup |
+| 3 | Someone under 13 in Texas | "PoopPal is for people who are 13 or over" |
+| 4 | A person who does not share the age range | "Your age range was not shared". The app stays closed |
+| 5 | No place with such a law | The app opens, and iOS asks nothing |
 
 # TestFlight plan
 
@@ -179,7 +180,7 @@ These numbers are our suggestion, not an Apple rule.
 Text for **What to Test**:
 
 ```text
-Thank you for testing. You must be 18 or over.
+Thank you for testing. This test is for people who are 18 or over.
 
 Please use the app every day for two weeks:
 1. Log each poop. Try it once without an account.

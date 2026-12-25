@@ -21,7 +21,8 @@ private func read(_ path: String) -> String {
 
 private let card = read("PoopPal/Health/AdviceCard.swift")
 private let questions = read("PoopPal/Health/HealthQuestionViews.swift")
-private let gate = read("PoopPal/Health/AdultGate.swift")
+private let gate = read("PoopPal/Health/AgeGate.swift")
+private let teenCard = read("PoopPal/Health/TellAnAdult.swift")
 private let calm = read("PoopPal/Health/CalmResult.swift")
 
 /// Returns the words between the quotation marks, after it proves that the app's code holds this exact line.
@@ -280,7 +281,9 @@ private func body() -> String {
 	"""
 	## What you are reviewing
 
-	PoopPal is an iPhone app for adults. People log each poop: a shape (Bristol types 1 to 7), a size, a color, and optional symptoms. They can also log symptoms without a poop. Fixed rules on the phone then decide whether to show a message. There is no AI, and nobody at PoopPal reads the log to give advice.
+	PoopPal is an iPhone app for people who are 13 or over. People log each poop: a shape (Bristol types 1 to 7), a size, a color, and optional symptoms. They can also log symptoms without a poop. Fixed rules on the phone then decide whether to show a message. There is no AI, and nobody at PoopPal reads the log to give advice.
+
+	**Only adults see these messages and questions,** because the sources describe adults. Q4 says what someone from 13 to 17 sees.
 
 	Each message says what the person logged, and then what a named public source says. The app gives no advice of its own. The one exception is R1, which also says to call the local emergency number.
 
@@ -329,11 +332,11 @@ private func body() -> String {
 
 	\(answerLine)
 
-	### Q4. \(words(#"title: "Are you 18 or over?""#, in: gate))
+	### Q4. \(words(#"title: "How old are you?""#, in: gate))
 
-	This is the first screen, once on each phone. Under it: "\(words(#"detail: "The health messages in this app are written for adults.""#, in: gate))"
+	This is the first screen, once on each phone. The answers are "18 or over", "13 to 17", and "Under 13". With "Under 13", the app does not open.
 
-	With "No", the app does not open. It says: "\(words(#"title: "This app is for adults""#, in: gate)). \(words(#"detail: "The health messages are written for people who are 18 or over. If you are worried about your poop, talk to a parent, another adult you trust, or a doctor.""#, in: gate))"
+	From 13 to 17, one card takes the place of the messages R1 to R9 and of Q1 and Q2. R10 and Q3 do not show. The card says: "\(words(#"Text("Tell an adult you trust")"#, in: teenCard)). \(words(#"Text("You logged something that can need a doctor. Show it to a parent or another adult you trust today. If you feel very ill, tell them now, or call your local emergency number.")"#, in: teenCard))"
 
 	\(answerLine)
 
