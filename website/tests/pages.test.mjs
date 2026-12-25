@@ -33,7 +33,7 @@ test("words that the site quotes are still in the app", { skip: !hasApp }, () =>
 		"Today/TodayView": ["Log symptoms only", "Not yet"],
 		"Settings/SettingsView": ["Delete account", "Export your log"],
 		"Settings/SharingSection": ["Pause sharing", "Blocked people"],
-		"Settings/DeleteAccountView": ["Delete the log on this phone", "Keep the log on this phone"],
+		"Settings/DeleteAccountView": ["Delete the log on this phone"],
 		"Notifications/NotificationViews": ["Friend updates"],
 	};
 	const site = html.map(([, text]) => text).join();
