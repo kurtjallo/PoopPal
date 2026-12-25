@@ -151,13 +151,24 @@ Then repeat the first four with the largest text size, with dark mode, and with 
 1. After a few logs without an account, make an iCloud backup of phone A. Restore it to phone B, and open the app. The log must be **empty** there.
 2. Open the app on any iPad, and visit every tab. App Review may test there.
 
+## 8. The age check
+
+This needs iOS 26.2 or later, and a build from Xcode 26.2 or later. Apple's [Sandbox](https://developer.apple.com/documentation/storekit/testing-age-assurance-in-sandbox) lets a test account stand in for a place with such a law.
+
+| | Choose this in the Sandbox | Expect after **Yes, I am 18 or over** |
+|---|---|---|
+| 1 | An adult in Texas | The app opens, and does not ask again |
+| 2 | Someone under 18 in Texas | "This app is for adults". **Go back** and **Yes** lead to the same page |
+| 3 | A person who does not share the age range | "Your age range was not shared". The app stays closed |
+| 4 | No place with such a law | The app opens, and iOS asks nothing |
+
 # TestFlight plan
 
 [Apple's overview](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview/): up to 100 people from your own team, up to 10,000 others, and 90 days for each build. The first build for outside testers goes through a review. Guideline 2.2 forbids payment for testers.
 
 | Stage | Who | How long | Ends when |
 |---|---|---|---|
-| 1 | You, on two iPhones | 2 to 3 days | Tests 1 to 7 pass |
+| 1 | You, on two iPhones | 2 to 3 days | Tests 1 to 8 pass |
 | 2 | 5 to 10 adults you know, in pairs of friends | 2 weeks | No crash and no lost log for 7 days, and every pair has used sharing |
 | 3 | 20 to 50 adults, with different iPhones and iOS versions. Include VoiceOver users | 2 weeks | No open problem that loses data, shares too much, or shows a wrong health message |
 

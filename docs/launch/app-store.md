@@ -155,7 +155,7 @@ Proof: the app uses HTTPS through `URLSession`, and SHA-256 from Apple's CryptoK
 | Question | Answer | Why |
 |---|---|---|
 | Parental Controls | No | The app has none |
-| Age Assurance | No | The app only asks "Are you 18 or over?". It confirms nothing. This changes if the app adds the Declared Age Range API |
+| Age Assurance | Yes | Where a law asks for it, the app checks the age with Apple's Declared Age Range API (`AgeCheck.swift`). Elsewhere it only asks "Are you 18 or over?" |
 | Unrestricted Web Access | No | Links open in Safari |
 | User-Generated Content | No. **OWNER** | Apple means "broad distribution". Here, only accepted friends see a name and poop times |
 | Social Media | No | No feed |
@@ -172,7 +172,7 @@ Proof: the app uses HTTPS through `URLSession`, and SHA-256 from Apple's CryptoK
 
 By Apple's table, these answers give **13+**. Then choose **Override to Higher Age Rating: 18+**, because the app does not open for people under 18. **OWNER and LAWYER.**
 
-What 18+ changes: since February 24, 2026, Apple blocks 18+ apps in Australia, Brazil, and Singapore until it has confirmed that the person is an adult ([Apple's news](https://developer.apple.com/news/?id=f5zj08ey)). An 18+ rating does **not** replace the age checks in the code that some laws require ([Apple's answer](https://developer.apple.com/support/age-assurance/)).
+What 18+ changes: since February 24, 2026, Apple blocks 18+ apps in Australia, Brazil, and Singapore until it has confirmed that the person is an adult ([Apple's news](https://developer.apple.com/news/?id=f5zj08ey)). An 18+ rating does **not** replace the age checks in the code that some laws require ([Apple's answer](https://developer.apple.com/support/age-assurance/)). The app has that check. It sends no age anywhere, so the App Privacy answers do not change.
 
 ## Regulated medical device
 
@@ -190,7 +190,7 @@ WHAT THE APP IS
 A private poop log for adults (18+). People log for themselves, see their own patterns, and can read what health sources say. Each person can choose what each friend sees. No purchases, no ads, no tracking, no AI. The main features need no account.
 
 START
-1. Tap "Yes, I am 18 or over".
+1. Tap "Yes, I am 18 or over". Where a law asks for it, iOS then shares the age range.
 2. On the Home tab, tap "Yes, log it!". Choose a shape, a size, and a color. Then tap "Done".
 3. The Tracker tab has a calendar. To add older logs, choose a day and tap "Add a poop". The card below the calendar shows your usual rhythm after 10 poops on at least 4 days. Tap the card to see the charts.
 

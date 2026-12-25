@@ -19,6 +19,16 @@ if [[ $(plutil -extract SupabaseURL raw "$app/Info.plist" 2>/dev/null) != https:
 	echo "WRONG    SupabaseURL must start with https://"
 	failed=1
 fi
+# An older Xcode leaves out the age check, and without the permission Apple never answers it.
+sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist" 2>/dev/null)
+if [ "$(printf '%s\n' 26.2 "${sdk:-0}" | sort -V | head -1)" != 26.2 ]; then
+	echo "WRONG    Build with Xcode 26.2 or later. This one used iOS ${sdk:-unknown}"
+	failed=1
+fi
+if ! codesign -d --entitlements - "$app" 2>/dev/null | grep -q com.apple.developer.declared-age-range; then
+	echo "MISSING  The Declared Age Range permission"
+	failed=1
+fi
 if plutil -lint -s "$app/PrivacyInfo.xcprivacy" 2>/dev/null; then
 	echo "OK       PrivacyInfo.xcprivacy"
 else

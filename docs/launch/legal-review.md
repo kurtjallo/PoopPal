@@ -63,7 +63,7 @@ This list comes from the database file and the app's code.
 
 1. Before the first upload, one screen lists what is stored, what friends see, who could read it, and how to stop. Below it is: "If you continue, you agree that we store this data for you." Then come the buttons for Apple, Google, and email. A build can hide the last two.
 2. Before adding a friend, one screen says what each side will see. The default level is **Times**: how many poops today, the time of each, and the time of the last one.
-3. The first screen asks "Are you 18 or over?". The app does not check the answer.
+3. The first screen asks "Are you 18 or over?". Where Apple says that a law asks for it, the app also checks the age range with Apple. Elsewhere, the answer is not checked.
 
 The screen in step 1 now also lists the friend list, blocks, reports, and the IP address, and it names Supabase, Apple, and Google. No lawyer has read these words yet. See question 37.
 
@@ -148,9 +148,9 @@ Questions:
 
 ## Part 4: Age
 
-The app is for adults because its medical sources describe adults. It asks one question and checks nothing.
+The app is for adults because its medical sources describe adults. It asks one question. Where Apple says that a law asks for it, the app also gets the age range from Apple, and does not open for someone under 18 or for someone who does not share it. If Apple gives no answer, the person's own answer counts until the app closes.
 
-Apple says: "If my app is rated 18+, do I still need to implement the Declared Age Range API? **Yes.** In regions where legally required, you need to check the age of the people using your app" ([Apple, seen December 24, 2026](https://developer.apple.com/support/age-assurance/)). [Read] **The app does not use this API today.** Apple says that the tools need Xcode 26.2 or later.
+Apple says: "If my app is rated 18+, do I still need to implement the Declared Age Range API? **Yes.** In regions where legally required, you need to check the age of the people using your app" ([Apple, seen December 24, 2026](https://developer.apple.com/support/age-assurance/)). [Read] The app uses this API since POOP-027. Apple says that the tools need Xcode 26.2 or later.
 
 | Place | Status on December 24, 2026 | Source |
 |---|---|---|

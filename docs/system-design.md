@@ -207,6 +207,8 @@ The limits are exact:
 
 Red and black trigger a follow-up question first, because beets, iron pills, and Pepto-Bismol can cause them. The question replaces the warning until the user answers it. An "I don't know" answer counts as a possible warning. The app saves it as `unknown`, not as a symptom and not as a harmless cause. If the user changes the color, the old answer is removed.
 
+The app asks once if the person is 18 or over. Where Apple says that a law asks for it, `AgeCheck` also gets the age range from Apple. It stays on the phone.
+
 A doctor must review the conditions and wording before launch. The sources describe adults, so version 1 is for ages 18 and over.
 
 ## Screens
