@@ -79,7 +79,7 @@ nonisolated struct HealthRule: Sendable {
 			.bleedingEmergency, .bleeding, .emergency,
 			"You logged a red, black, tarry, or bloody poop, and you logged feeling faint or confused. Call your local emergency number now. A doctor needs to check this without delay.",
 			source: .bleeding
-		) { $0.hasPossibleBlood && $0.hasRecent([.faint, .confusion]) },
+		) { $0.hasPossibleBlood && $0.hasRecent(.faintOrConfused) },
 		HealthRule(
 			.bleeding, .bleeding, .rightAway,
 			"You logged visible blood, a tarry poop, or a red or black color without a known cause. There are many possible causes, so a doctor needs to check it.",
@@ -89,7 +89,7 @@ nonisolated struct HealthRule: Sendable {
 			.looseWithSymptoms, .loose, .rightAway,
 			"You logged a mushy or liquid poop, and a symptom such as high fever, severe pain, vomiting, dehydration, or feeling faint or confused. A doctor needs to know about these together.",
 			source: .diarrhea
-		) { $0.hasRecentLoosePoop && $0.hasRecent([.highFever, .severePain, .vomiting, .dehydration, .faint, .confusion]) },
+		) { $0.hasRecentLoosePoop && $0.hasRecent(.seriousWithLoosePoop) },
 		HealthRule(
 			.sixLooseInADay, .loose, .rightAway,
 			"You logged six or more mushy or liquid poops within 24 hours. A doctor can tell you what to do next and how to avoid dehydration.",
@@ -106,16 +106,13 @@ nonisolated struct HealthRule: Sendable {
 			source: .constipation
 		) {
 			($0.isMostlyHard(atLeast: 1) || $0.hasConfirmedFewPoops)
-				&& $0.hasThisWeek([
-					.severePain, .vomiting, .fever, .highFever, .visibleBlood,
-					.lowerBackPain, .weightLoss, .cannotPassGas,
-				])
+				&& $0.hasThisWeek(.seriousWithConstipation)
 		},
 		HealthRule(
 			.seriousSymptom, .symptoms, .rightAway,
 			"You logged severe pain, high fever, dehydration, not passing gas, or feeling faint or confused. A doctor needs to know about this, even if you have no poop to log.",
 			source: .diarrhea
-		) { $0.hasRecent([.severePain, .cannotPassGas, .faint, .confusion, .dehydration, .highFever]) },
+		) { $0.hasRecent(.seriousAlone) },
 		HealthRule(
 			.unusualColor, .color, .soon,
 			"You have not logged a brown poop for more than 3 days. Food is often the reason, but a doctor can check for other causes.",
@@ -125,13 +122,24 @@ nonisolated struct HealthRule: Sendable {
 			.symptomToMention, .symptoms, .soon,
 			"You logged vomiting or weight loss without trying. A doctor can check for the cause.",
 			source: .constipation
-		) { $0.hasRecent([.vomiting, .weightLoss]) },
+		) { $0.hasRecent(.worthMentioning) },
 		HealthRule(
 			.constipation, .constipation, .selfCare,
 			"You logged few or hard poops this week. More fiber, more water, and moving more may help. Check with a doctor if this does not get better, or if colon or rectal cancer runs in your family.",
 			source: .constipation
 		) { $0.isMostlyHard(atLeast: 2) || $0.hasConfirmedFewPoops },
 	]
+}
+
+nonisolated extension Set<Symptom> {
+	static let faintOrConfused: Self = [.faint, .confusion]
+	static let seriousWithLoosePoop: Self = [.highFever, .severePain, .vomiting, .dehydration, .faint, .confusion]
+	static let seriousWithConstipation: Self = [
+		.severePain, .vomiting, .fever, .highFever, .visibleBlood,
+		.lowerBackPain, .weightLoss, .cannotPassGas,
+	]
+	static let seriousAlone: Self = [.severePain, .cannotPassGas, .faint, .confusion, .dehydration, .highFever]
+	static let worthMentioning: Self = [.vomiting, .weightLoss]
 }
 
 nonisolated enum HealthQuestion: Hashable, Sendable {

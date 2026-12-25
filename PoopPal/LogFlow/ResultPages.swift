@@ -196,7 +196,7 @@ private struct TrailingIconStyle: LabelStyle {
 	}
 }
 
-private extension LogEntry {
+extension LogEntry {
 	/// Such as "Smooth snake, medium, brown", with any symptoms on the next line.
 	var summary: String {
 		var lines: [String] = []
@@ -214,7 +214,7 @@ private extension LogEntry {
 	}
 }
 
-private extension Date {
+extension Date {
 	/// Such as "Today at 2:30 PM".
 	var relativeText: String {
 		let formatter = DateFormatter()

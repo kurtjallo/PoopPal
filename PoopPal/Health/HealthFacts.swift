@@ -38,7 +38,7 @@ nonisolated struct HealthFacts: Sendable {
 	// MARK: Blood signs
 
 	var hasUnexplainedBloodSign: Bool {
-		thisWeek.contains { $0.hasLoggedBloodSign || $0.hasUnknownRedOrBlack }
+		thisWeek.contains { $0.hasBloodSign }
 	}
 
 	/// Includes colors that still wait for an answer, because an emergency must not wait for one.
@@ -78,9 +78,8 @@ nonisolated struct HealthFacts: Sendable {
 	// MARK: Constipation
 
 	func isMostlyHard(atLeast minimum: Int) -> Bool {
-		let shapes = thisWeek.compactMap(\.poop?.shape)
-		let hard = shapes.count { $0 == .pebbles || $0 == .lumpyLog }
-		return hard >= minimum && hard * 2 > shapes.count
+		let hard = thisWeek.count(where: \.isHard)
+		return hard >= minimum && hard * 2 > thisWeek.count { $0.poop != nil }
 	}
 
 	var hasConfirmedFewPoops: Bool {
@@ -112,22 +111,24 @@ nonisolated struct HealthFacts: Sendable {
 	}
 }
 
-private nonisolated extension LogEntry {
+nonisolated extension LogEntry {
 	var isLoose: Bool {
 		poop?.shape == .mushy || poop?.shape == .liquid
 	}
 
-	var hasUnknownRedOrBlack: Bool {
-		guard let poop else { return false }
-		return (poop.color == .red || poop.color == .black) && poop.colorCause == .unknown
+	var isHard: Bool {
+		poop?.shape == .pebbles || poop?.shape == .lumpyLog
+	}
+
+	/// A logged symptom, or a red or black color with the answer "I don't know".
+	var hasBloodSign: Bool {
+		hasLoggedBloodSign || ((poop?.color == .red || poop?.color == .black) && poop?.colorCause == .unknown)
 	}
 
 	var hasExplainedColor: Bool {
 		(poop?.colorCause == .food || poop?.colorCause == .medicine) && !hasLoggedBloodSign
 	}
-}
 
-nonisolated extension LogEntry {
 	var hasLoggedBloodSign: Bool {
 		symptoms.contains(.visibleBlood) || symptoms.contains(.tarry)
 	}

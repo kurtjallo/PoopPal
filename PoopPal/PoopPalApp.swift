@@ -12,7 +12,7 @@ struct PoopPalApp: App {
 			Group {
 				switch storage {
 				case .success(let store):
-					RootView()
+					AdultGate { RootView() }
 						.environment(store)
 						.environment(account)
 						.onChange(of: store.changeCount) { account?.sync() }

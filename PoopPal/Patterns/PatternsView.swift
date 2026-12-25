@@ -24,15 +24,22 @@ private struct PatternsContent: View {
 			ScrollView {
 				VStack(alignment: .leading, spacing: 32) {
 					Text(summary.headline)
-						.font(.system(.largeTitle, design: .rounded, weight: .heavy))
+						.font(.screenTitle)
 						.accessibilityAddTraits(.isHeader)
 					FrequencySection(summary: summary)
-					CommonSection(title: "Common shapes", tallies: summary.shapes, name: \.patternsName) { _ in EmptyView() }
-					CommonSection(title: "Common sizes", tallies: summary.sizes, name: \.patternsName) { SizeDot(size: $0) }
-					CommonSection(title: "Common colors", tallies: summary.colors, name: \.patternsName) { ColorDot(color: $0) }
+					CommonSection(title: "Common shapes", tallies: summary.shapes, name: \.title) {
+						StoolShapeArt(shape: $0, size: .large, color: .brown)
+					}
+					CommonSection(title: "Common sizes", tallies: summary.sizes, name: \.title) {
+						StoolShapeArt(shape: .smoothSnake, size: $0, color: .brown)
+					}
+					CommonSection(title: "Common colors", tallies: summary.colors, name: \.title) {
+						StoolShapeArt(shape: .smoothSnake, size: .large, color: $0)
+					}
 				}
 				.frame(maxWidth: .infinity, alignment: .leading)
-				.padding()
+				.padding(.horizontal, 22)
+				.padding(.vertical, 12)
 			}
 		} else {
 			ContentUnavailableView(
@@ -56,21 +63,22 @@ private struct CommonSection<Choice: Hashable & Sendable, Picture: View>: View {
 			VStack(alignment: .leading, spacing: 16) {
 				VStack(alignment: .leading) {
 					Text(title)
-						.font(.system(.title2, design: .rounded, weight: .bold))
+						.font(.cardTitle)
 						.accessibilityAddTraits(.isHeader)
 					Text("Last 30 days")
-						.foregroundStyle(.secondary)
+						.font(.supporting)
+						.foregroundStyle(.mutedText)
 				}
 				ForEach(tallies.prefix(3), id: \.choice) { tally in
 					HStack(spacing: 16) {
-						picture(tally.choice)
+						picture(tally.choice).frame(width: 64)
 						VStack(alignment: .leading, spacing: 6) {
 							HStack(alignment: .firstTextBaseline) {
 								Text(name(tally.choice))
 								Spacer()
 								Text(tally.poops, format: .number).monospacedDigit()
 							}
-							.font(.system(.title3, design: .rounded, weight: .semibold))
+							.font(.supporting)
 							CountBar(poops: tally.poops, most: most)
 						}
 					}
