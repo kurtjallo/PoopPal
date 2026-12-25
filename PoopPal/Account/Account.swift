@@ -40,6 +40,8 @@ import Observation
 	private var syncTask: Task<Void, Never>?
 	private var needsSync = false
 	private var needsDownload = false
+	/// Goes up before and after each change of the pause switch.
+	private var pauseChanges = 0
 
 	private struct SigningIn {
 		let user: UUID
@@ -56,6 +58,8 @@ import Observation
 
 	/// The log is linked to an account, but nobody is signed in.
 	var isBackupPaused: Bool { phase == .signedOut && store.owner != nil }
+
+	var isChangingPause: Bool { !pauseChanges.isMultiple(of: 2) }
 
 	/// Changes that exist only on this phone.
 	var waitingCount: Int { (try? store.pendingChanges().count) ?? 0 }
@@ -202,6 +206,27 @@ extension Account {
 	}
 }
 
+// MARK: Pause sharing
+
+extension Account {
+	/// The profile shows a pause only after the server confirmed it.
+	/// If the answer gets lost and the server cannot be asked again, this assumes that friends can see your poops.
+	func setSharingPaused(_ isPaused: Bool) async throws {
+		guard phase == .signedIn, !isChangingAccount, let owner = store.owner else { throw ServerError.signedOut }
+		if isChangingPause { return }
+		pauseChanges += 1
+		defer { pauseChanges += 1 }
+		do {
+			try await server.saveSharingPaused(isPaused, of: owner)
+			if store.owner == owner { profile?.isSharingPaused = isPaused }
+		} catch {
+			let actual = try? await server.profile(of: owner)?.isSharingPaused
+			if store.owner == owner { profile?.isSharingPaused = actual ?? false }
+			if actual != isPaused { throw error }
+		}
+	}
+}
+
 // MARK: Backup
 
 extension Account {
@@ -244,10 +269,13 @@ extension Account {
 			var refused = 0
 			while needsSync {
 				needsSync = false
-				guard let current = try await server.profile(of: owner) else {
+				let pauseChange = pauseChanges
+				guard var current = try await server.profile(of: owner) else {
 					accountDisappeared = true
 					return await forgetAccount()
 				}
+				// This answer can be older than a change that finished in the meantime.
+				if pauseChange != pauseChanges, let profile { current.isSharingPaused = profile.isSharingPaused }
 				profile = current
 				await updateTimeZone(of: owner)
 				refused = try await log.upload()

@@ -1,11 +1,15 @@
 import SwiftUI
 
 struct RootView: View {
+	@Binding var invite: OpenedInvite?
+	@Environment(Friends.self) private var friends: Friends?
 	@State private var selection = AppTab.today
+	@State private var isLogging = false
 	@State private var loggedEveryPoop = LoggedEveryPoopAnswer()
 	@State private var timeZone = TimeZone.current
 
-	init() {
+	init(invite: Binding<OpenedInvite?>) {
+		_invite = invite
 		// SwiftUI has no way to color a navigation title.
 		UINavigationBar.appearance().largeTitleTextAttributes = [.foregroundColor: UIColor.cocoa]
 		UINavigationBar.appearance().titleTextAttributes = [.foregroundColor: UIColor.cocoa]
@@ -24,9 +28,14 @@ struct RootView: View {
 				}
 			}
 		}
+		// A sheet from here closes an open log, so the invite waits.
+		.sheet(item: Binding { isLogging ? nil : invite } set: { invite = $0 }) {
+			AcceptInviteView(invite: $0, friends: friends)
+		}
 		.foregroundStyle(.cocoa)
 		.fontDesign(.rounded)
 		.environment(loggedEveryPoop)
+		.environment(\.isLogging, $isLogging)
 		.environment(\.timeZone, timeZone)
 		.onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange).receive(on: RunLoop.main)) { _ in
 			timeZone = .current

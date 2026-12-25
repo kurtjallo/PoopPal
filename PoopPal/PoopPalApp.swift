@@ -6,16 +6,22 @@ struct PoopPalApp: App {
 	@State private var storage: Result<EntryStore, any Error>?
 	/// Nil if this build has no server. The rest of the app works without it.
 	@State private var account: Account?
+	@State private var friends: Friends?
+	/// In memory only, because its code can add a friend.
+	@State private var invite: OpenedInvite?
+	private let links = InviteLinks(Bundle.main.infoDictionary ?? [:])
 
 	var body: some Scene {
 		WindowGroup {
 			Group {
 				switch storage {
 				case .success(let store):
-					AdultGate { RootView() }
+					AdultGate { RootView(invite: $invite) }
 						.environment(store)
 						.environment(account)
+						.environment(friends)
 						.onChange(of: store.changeCount) { account?.sync() }
+						.task(id: friends?.owner) { await friends?.accountChanged() }
 				case .failure:
 					StorageErrorView(retry: openStorage)
 				case nil:
@@ -27,7 +33,12 @@ struct PoopPalApp: App {
 				if scenePhase != .background { openStorage() }
 			}
 			.task(id: scenePhase) {
-				if scenePhase == .active { await account?.appOpened() }
+				guard scenePhase == .active else { return }
+				await account?.appOpened()
+				await friends?.refresh()
+			}
+			.onOpenURL { url in
+				if let opened = links.open(url) { invite = opened }
 			}
 		}
 	}
@@ -36,7 +47,9 @@ struct PoopPalApp: App {
 		if case .success = storage { return }
 		storage = Result { try EntryStore() }
 		if case .success(let store) = storage, let server = SupabaseServer(Bundle.main.infoDictionary ?? [:]) {
-			account = Account(store: store, server: server)
+			let account = Account(store: store, server: server)
+			self.account = account
+			friends = Friends(account: account, server: server, links: links)
 		}
 	}
 }

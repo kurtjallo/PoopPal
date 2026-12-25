@@ -3,4 +3,7 @@
 SUPABASE_URL =
 SUPABASE_PUBLISHABLE_KEY =
 
+// The website for invite links, without https://. Empty means that invite links open the app directly.
+INVITE_DOMAIN =
+
 #include? "Local.xcconfig"

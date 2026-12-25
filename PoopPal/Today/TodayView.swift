@@ -2,6 +2,7 @@ import SwiftUI
 
 struct TodayView: View {
 	@Environment(EntryStore.self) private var store
+	@Environment(Friends.self) private var friends: Friends?
 	@Environment(LoggedEveryPoopAnswer.self) private var loggedEveryPoop
 	@Environment(\.timeZone) private var timeZone
 	/// The day you last tapped **Not yet**, such as `2026-12-24`. It is not a log.
@@ -32,10 +33,12 @@ struct TodayView: View {
 						open: { request = $0 },
 						notYet: { notYetDay = today.text }
 					)
+					FriendsSection()
 				}
 				.padding(.horizontal, 22)
 				.padding(.vertical, 12)
 			}
+			.refreshable { await friends?.refresh() }
 		}
 		.logCover($request)
 		.storageAlert($failure)

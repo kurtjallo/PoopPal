@@ -69,6 +69,16 @@ struct SupabaseServer: AccountServer {
 		}
 	}
 
+	func saveSharingPaused(_ isPaused: Bool, of owner: UUID) async throws {
+		nonisolated struct Row: Decodable { let sharing_paused: Bool }
+		try await signedIn(as: owner) {
+			let rows: [Row] = try await client.from("profiles").update(["sharing_paused": isPaused])
+				.eq("id", value: owner).select("sharing_paused").execute().value
+			// The answer proves the change.
+			guard rows.first?.sharing_paused == isPaused else { throw ServerError.unavailable }
+		}
+	}
+
 	func upload(_ entry: LogEntry, owner: UUID) async throws {
 		try await signedIn(as: owner) {
 			try await client.from("entries")
@@ -118,7 +128,7 @@ struct SupabaseServer: AccountServer {
 
 	/// Renews an expired login first. Without this step, the client would send the request with no login.
 	@discardableResult
-	private func signedIn<Value>(as owner: UUID, _ call: () async throws -> Value) async throws -> Value {
+	func signedIn<Value>(as owner: UUID, _ call: () async throws -> Value) async throws -> Value {
 		try await translatingErrors {
 			guard try await client.auth.session.user.id == owner else { throw ServerError.signedOut }
 			return try await call()
@@ -142,6 +152,9 @@ struct SupabaseServer: AccountServer {
 		case FunctionsError.httpError(code: 401, _): .signedOut
 		// Postgres error classes 22 and 23 are about the data itself.
 		case let error as PostgrestError where ["22", "23"].contains(error.code?.prefix(2)): .refused
+		case let error as PostgrestError where error.message == "profile_required": .signedOut
+		// The database functions say no with this code, for example for an invite that does not work.
+		case let error as PostgrestError where error.code == "P0001": .refused
 		default: .unavailable
 		}
 	}

@@ -24,6 +24,22 @@ final class FakeServer: AccountServer {
 	var beforeUpload: (() async throws -> Void)?
 	var beforeDownload: (() throws -> Void)?
 
+	/// Reads fail with this, but changes still work.
+	var readFailure: ServerError?
+	/// Runs after the server has made its answer, and before the answer arrives.
+	var beforeProfileArrives: (() async throws -> Void)?
+	var beforeFriendsArrive: (() async throws -> Void)?
+
+	/// What each person shares: owner, then viewer.
+	var levels: [UUID: [UUID: ShareLevel]] = [:]
+	/// What a friend at the `times` level sees.
+	var times: [UUID: Friend.Sharing] = [:]
+	/// Open invites, by code.
+	var invites: [String: UUID] = [:]
+	var blocks: [UUID: Set<UUID>] = [:]
+	var reports: [(reported: UUID, reason: String)] = []
+	var acceptedCodes: [String] = []
+
 	private(set) var uploads: [(owner: UUID, id: UUID)] = []
 	private(set) var notifications = 0
 	private(set) var appleCodes: [String?] = []
@@ -41,7 +57,10 @@ final class FakeServer: AccountServer {
 
 	func profile(of owner: UUID) async throws -> Profile? {
 		try check(owner)
-		return people[owner]?.profile
+		if let readFailure { throw readFailure }
+		let answer = people[owner]?.profile
+		try await beforeProfileArrives?()
+		return answer
 	}
 
 	func saveProfile(of owner: UUID, name: String, timeZone: String) async throws {
@@ -52,6 +71,12 @@ final class FakeServer: AccountServer {
 	func saveTimeZone(_ timeZone: String, of owner: UUID) async throws {
 		try check(owner)
 		people[owner]?.profile?.timeZone = timeZone
+	}
+
+	func saveSharingPaused(_ isPaused: Bool, of owner: UUID) async throws {
+		try check(owner)
+		people[owner]?.profile?.isSharingPaused = isPaused
+		if losesAnswers { throw ServerError.noConnection }
 	}
 
 	func upload(_ entry: LogEntry, owner: UUID) async throws {
@@ -92,7 +117,7 @@ final class FakeServer: AccountServer {
 		return appleCode != nil
 	}
 
-	private func check(_ owner: UUID) throws {
+	func check(_ owner: UUID) throws {
 		if let failure { throw failure }
 		guard signedInUser == owner else { throw ServerError.signedOut }
 	}

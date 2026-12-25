@@ -16,6 +16,11 @@ enum LogRequest: Identifiable {
 	}
 }
 
+extension EnvironmentValues {
+	/// True while a log screen is open.
+	@Entry var isLogging = Binding.constant(false)
+}
+
 extension View {
 	/// Opens the log flow over the whole screen. Every tab uses this, so none can skip a health question.
 	func logCover(_ request: Binding<LogRequest?>) -> some View {
@@ -29,14 +34,19 @@ private struct LogCover: ViewModifier {
 	@Environment(EntryStore.self) private var store
 	@Environment(LoggedEveryPoopAnswer.self) private var loggedEveryPoop
 	@Environment(\.timeZone) private var timeZone
+	@Environment(\.isLogging) private var isLogging
 
 	func body(content: Content) -> some View {
 		content.fullScreenCover(item: $request) { request in
-			switch request {
-			case .poop(let day): LogFlowView(at: day?.noon(in: timeZone), followUp: followUp, onSave: store.save)
-			case .checkIn(let day): CheckInView(at: day?.noon(in: timeZone), followUp: followUp, onSave: store.save)
-			case .edit(let entry): LogFlowView(editing: entry, followUp: followUp, onSave: store.save)
+			Group {
+				switch request {
+				case .poop(let day): LogFlowView(at: day?.noon(in: timeZone), followUp: followUp, onSave: store.save)
+				case .checkIn(let day): CheckInView(at: day?.noon(in: timeZone), followUp: followUp, onSave: store.save)
+				case .edit(let entry): LogFlowView(editing: entry, followUp: followUp, onSave: store.save)
+				}
 			}
+			.onAppear { isLogging.wrappedValue = true }
+			.onDisappear { isLogging.wrappedValue = false }
 		}
 	}
 

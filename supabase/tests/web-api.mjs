@@ -4,7 +4,7 @@
 const simulator = Deno.args[0] ?? 'iPhone 17';
 const name = `pooppal-web-api-${crypto.randomUUID().slice(0, 8)}`;
 const secret = crypto.randomUUID() + crypto.randomUUID();
-const people = [1, 2, 3, 4].map((number) => `00000000-0000-4000-8000-00000000000${number}`);
+const people = [1, 2, 3, 4, 5, 6].map((number) => `00000000-0000-4000-8000-00000000000${number}`);
 
 async function run(command, args, { input, inherit = false, env } = {}) {
 	const child = new Deno.Command(command, {

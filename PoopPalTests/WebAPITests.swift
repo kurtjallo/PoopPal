@@ -104,6 +104,64 @@ struct WebAPITests {
 		#expect(second.entries == before)
 	}
 
+	@Test func `two people become friends, share, pause, report, and block`() async throws {
+		let (alex, alexID) = try person(5)
+		let (bo, boID) = try person(6)
+		func bosView() async throws -> Friend { try #require(try await bo.friends(of: boID).first) }
+
+		await #expect(throws: ServerError.signedOut) { try await alex.createInvite(owner: alexID) }
+		try await alex.saveProfile(of: alexID, name: "Alex", timeZone: "UTC")
+		try await bo.saveProfile(of: boID, name: "Bo", timeZone: "UTC")
+		#expect(try await bo.friends(of: boID).isEmpty)
+
+		let code = try await alex.createInvite(owner: alexID)
+		let link = try #require(InviteLinks(domain: nil).link(for: code))
+		#expect(InviteLinks(domain: nil).open(link) == .code(code))
+		await #expect(throws: ServerError.refused) { try await alex.acceptInvite(code, owner: alexID) }
+		await #expect(throws: ServerError.refused) { try await bo.acceptInvite("wrong", owner: boID) }
+		try await bo.acceptInvite(code, owner: boID)
+		await #expect(throws: ServerError.refused) { try await bo.acceptInvite(code, owner: boID) }
+		#expect(try await bosView() == Friend(id: alexID, name: "Alex", myLevel: .times, sharing: .times([], last: nil)))
+
+		// Now is always today, also just after midnight.
+		let poop = Poop(shape: .smoothSnake, size: .medium, color: .brown)
+		let now = Date(timeIntervalSince1970: Date.now.timeIntervalSince1970.rounded(.down) + 0.125)
+		try await alex.upload(LogEntry(kind: .poop(poop), occurredAt: now), owner: alexID)
+		#expect(try await bosView().sharing == .times([SharedPoop(date: now)], last: now))
+		try await alex.setLevel(.details, for: boID, owner: alexID)
+		#expect(try await bosView().sharing == .times([SharedPoop(date: now, details: poop)], last: now))
+		try await alex.setLevel(.yesNo, for: boID, owner: alexID)
+		#expect(try await bosView().sharing == .yesNo(poopedToday: true))
+		#expect(try await alex.friends(of: alexID).first?.myLevel == .yesNo)
+		try await alex.setLevel(.off, for: boID, owner: alexID)
+		#expect(try await bosView().sharing == .nothing)
+		try await alex.setLevel(.times, for: boID, owner: alexID)
+		try await alex.saveSharingPaused(true, of: alexID)
+		#expect(try await alex.profile(of: alexID)?.isSharingPaused == true)
+		#expect(try await bosView().sharing == .nothing)
+		try await alex.saveSharingPaused(false, of: alexID)
+
+		for _ in 0..<10 { try await bo.report(alexID, reason: "Rude name", owner: boID) }
+		await #expect(throws: ServerError.refused) { try await bo.report(alexID, reason: "Again", owner: boID) }
+
+		let second = try await bo.createInvite(owner: boID)
+		try await alex.block(boID, owner: alexID)
+		#expect(try await bo.friends(of: boID).isEmpty)
+		#expect(try await alex.blockedPeople(of: alexID) == [boID])
+		#expect(try await bo.blockedPeople(of: boID).isEmpty)
+		await #expect(throws: ServerError.refused) { try await alex.acceptInvite(second, owner: alexID) }
+		await #expect(throws: ServerError.refused) { try await alex.setLevel(.times, for: boID, owner: alexID) }
+		try await alex.unblock(boID, owner: alexID)
+		#expect(try await alex.blockedPeople(of: alexID).isEmpty)
+		try await alex.acceptInvite(second, owner: alexID)
+		#expect(try await alex.friends(of: alexID).map(\.name) == ["Bo"])
+		try await bo.removeFriend(alexID, owner: boID)
+		#expect(try await alex.friends(of: alexID).isEmpty)
+
+		for _ in 0..<10 { _ = try await bo.createInvite(owner: boID) }
+		await #expect(throws: ServerError.refused) { try await bo.createInvite(owner: boID) }
+	}
+
 	private func entries(_ server: SupabaseServer, _ owner: UUID) async throws -> [LogEntry?] {
 		try await server.entries(of: owner, after: nil).map(\.entry)
 	}
