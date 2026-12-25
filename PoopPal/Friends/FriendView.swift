@@ -16,8 +16,9 @@ struct FriendView: View {
 		.onChange(of: friends.friend(id) == nil) { _, isGone in
 			if isGone { dismiss() }
 		}
-		.navigationTitle(friends.friend(id)?.name ?? "Friend")
-		.navigationBarTitleDisplayMode(.inline)
+		.frame(maxWidth: .infinity, maxHeight: .infinity)
+		.background(.screen)
+		.pageBar(friends.friend(id)?.name ?? "Friend", color: .teal)
 		.tint(.action)
 	}
 }
@@ -37,31 +38,28 @@ private struct FriendDetails: View {
 	@State private var errorText: String?
 
 	var body: some View {
-		List {
-			Section {
+		CardPage {
+			CardGroup(title: "What \(friend.name) shares with you", note: updateNote) {
 				TimelineView(.everyMinute) { _ in
 					TheirPoops(friend: friend, words: FriendWords(now: .now, loadedAt: loadedAt, timeZone: timeZone))
 				}
-			} header: {
-				Text("What \(friend.name) shares with you")
-			} footer: {
-				if friends.refreshError != nil {
-					Text("Last updated: \(FriendWords(now: .now, loadedAt: loadedAt, timeZone: timeZone).time(loadedAt)).")
+				.cardRow()
+			}
+			CardGroup(title: "What you share with \(friend.name)", note: levelFooter) {
+				ForEach(ShareLevel.allCases, id: \.self, content: levelRow)
+			}
+			CardGroup {
+				Button { question = .remove } label: {
+					TileLabel(title: "Remove friend", symbol: "person.fill.badge.minus", color: .tileOrange)
+				}
+				Button { isReporting = true } label: {
+					TileLabel(title: "Report", symbol: "exclamationmark.bubble.fill", color: .headerPurple)
+				}
+				Button { question = .block } label: {
+					TileLabel(title: "Block", symbol: "hand.raised.fill", color: .tilePink)
 				}
 			}
-			Section {
-				ForEach(ShareLevel.allCases, id: \.self, content: levelRow)
-			} header: {
-				Text("What you share with \(friend.name)")
-			} footer: {
-				Text(levelFooter)
-			}
-			Section {
-				Button("Remove friend", systemImage: "person.badge.minus") { question = .remove }
-				Button("Report", systemImage: "exclamationmark.bubble") { isReporting = true }
-				Button("Block", systemImage: "hand.raised", role: .destructive) { question = .block }
-					.foregroundStyle(.red)
-			}
+			.buttonStyle(.row)
 		}
 		.disabled(isBusy)
 		.overlay { if isBusy { ProgressView().controlSize(.large) } }
@@ -84,6 +82,11 @@ private struct FriendDetails: View {
 		}
 	}
 
+	private var updateNote: String? {
+		if friends.refreshError == nil { return nil }
+		return "Last updated: \(FriendWords(now: .now, loadedAt: loadedAt, timeZone: timeZone).time(loadedAt))."
+	}
+
 	private var levelFooter: String {
 		let rule = "The examples are for a day with poops at \(Self.exampleTimes). Your symptoms are never shared."
 		guard friends.account.profile?.isSharingPaused == true else { return rule }
@@ -101,22 +104,23 @@ private struct FriendDetails: View {
 		Button { set(level) } label: {
 			HStack(spacing: 12) {
 				VStack(alignment: .leading, spacing: 3) {
-					Text(level.title).font(.headline).foregroundStyle(.cocoa)
+					Text(level.title).font(.cardTitle).foregroundStyle(level == friend.myLevel ? .action : .cocoa)
 					Text("\(friend.name) sees: \u{201C}\(level.example())\u{201D}")
 					if let note = level.note { Text(note) }
 				}
-				.font(.subheadline)
+				.font(.supporting)
 				.foregroundStyle(.mutedText)
+				.multilineTextAlignment(.leading)
 				.frame(maxWidth: .infinity, alignment: .leading)
 				if friends.levelChanges[friend.id] == level {
 					ProgressView()
 				} else if friend.myLevel == level {
-					Image(systemName: "checkmark").font(.headline).foregroundStyle(.action)
+					Image(systemName: "checkmark.circle.fill").font(.system(size: 26, weight: .bold)).foregroundStyle(.action)
 				}
 			}
-			.contentShape(.rect)
 		}
-		.buttonStyle(.plain)
+		.buttonStyle(.row)
+		.background(friend.myLevel == level ? .actionSoft : .clear)
 		.disabled(friends.levelChanges[friend.id] != nil)
 		.accessibilityElement(children: .combine)
 		.accessibilityAddTraits(friend.myLevel == level ? .isSelected : [])
@@ -153,25 +157,30 @@ private struct TheirPoops: View {
 	let friend: Friend
 	let words: FriendWords
 
+	@Environment(\.dynamicTypeSize) private var textSize
+
 	var body: some View {
+		let layout = textSize.isAccessibilitySize
+			? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+			: AnyLayout(HStackLayout(spacing: 14))
 		VStack(alignment: .leading, spacing: 10) {
-			HStack(spacing: 14) {
+			layout {
 				FriendFace(friend: friend)
 				VStack(alignment: .leading, spacing: 2) {
-					Text(words.summary(of: friend.sharing)).font(.headline)
+					Text(words.summary(of: friend.sharing)).font(.cardTitle)
 					if let last = words.lastTime(of: friend.sharing) {
-						Text(last).font(.subheadline).foregroundStyle(.mutedText)
+						Text(last).font(.supporting).foregroundStyle(.mutedText)
 					}
 				}
 			}
 			.accessibilityElement(children: .combine)
 			ForEach(Array(detailed.enumerated()), id: \.offset) { _, poop in
-				HStack(spacing: 14) {
+				layout {
 					StoolShapeArt(shape: poop.details.shape, size: poop.details.size, color: poop.details.color)
-						.frame(width: 60, height: 34)
+						.frame(width: 54)
 					VStack(alignment: .leading, spacing: 2) {
-						Text(words.time(poop.date)).font(.subheadline.bold())
-						Text(poop.details.words).font(.subheadline).foregroundStyle(.mutedText)
+						Text(words.time(poop.date)).font(.cardTitle)
+						Text(poop.details.words).font(.supporting).foregroundStyle(.mutedText)
 					}
 				}
 				.accessibilityElement(children: .combine)

@@ -17,6 +17,10 @@
 	</array>
 	<key>InviteDomain</key>
 	<string>$(INVITE_DOMAIN)</string>
+	<key>UIAppFonts</key>
+	<array>
+		<string>Baloo2-ExtraBold.ttf</string>
+	</array>
 	<key>SupabaseURL</key>
 	<string>$(SUPABASE_URL)</string>
 	<key>SupabasePublishableKey</key>

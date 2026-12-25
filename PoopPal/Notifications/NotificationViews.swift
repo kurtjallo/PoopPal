@@ -9,8 +9,8 @@ struct NotificationOffer: View {
 
 	var body: some View {
 		if notifications.isUnanswered {
-			VStack(alignment: .leading, spacing: 8) {
-				Text("Know when a friend has an update?").font(.cardTitle)
+			VStack(alignment: .leading, spacing: 10) {
+				Text("Know when a friend has an update?").font(.heading)
 				Text(explanation).font(.supporting).foregroundStyle(.mutedText)
 				Button("Turn on notifications") { Task { await notifications.turnOn() } }
 					.buttonStyle(.main)
@@ -20,8 +20,7 @@ struct NotificationOffer: View {
 			.disabled(notifications.isChanging)
 			.foregroundStyle(.cocoa)
 			.padding(16)
-			.background(.softCard, in: .rect(cornerRadius: 20))
-			.padding(.vertical, 8)
+			.chunky(.sun)
 		}
 	}
 }
@@ -32,25 +31,30 @@ struct NotificationSection: View {
 	@Environment(\.openURL) private var openURL
 
 	var body: some View {
-		Section {
+		CardGroup(note: note) {
 			if notifications.isChanging {
-				LabeledContent("Friend updates") { ProgressView() }.frame(minHeight: 31)
+				LabeledContent { ProgressView() } label: { label }.cardRow()
 			} else {
-				Toggle("Friend updates", isOn: Binding { notifications.isOn } set: { isOn in
+				Toggle(isOn: Binding { notifications.isOn } set: { isOn in
 					Task { if isOn { await notifications.turnOn() } else { await notifications.turnOff() } }
-				})
+				}) { label }
+				.tint(.actionFill)
 				.disabled(!hasFriends && !notifications.isOn)
+				.cardRow()
 			}
 			if notifications.isBlockedByPhone {
-				Button("Open iPhone settings", systemImage: "gear") {
+				Button {
 					if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+				} label: {
+					TileLabel(title: "Open iPhone settings", symbol: "gearshape.fill", color: .headerPurple)
 				}
+				.buttonStyle(.row)
 			}
-		} header: {
-			Text("Notifications")
-		} footer: {
-			Text(note)
 		}
+	}
+
+	private var label: some View {
+		TileLabel(title: "Friend updates", symbol: "bell.fill", color: .tilePink)
 	}
 
 	private var note: String {

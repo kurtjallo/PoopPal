@@ -5,26 +5,22 @@ struct InvitePoints: View {
 	var isSharingPaused = false
 
 	var body: some View {
-		point(
-			"What they see", "eye",
-			"How many times you pooped today, and the time of each. If there are none today, they see the time of your last poop."
-				+ (isSharingPaused ? " Sharing is paused now, so this starts when you turn it on again." : "")
-		)
-		point("What you see", "person.2", "The same about them.")
-		point("What stays private", "lock", "Shape, size, and color, unless you choose to share them. Symptoms are never shared.")
-		point("You stay in control", "slider.horizontal.3", "You can share less, pause, or remove a friend at any time.")
-	}
-
-	private func point(_ title: String, _ symbol: String, _ text: String) -> some View {
-		Label {
-			VStack(alignment: .leading, spacing: 4) {
-				Text(title).font(.headline)
-				Text(text).font(.subheadline).foregroundStyle(.mutedText)
-			}
-		} icon: {
-			Image(systemName: symbol).foregroundStyle(.action)
+		CardGroup {
+			PointRow(
+				title: "What they see", symbol: "eye.fill",
+				text: "How many times you pooped today, and the time of each. If there are none today, they see the time of your last poop."
+					+ (isSharingPaused ? " Sharing is paused now, so this starts when you turn it on again." : "")
+			)
+			PointRow(title: "What you see", symbol: "person.2.fill", text: "The same about them.")
+			PointRow(
+				title: "What stays private", symbol: "lock.fill",
+				text: "Shape, size, and color, unless you choose to share them. Symptoms are never shared."
+			)
+			PointRow(
+				title: "You stay in control", symbol: "slider.horizontal.3",
+				text: "You can share less, pause, or remove a friend at any time."
+			)
 		}
-		.accessibilityElement(children: .combine)
 	}
 }
 
@@ -40,34 +36,27 @@ struct InviteView: View {
 
 	var body: some View {
 		NavigationStack {
-			List {
-				Section {
-					InvitePoints(isSharingPaused: friends.account.profile?.isSharingPaused == true)
-				} header: {
-					MascotView(pose: .friends)
-						.frame(maxWidth: .infinity)
-						.padding(.bottom, 12)
-				} footer: {
-					Text("The link works once and expires after 48 hours. Anyone who has it can use it, so send it to one person.")
-				}
+			CardPage {
+				MascotView(mood: .friends)
+					.frame(maxWidth: .infinity, maxHeight: 170)
+				InvitePoints(isSharingPaused: friends.account.profile?.isSharingPaused == true)
+				Text("The link works once and expires after 48 hours. Anyone who has it can use it, so send it to one person.")
+					.font(.supporting)
+					.foregroundStyle(.mutedText)
 			}
-			.navigationTitle("Add a friend")
-			.safeAreaInset(edge: .bottom) {
-				VStack(spacing: 8) {
-					if friends.owner == nil {
-						Text("You need an account to add a friend.").font(.footnote)
-						Button("Sign in") { isSigningIn = true }.buttonStyle(.main)
-					} else if link != nil {
-						Text("Your link is ready. If you close this screen, you need a new one.")
-							.font(.footnote)
-							.multilineTextAlignment(.center)
-						Button("Send the link") { isSharing = true }.buttonStyle(.main)
-					} else {
-						Button("Create a link", action: create).buttonStyle(.main).disabled(isBusy)
-					}
+			.pageBar("Invite a friend")
+			.bottomBar {
+				if friends.owner == nil {
+					Text("You need an account to add a friend.").font(.supporting)
+					Button("Sign in") { isSigningIn = true }.buttonStyle(.main)
+				} else if link != nil {
+					Text("Your link is ready. Send it now, because the app cannot show it again.")
+						.font(.supporting)
+						.multilineTextAlignment(.center)
+					Button("Send the link") { isSharing = true }.buttonStyle(.main)
+				} else {
+					Button("Create a link", action: create).buttonStyle(.main).disabled(isBusy)
 				}
-				.padding()
-				.background(.bar)
 			}
 			.overlay { if isBusy { ProgressView().controlSize(.large) } }
 			.toolbar {

@@ -11,7 +11,7 @@ struct CalmResult: View {
 	var body: some View {
 		VStack(spacing: 24) {
 			Label("Your log is saved", systemImage: "checkmark.circle.fill")
-				.font(.cardTitle)
+				.font(.heading)
 				.accessibilityAddTraits(.isHeader)
 				.accessibilityFocused($titleFocused)
 			ForEach(advice) { AdviceCard(advice: $0) }

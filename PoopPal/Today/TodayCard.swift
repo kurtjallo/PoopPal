@@ -1,6 +1,6 @@
 import Foundation
 
-/// What your own card on the dashboard shows.
+/// What Home shows about today.
 nonisolated enum TodayCard: Hashable, Sendable {
 	case question
 	/// You tapped **Not yet** today.

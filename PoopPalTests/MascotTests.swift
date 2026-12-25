@@ -33,10 +33,18 @@ struct MascotTests {
 		#expect(!allowsMascot([poop(.pebbles, daysAgo: 1), poop(.pebbles, daysAgo: 2)]))
 	}
 
-	@Test(arguments: MascotView.Pose.allCases)
-	func `the picture is small at the largest text sizes`(pose: MascotView.Pose) {
-		for size in DynamicTypeSize.allCases where size.isAccessibilitySize {
-			#expect(pose.width(at: size) <= 100)
-		}
+	@Test func `the character stays away when a log with a health answer does not save`() {
+		#expect(poop(daysAgo: 0).allowsMascot)
+		#expect(!poop(daysAgo: 0, [.fever]).allowsMascot)
+		#expect(!poop(.smoothSnake, .black, daysAgo: 0).allowsMascot)
+		#expect(!poop(.smoothSnake, .red, daysAgo: 0).answering(.food).allowsMascot)
+		#expect(!LogEntry(kind: .checkIn, occurredAt: now, symptoms: [.fever]).allowsMascot)
+	}
+
+	@Test func `the picture shrinks and then goes away next to very large text`() {
+		#expect(MascotView.maxHeight(at: .accessibility1) <= 110)
+		#expect(MascotView.isShown(at: .accessibility2))
+		#expect(!MascotView.isShown(at: .accessibility3))
+		#expect(!MascotView.isShown(at: .accessibility5))
 	}
 }

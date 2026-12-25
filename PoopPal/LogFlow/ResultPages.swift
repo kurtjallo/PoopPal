@@ -14,37 +14,30 @@ struct DonePage: View {
 	let close: () -> Void
 
 	@State private var editor: Editor?
+	@Environment(\.dynamicTypeSize) private var textSize
 
 	var body: some View {
-		CenteredPage {
+		Group {
 			if let calmContent = followUp($entry) {
-				calmContent
-			} else {
-				Celebration(title: title, isCheckIn: entry.poop == nil)
-			}
-			VStack(spacing: 4) {
-				Text(entry.summary)
-					.font(.supporting)
-					.foregroundStyle(.mutedText)
-				Button { editor = .time } label: {
-					Label(entry.occurredAt.relativeText, systemImage: "pencil")
-						.labelStyle(TrailingIconStyle())
-						.font(.supporting)
-						.foregroundStyle(.action)
-						.frame(minHeight: 44)
-						.contentShape(.rect)
+				CenteredPage {
+					calmContent
+					entryCard(.card)
+				} buttons: {
+					buttons(quietColor: .mutedText)
 				}
-				.accessibilityLabel("Time: \(entry.occurredAt.relativeText)")
-				.accessibilityHint("Changes the time")
+			} else if entry.poop == nil {
+				CenteredPage {
+					SavedCheckIn(title: title)
+					entryCard(.card)
+				} buttons: {
+					buttons(quietColor: .mutedText)
+				}
+			} else {
+				CelebrationPage(title: title) {
+					entryCard(.onYellow)
+					buttons(quietColor: .onHeader)
+				}
 			}
-			.multilineTextAlignment(.center)
-		} buttons: {
-			Button("Done", action: close)
-				.buttonStyle(.main)
-			Button(entry.symptoms.isEmpty ? "Add symptoms" : "Change symptoms") {
-				if entry.poop == nil { changeCheckIn() } else { editor = .symptoms }
-			}
-				.buttonStyle(.quiet)
 		}
 		.sheet(item: $editor) { editor in
 			switch editor {
@@ -68,6 +61,42 @@ struct DonePage: View {
 		}
 	}
 
+	/// What you logged. A tap changes the time.
+	private func entryCard(_ look: ChunkyLook) -> some View {
+		Button { editor = .time } label: {
+			HStack(spacing: 14) {
+				if !textSize.isAccessibilitySize {
+					EntryTile(entry: entry, color: look.edge == ChunkyLook.onYellow.edge ? .sunSoft : .line)
+				}
+				VStack(alignment: .leading, spacing: 2) {
+					Text(entry.summary)
+					Text(entry.occurredAt.relativeText)
+						.font(.supporting)
+						.foregroundStyle(.mutedText)
+				}
+				.multilineTextAlignment(.leading)
+				.frame(maxWidth: .infinity, alignment: .leading)
+				Image(systemName: "pencil")
+					.font(.system(size: 18, weight: .black))
+					.foregroundStyle(.action)
+			}
+			.padding(.horizontal, 14)
+			.padding(.vertical, 12)
+		}
+		.buttonStyle(.card(look))
+		.accessibilityLabel("\(entry.summary). Time: \(entry.occurredAt.relativeText)")
+		.accessibilityHint("Changes the time")
+	}
+
+	@ViewBuilder private func buttons(quietColor: Color) -> some View {
+		Button("Done", action: close)
+			.buttonStyle(.main)
+		Button(entry.symptoms.isEmpty ? "Add symptoms" : "Change symptoms") {
+			if entry.poop == nil { changeCheckIn() } else { editor = .symptoms }
+		}
+		.buttonStyle(.quiet(quietColor))
+	}
+
 	private var title: String {
 		if isEditing {
 			"Changes saved"
@@ -79,32 +108,49 @@ struct DonePage: View {
 	}
 }
 
-private struct Celebration: View {
+/// The big yellow moment after a log.
+private struct CelebrationPage<Actions: View>: View {
 	let title: String
-	let isCheckIn: Bool
+	@ViewBuilder let actions: Actions
 
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 	@AccessibilityFocusState private var titleFocused: Bool
 	@State private var hasAppeared = false
+	@State private var titleHeight: CGFloat = 75
+	@State private var actionsHeight: CGFloat = 240
+	@Environment(\.dynamicTypeSize) private var textSize
 
 	var body: some View {
-		VStack(spacing: 24) {
-			if isCheckIn {
-				Image(systemName: "checkmark.circle.fill")
-					.font(.system(size: 72))
-					.foregroundStyle(.action)
-					.accessibilityHidden(true)
-			} else {
-				MascotView(pose: .celebrating)
-					.scaleEffect(hasAppeared || reduceMotion ? 1 : 0.9)
-					.animation(.spring(duration: 0.35, bounce: 0.35), value: hasAppeared)
+		let wordsHeight = titleHeight + actionsHeight
+		let isShown = hasAppeared || reduceMotion
+		GeometryReader { space in
+			ScrollView {
+				VStack(spacing: 0) {
+					Text(title)
+						.font(.baloo(title.count > 8 ? 44 : 60, .largeTitle))
+						.foregroundStyle(.onHeader)
+						.multilineTextAlignment(.center)
+						// A single long word would break in the middle.
+						.lineLimit(title.contains(" ") ? nil : 1)
+						.minimumScaleFactor(0.4)
+						.accessibilityAddTraits(.isHeader)
+						.accessibilityFocused($titleFocused)
+						.fixedSize(horizontal: false, vertical: true)
+						.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { titleHeight = $0 }
+						.scaleEffect(isShown ? 1 : 0.7)
+					MascotView(mood: .celebrating)
+						.frame(height: textSize.isAccessibilitySize ? nil : max(180, space.size.height - wordsHeight))
+						.scaleEffect(isShown ? 1 : 0.7, anchor: .bottom)
+					VStack(spacing: 14) { actions }
+						.padding(.vertical, 12)
+						.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { actionsHeight = $0 }
+				}
+				.padding(.horizontal, 22)
+				.frame(maxWidth: .infinity)
 			}
-			Text(title)
-				.font(.system(.largeTitle, design: .rounded, weight: .heavy))
-				.multilineTextAlignment(.center)
-				.accessibilityAddTraits(.isHeader)
-				.accessibilityFocused($titleFocused)
+			.scrollBounceBehavior(.basedOnSize)
 		}
+		.animation(.spring(duration: 0.45, bounce: 0.45), value: hasAppeared)
 		.onAppear {
 			hasAppeared = true
 			titleFocused = true
@@ -112,24 +158,50 @@ private struct Celebration: View {
 	}
 }
 
+private struct SavedCheckIn: View {
+	let title: String
+	@AccessibilityFocusState private var titleFocused: Bool
+
+	var body: some View {
+		VStack(spacing: 16) {
+			Image(systemName: "checkmark.circle.fill")
+				.font(.system(size: 84, weight: .bold))
+				.foregroundStyle(.actionFill)
+				.accessibilityHidden(true)
+			Text(title)
+				.font(.largeHeader)
+				.multilineTextAlignment(.center)
+				.accessibilityAddTraits(.isHeader)
+				.accessibilityFocused($titleFocused)
+		}
+		.onAppear { titleFocused = true }
+	}
+}
+
 struct NotSavedPage: View {
 	let isRepeat: Bool
+	/// False if the log holds a health answer.
+	let showsMascot: Bool
 	let retry: () -> Void
 
 	@AccessibilityFocusState private var titleFocused: Bool
 
 	var body: some View {
 		CenteredPage {
-			Image(systemName: "exclamationmark.triangle.fill")
-				.font(.system(size: 60))
-				.foregroundStyle(.mutedText)
-				.accessibilityHidden(true)
+			if showsMascot {
+				MascotView(mood: .oops).frame(height: 240)
+			} else {
+				Image(systemName: "exclamationmark.triangle.fill")
+					.font(.system(size: 60))
+					.foregroundStyle(.mutedText)
+					.accessibilityHidden(true)
+			}
 			Text(isRepeat ? "Still not saved" : "That did not save")
 				.font(.screenTitle)
 				.accessibilityAddTraits(.isHeader)
 				.accessibilityFocused($titleFocused)
 			Text("Your answers are still here. Keep this screen open and try again.")
-				.font(.supporting)
+				.font(.reading)
 				.foregroundStyle(.mutedText)
 		} buttons: {
 			Button("Try again", action: retry)
@@ -148,14 +220,8 @@ private struct EditorSheet<Content: View>: View {
 
 	var body: some View {
 		QuestionPage(title) { content }
-			.padding(.top, 16)
-			.safeAreaInset(edge: .bottom, spacing: 0) {
-				Button("Done") { dismiss() }
-					.buttonStyle(.main)
-					.padding(.horizontal, 22)
-					.padding(.vertical, 12)
-					.background(.screen)
-			}
+			.padding(.top, 24)
+			.bottomBar { Button("Done") { dismiss() }.buttonStyle(.main) }
 			.background(.screen)
 			.foregroundStyle(.cocoa)
 			.presentationDragIndicator(.visible)
@@ -175,22 +241,13 @@ private struct CenteredPage<Content: View, Buttons: View>: View {
 					VStack(spacing: 20) { content }
 						.fixedSize(horizontal: false, vertical: true)
 					Spacer(minLength: 24)
-					VStack(spacing: 4) { buttons }
+					VStack(spacing: 14) { buttons }
 				}
 				.padding(.horizontal, 22)
 				.padding(.vertical, 12)
 				.frame(maxWidth: .infinity, minHeight: space.size.height)
 			}
 			.scrollBounceBehavior(.basedOnSize)
-		}
-	}
-}
-
-private struct TrailingIconStyle: LabelStyle {
-	func makeBody(configuration: Configuration) -> some View {
-		HStack(spacing: 8) {
-			configuration.title
-			configuration.icon
 		}
 	}
 }

@@ -5,6 +5,7 @@ struct EntryRow: View {
 	let entry: LogEntry
 	/// The day this list is about. If travel moved the time to another day, the row shows that date too.
 	var listedOn: LocalDay?
+	var tile = Color.actionSoft
 
 	@Environment(\.dynamicTypeSize) private var typeSize
 	@Environment(\.timeZone) private var timeZone
@@ -12,18 +13,9 @@ struct EntryRow: View {
 	var body: some View {
 		let layout = typeSize.isAccessibilitySize
 			? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-			: AnyLayout(HStackLayout(spacing: 16))
+			: AnyLayout(HStackLayout(spacing: 14))
 		layout {
-			if let poop = entry.poop {
-				StoolShapeArt(shape: poop.shape, size: poop.size, color: poop.color)
-					.frame(width: 70, height: 40)
-			} else {
-				Image(systemName: "list.clipboard")
-					.font(.title2)
-					.foregroundStyle(.action)
-					.frame(width: 70, height: 40)
-					.accessibilityHidden(true)
-			}
+			EntryTile(entry: entry, color: tile)
 			VStack(alignment: .leading, spacing: 2) {
 				Text(entry.poop == nil ? "Check-in, \(time)" : time)
 				Text(entry.summary)
@@ -32,14 +24,9 @@ struct EntryRow: View {
 			}
 			.multilineTextAlignment(.leading)
 		}
-		.padding(.horizontal, 16)
+		.padding(.horizontal, 14)
 		.padding(.vertical, 12)
 		.frame(maxWidth: .infinity, alignment: .leading)
-		.overlay {
-			if entry.poop == nil {
-				RoundedRectangle(cornerRadius: 20).strokeBorder(.action, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
-			}
-		}
 	}
 
 	private var time: String {
@@ -47,5 +34,25 @@ struct EntryRow: View {
 		return entry.occurredAt.formatted(
 			Date.FormatStyle(date: isMoved ? .abbreviated : .omitted, time: .shortened, timeZone: timeZone)
 		)
+	}
+}
+
+struct EntryTile: View {
+	let entry: LogEntry
+	let color: Color
+
+	var body: some View {
+		Group {
+			if let poop = entry.poop {
+				StoolShapeArt(shape: poop.shape, size: poop.size, color: poop.color).frame(width: 50)
+			} else {
+				Image(systemName: "list.clipboard.fill")
+					.font(.system(size: 26, weight: .bold))
+					.foregroundStyle(.action)
+			}
+		}
+		.frame(width: 58, height: 58)
+		.background(color, in: .rect(cornerRadius: 18, style: .continuous))
+		.accessibilityHidden(true)
 	}
 }

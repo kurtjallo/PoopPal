@@ -15,13 +15,12 @@ struct ReportView: View {
 
 	var body: some View {
 		NavigationStack {
-			Form {
+			CardPage {
 				if isSent { sent } else { form }
 			}
 			.disabled(isBusy)
 			.overlay { if isBusy { ProgressView().controlSize(.large) } }
-			.navigationTitle(isSent ? "Report sent" : "Report \(friend.name)")
-			.navigationBarTitleDisplayMode(.inline)
+			.pageBar(isSent ? "Report sent" : "Report \(friend.name)")
 			.toolbar {
 				ToolbarItem(placement: .cancellationAction) {
 					Button(isSent ? "Done" : "Cancel") { dismiss() }.disabled(isBusy)
@@ -42,13 +41,14 @@ struct ReportView: View {
 	private var length: Int { trimmed.unicodeScalars.count }
 
 	@ViewBuilder private var form: some View {
-		Section {
+		CardGroup(note: length > Self.maxLength
+			? "Use at most \(Self.maxLength) characters. You have \(length)."
+			: "Our team reads your report. \(friend.name) is not told. If someone is in danger, contact the police first."
+		) {
 			TextField("What happened?", text: $reason, axis: .vertical)
+				.font(.reading)
 				.lineLimit(4...10)
-		} footer: {
-			Text(length > Self.maxLength
-				? "Use at most \(Self.maxLength) characters. You have \(length)."
-				: "Our team reads your report. \(friend.name) is not told. If someone is in danger, contact the police first.")
+				.cardRow()
 		}
 		Button("Send report") {
 			run("Your report was not sent.") {
@@ -56,17 +56,18 @@ struct ReportView: View {
 				isSent = true
 			}
 		}
+		.buttonStyle(.main)
 		.disabled(!(1...Self.maxLength).contains(length))
 	}
 
 	@ViewBuilder private var sent: some View {
-		Section {
-			Text("Thank you. Our team will look at it.")
-			Text("\(friend.name) is still in your friend list.")
+		CardGroup {
+			Text("Thank you. Our team will look at it.").font(.reading).cardRow()
+			Text("\(friend.name) is still in your friend list.").font(.reading).cardRow()
 		}
-		Section {
+		CardGroup {
 			Button("Block \(friend.name) too", role: .destructive) { isBlocking = true }
-				.foregroundStyle(.red)
+				.buttonStyle(.row(.danger))
 				.confirmationDialog("Block \(friend.name)?", isPresented: $isBlocking, titleVisibility: .visible) {
 					Button("Block", role: .destructive) {
 						run("\(friend.name) was not blocked.") {

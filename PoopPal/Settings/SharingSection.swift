@@ -2,29 +2,32 @@ import SwiftUI
 
 struct SharingSection: View {
 	let account: Account
-	let friends: Friends
 	@State private var errorText: String?
 
 	var body: some View {
-		Section {
+		CardGroup(note: note) {
 			if account.isChangingPause {
-				LabeledContent("Pause sharing") { ProgressView() }
-					.frame(minHeight: 31)
+				LabeledContent { ProgressView() } label: { label }.cardRow()
 			} else if let profile = account.profile {
-				Toggle("Pause sharing", isOn: Binding { profile.isSharingPaused } set: { pause($0) })
+				Toggle(isOn: Binding { profile.isSharingPaused } set: { pause($0) }) { label }
+					.tint(.actionFill)
+					.cardRow()
 			} else {
-				LabeledContent("Pause sharing", value: "Not checked yet")
+				LabeledContent { Text("Not checked yet").font(.supporting).foregroundStyle(.mutedText) } label: { label }.cardRow()
 			}
-			NavigationLink("Blocked people") { BlockedPeopleView(friends: friends) }
-		} header: {
-			Text("Sharing")
-		} footer: {
-			Text(note)
+			NavigationLink(value: SettingsView.Page.blocked) {
+				TileLabel(title: "Blocked people", symbol: "hand.raised.fill", color: .tileOrange, opensPage: true)
+			}
+			.buttonStyle(.row)
 		}
 		.alert("The change was not confirmed", isPresented: Binding { errorText != nil } set: { if !$0 { errorText = nil } }) {
 		} message: {
 			Text(errorText ?? "")
 		}
+	}
+
+	private var label: some View {
+		TileLabel(title: "Pause sharing", symbol: "pause.fill", color: .tileTeal)
 	}
 
 	private var note: String {
@@ -56,33 +59,34 @@ struct BlockedPeopleView: View {
 	@State private var unblockFailed = false
 
 	var body: some View {
-		List {
+		CardPage {
 			if let people, !people.isEmpty {
-				Section {
+				CardGroup(note: "The names are saved only on the phone where you blocked someone.") {
 					ForEach(people) { person in
 						Button { selected = person } label: {
-							LabeledContent(name(person)) { Text("Unblock").foregroundStyle(.action) }
-								.contentShape(.rect)
+							HStack {
+								Text(name(person)).frame(maxWidth: .infinity, alignment: .leading)
+								Text("Unblock").foregroundStyle(.action)
+							}
 						}
-						.buttonStyle(.plain)
+						.buttonStyle(.row)
 						.accessibilityElement(children: .combine)
 					}
-				} footer: {
-					Text("The names are saved only on the phone where you blocked someone.")
 				}
+			} else {
+				Group {
+					if loadFailed {
+						ContentUnavailableView("Could not load the list", systemImage: "wifi.slash", description: Text("Pull down to try again."))
+					} else if people == nil {
+						ProgressView()
+					} else {
+						ContentUnavailableView("Nobody is blocked", systemImage: "hand.raised")
+					}
+				}
+				.frame(maxWidth: .infinity, minHeight: 300)
 			}
 		}
-		.overlay {
-			if loadFailed, people == nil {
-				ContentUnavailableView("Could not load the list", systemImage: "wifi.slash", description: Text("Pull down to try again."))
-			} else if people == nil {
-				ProgressView()
-			} else if people?.isEmpty == true {
-				ContentUnavailableView("Nobody is blocked", systemImage: "hand.raised")
-			}
-		}
-		.navigationTitle("Blocked people")
-		.navigationBarTitleDisplayMode(.inline)
+		.pageBar("Blocked people", color: .blue)
 		.task { await load() }
 		.refreshable { await load() }
 		.confirmationDialog(

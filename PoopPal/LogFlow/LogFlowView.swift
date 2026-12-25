@@ -59,9 +59,11 @@ private struct LogFlowScreen: View {
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 
 	var body: some View {
+		let isCelebration = celebratedEntry != nil
 		VStack(spacing: 0) {
 			LogFlowTopBar(
 				questionNumber: flow.questionNumber,
+				color: isCelebration ? .onHeader : .mutedText,
 				goBack: flow.previousStep == nil ? nil : { flow.goBack() },
 				close: { dismiss() }
 			)
@@ -71,9 +73,9 @@ private struct LogFlowScreen: View {
 			}
 			.frame(maxWidth: .infinity, maxHeight: .infinity)
 		}
-		.background(.screen)
+		.background(isCelebration ? .headerYellow : .screen)
 		.foregroundStyle(.cocoa)
-		.fontDesign(.rounded)
+		.font(.reading)
 		.tint(.action)
 		.animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: screenID)
 		.sensoryFeedback(trigger: flow.step) { _, step in
@@ -84,6 +86,16 @@ private struct LogFlowScreen: View {
 			}
 		}
 		.sensoryFeedback(.error, trigger: flow.failedSaves) { _, count in count > 0 }
+	}
+
+	private func binding(_ entry: LogEntry) -> Binding<LogEntry> {
+		Binding(get: { flow.entry ?? entry }, set: { flow.store($0, save: onSave) })
+	}
+
+	/// The saved poop, if nothing about it needs a question or advice.
+	private var celebratedEntry: LogEntry? {
+		guard case .done(let entry) = flow.step, entry.poop != nil, followUp(binding(entry)) == nil else { return nil }
+		return entry
 	}
 
 	@ViewBuilder private var content: some View {
@@ -97,10 +109,13 @@ private struct LogFlowScreen: View {
 		case .checkIn:
 			CheckInQuestion(symptoms: flow.entry?.symptoms ?? [], isNew: flow.savedEntry == nil) { flow.checkIn($0, save: onSave) }
 		case .notSaved(let entry):
-			NotSavedPage(isRepeat: flow.failedSaves > 1) { flow.store(entry, save: onSave) }
+			NotSavedPage(
+				isRepeat: flow.failedSaves > 1,
+				showsMascot: entry.allowsMascot && followUp(binding(entry)) == nil
+			) { flow.store(entry, save: onSave) }
 		case .done(let entry):
 			DonePage(
-				entry: Binding(get: { flow.entry ?? entry }, set: { flow.store($0, save: onSave) }),
+				entry: binding(entry),
 				isEditing: flow.isEditing,
 				followUp: followUp,
 				changeTime: { flow.changeTime(to: $0, save: onSave) },
@@ -125,6 +140,7 @@ private struct LogFlowScreen: View {
 
 private struct LogFlowTopBar: View {
 	let questionNumber: Int?
+	let color: Color
 	let goBack: (() -> Void)?
 	let close: () -> Void
 
@@ -133,38 +149,55 @@ private struct LogFlowTopBar: View {
 			if let goBack {
 				Button("Back", systemImage: "chevron.left", action: goBack)
 					.accessibilityLabel("Back")
+			} else {
+				closeButton
 			}
 			if let questionNumber {
-				Capsule()
-					.fill(.line)
-					.overlay(alignment: .leading) {
-						GeometryReader { space in
-							Capsule()
-								.fill(.progressYellow)
-								.frame(width: space.size.width * Double(questionNumber) / 3)
-						}
-					}
-					.frame(height: 14)
-					.padding(.leading, goBack == nil ? 12 : 0)
+				ProgressBar(part: Double(questionNumber) / 3)
+					.padding(.trailing, goBack == nil ? 12 : 0)
 					.accessibilityElement()
 					.accessibilityLabel("Question \(questionNumber) of 3")
 			} else {
 				Spacer()
 			}
-			Button("Close", systemImage: "xmark", action: close)
-				.accessibilityLabel("Close")
+			if goBack != nil { closeButton }
 		}
 		.labelStyle(TopBarIconStyle())
-		.foregroundStyle(.mutedText)
+		.foregroundStyle(color)
 		.padding(.horizontal, 10)
-		.padding(.vertical, 8)
+		.padding(.vertical, 6)
+	}
+
+	private var closeButton: some View {
+		Button("Close", systemImage: "xmark", action: close)
+			.accessibilityLabel("Close")
+	}
+}
+
+private struct ProgressBar: View {
+	let part: Double
+
+	var body: some View {
+		Capsule()
+			.fill(.line)
+			.overlay(alignment: .leading) {
+				GeometryReader { space in
+					Capsule()
+						.fill(.headerYellow)
+						.overlay(alignment: .top) {
+							Capsule().fill(.white.opacity(0.45)).frame(height: 5).padding(.horizontal, 9).padding(.top, 4)
+						}
+						.frame(width: space.size.width * part)
+				}
+			}
+			.frame(height: 18)
 	}
 }
 
 private struct TopBarIconStyle: LabelStyle {
 	func makeBody(configuration: Configuration) -> some View {
 		configuration.icon
-			.font(.system(size: 20, weight: .heavy))
+			.font(.system(size: 22, weight: .black, design: .rounded))
 			.frame(width: 44, height: 44)
 			.contentShape(.rect)
 	}

@@ -17,7 +17,7 @@ struct FrequencySection: View {
 	var body: some View {
 		VStack(alignment: .leading, spacing: 16) {
 			Text("How often you go")
-				.font(.cardTitle)
+				.font(.heading)
 				.accessibilityAddTraits(.isHeader)
 			Picker("Time shown", selection: $span) {
 				ForEach(Span.allCases, id: \.self) { Text($0.rawValue) }
@@ -89,7 +89,7 @@ private struct FrequencyChart: View {
 			yEnd: .value("Poops", poops)
 		)
 		.clipShape(UnevenRoundedRectangle(topLeadingRadius: 5, topTrailingRadius: 5))
-		.foregroundStyle(.action)
+		.foregroundStyle(.actionFill)
 	}
 
 	private var chart: some View {
@@ -161,7 +161,7 @@ struct CountBar: View {
 		Chart {
 			BarMark(x: .value("Poops", poops), y: .value("Row", ""), height: .fixed(14))
 				.clipShape(.capsule)
-				.foregroundStyle(.action)
+				.foregroundStyle(.actionFill)
 		}
 		.chartXScale(domain: 0...most)
 		.chartXAxis(.hidden)

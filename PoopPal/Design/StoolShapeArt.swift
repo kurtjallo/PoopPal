@@ -21,12 +21,12 @@ extension StoolColor {
 		}
 	}
 
-	fileprivate var crack: Color {
-		self == .black ? .white.opacity(0.45) : .black.opacity(0.4)
-	}
+	fileprivate var shade: Color { fill.mix(with: .black, by: 0.27) }
+
+	fileprivate var shine: Color { fill.mix(with: .white, by: self == .black ? 0.35 : 0.2) }
 }
 
-/// Draws one poop. It fills the space it gets, and a smaller `size` takes up less of that space.
+/// Draws one poop with a dark lower edge and a highlight. It fills the space it gets, and a smaller `size` takes up less of that space.
 /// VoiceOver skips it, so put the name next to it as text.
 struct StoolShapeArt: View {
 	let shape: StoolShape
@@ -34,11 +34,13 @@ struct StoolShapeArt: View {
 	let color: StoolColor
 
 	private static let canvas = CGSize(width: 96, height: 52)
+	/// How far the dark edge shows under the poop.
+	private static let depth = 4.0
 
 	private var scale: Double {
 		switch size {
-		case .small: 0.45
-		case .medium: 0.72
+		case .small: 0.6
+		case .medium: 0.8
 		case .large: 1
 		}
 	}
@@ -50,19 +52,51 @@ struct StoolShapeArt: View {
 			context.scaleBy(x: factor, y: factor)
 			context.translateBy(x: -Self.canvas.width / 2, y: -Self.canvas.height / 2)
 
-			let outline = shape.outline
-			context.stroke(outline, with: .color(color.edge), lineWidth: 3)
-			context.fill(outline, with: .color(color.fill))
-			if shape == .crackedLog {
-				context.stroke(
-					StoolShape.cracks,
-					with: .color(color.crack),
-					style: StrokeStyle(lineWidth: 3.5, lineCap: .round, lineJoin: .round)
-				)
-			}
+			let face = shape.outline
+			let edge = face.offsetBy(dx: 0, dy: Self.depth)
+			let line = StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round)
+			context.stroke(edge, with: .color(color.edge), lineWidth: 3)
+			context.stroke(face, with: .color(color.edge), lineWidth: 3)
+			context.fill(edge, with: .color(color.shade))
+			context.fill(face, with: .color(color.fill))
+			context.stroke(shape.highlight, with: .color(color.shine), style: line)
+			if shape == .crackedLog { context.stroke(StoolShape.cracks, with: .color(color.shade), style: line) }
 		}
 		.aspectRatio(Self.canvas, contentMode: .fit)
 		.accessibilityHidden(true)
+	}
+}
+
+/// The small poop that marks a day in the calendar.
+struct PoopSwirl: View {
+	var body: some View {
+		Canvas { context, size in
+			context.scaleBy(x: size.width / 24, y: size.height / 22)
+			context.fill(Self.outline, with: .color(.stoolBrown))
+			let shine = Path { path in
+				path.move(to: CGPoint(x: 7.5, y: 11.5))
+				path.addQuadCurve(to: CGPoint(x: 10, y: 9.5), control: CGPoint(x: 8, y: 9.8))
+				path.move(to: CGPoint(x: 4, y: 17.5))
+				path.addQuadCurve(to: CGPoint(x: 6.5, y: 16), control: CGPoint(x: 4.5, y: 16))
+			}
+			context.stroke(shine, with: .color(StoolColor.brown.shine), style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
+		}
+		.frame(width: 26, height: 24)
+		.accessibilityHidden(true)
+	}
+
+	/// In a space 24 wide and 22 high.
+	static let outline = Path { path in
+		path.move(to: CGPoint(x: 3, y: 21))
+		path.addQuadCurve(to: CGPoint(x: 1, y: 17), control: CGPoint(x: 0, y: 20))
+		path.addQuadCurve(to: CGPoint(x: 5, y: 14), control: CGPoint(x: 2, y: 14))
+		path.addQuadCurve(to: CGPoint(x: 9, y: 8), control: CGPoint(x: 3, y: 9))
+		path.addQuadCurve(to: CGPoint(x: 12, y: 1), control: CGPoint(x: 14, y: 7))
+		path.addQuadCurve(to: CGPoint(x: 17, y: 8), control: CGPoint(x: 18, y: 3))
+		path.addQuadCurve(to: CGPoint(x: 19, y: 14), control: CGPoint(x: 21, y: 9))
+		path.addQuadCurve(to: CGPoint(x: 23, y: 17.5), control: CGPoint(x: 23, y: 14))
+		path.addQuadCurve(to: CGPoint(x: 20, y: 21), control: CGPoint(x: 23, y: 21))
+		path.closeSubpath()
 	}
 }
 
@@ -71,60 +105,71 @@ private extension StoolShape {
 	var outline: Path {
 		switch self {
 		case .pebbles:
-			Self.circles([(16, 34, 9), (36, 22, 8), (46, 40, 9), (62, 24, 9), (80, 38, 8)])
+			Self.circles([(17, 34, 10), (38, 19, 10), (49, 39, 9), (66, 22, 10), (82, 37, 9)])
 		case .lumpyLog:
-			Self.circles([(18, 28, 13), (34, 24, 14), (50, 30, 14), (66, 24, 14), (80, 29, 12)])
+			Self.circles([(19, 27, 14), (35, 23, 15), (51, 29, 15), (67, 23, 15), (80, 28, 13)])
 		case .crackedLog:
-			Path(roundedRect: CGRect(x: 5, y: 14, width: 86, height: 26), cornerRadius: 13)
+			Path(roundedRect: CGRect(x: 5, y: 11, width: 86, height: 30), cornerRadius: 15)
 		case .smoothSnake:
 			Path { path in
-				path.move(to: CGPoint(x: 10, y: 36))
-				path.addCurve(48, 26, 24, 6, 38, 10)
-				path.addCurve(86, 20, 58, 42, 72, 44)
+				path.move(to: CGPoint(x: 12, y: 35))
+				path.addCurve(49, 25, 26, 4, 40, 9)
+				path.addCurve(85, 18, 58, 41, 72, 42)
 			}
-			.strokedPath(StrokeStyle(lineWidth: 17, lineCap: .round))
+			.strokedPath(StrokeStyle(lineWidth: 19, lineCap: .round))
 		case .softBlobs:
 			Path { path in
-				path.move(to: CGPoint(x: 6, y: 32))
-				path.addCurve(30, 32, 6, 20, 30, 18)
-				path.addCurve(6, 32, 30, 46, 6, 44)
-				path.closeSubpath()
-				path.move(to: CGPoint(x: 35, y: 22))
-				path.addCurve(62, 23, 35, 8, 63, 10)
-				path.addCurve(35, 22, 61, 36, 35, 36)
-				path.closeSubpath()
-				path.move(to: CGPoint(x: 60, y: 38))
-				path.addCurve(90, 38, 61, 26, 91, 26)
-				path.addCurve(60, 38, 89, 50, 59, 49)
-				path.closeSubpath()
+				path.addEllipse(in: CGRect(x: 5, y: 21, width: 30, height: 22))
+				path.addEllipse(in: CGRect(x: 33, y: 7, width: 32, height: 22))
+				path.addEllipse(in: CGRect(x: 61, y: 24, width: 30, height: 20))
 			}
 		case .mushy:
 			Path { path in
 				path.move(to: CGPoint(x: 6, y: 40))
-				path.addCurve(15, 26, 3, 32, 12, 31)
-				path.addCurve(32, 17, 19, 19, 27, 23)
-				path.addCurve(51, 15, 38, 10, 45, 16)
-				path.addCurve(67, 23, 59, 13, 60, 21)
-				path.addCurve(81, 32, 74, 24, 73, 31)
-				path.addCurve(84, 45, 90, 34, 93, 44)
-				path.addCurve(62, 45, 75, 47, 70, 42)
-				path.addCurve(40, 45, 53, 48, 48, 43)
-				path.addCurve(6, 40, 29, 48, 9, 49)
+				path.addCurve(15, 25, 3, 31, 12, 30)
+				path.addCurve(32, 15, 19, 17, 27, 21)
+				path.addCurve(51, 12, 38, 7, 45, 13)
+				path.addCurve(67, 21, 59, 10, 60, 19)
+				path.addCurve(81, 31, 74, 22, 73, 30)
+				path.addCurve(84, 45, 90, 33, 93, 44)
+				path.addLine(to: CGPoint(x: 12, y: 45))
+				path.addCurve(6, 40, 9, 45, 7, 43)
 				path.closeSubpath()
 			}
 		case .liquid:
 			Path { path in
-				path.addEllipse(in: CGRect(x: 6, y: 29, width: 80, height: 18))
-				path.addDrop(tip: CGPoint(x: 34, y: 6), center: CGPoint(x: 34, y: 20), radius: 7)
-				path.addDrop(tip: CGPoint(x: 60, y: 12), center: CGPoint(x: 60, y: 23), radius: 5)
+				path.addEllipse(in: CGRect(x: 5, y: 28, width: 84, height: 20))
+				path.addDrop(tip: CGPoint(x: 34, y: 1), center: CGPoint(x: 34, y: 16), radius: 8)
+				path.addDrop(tip: CGPoint(x: 61, y: 8), center: CGPoint(x: 61, y: 19), radius: 6)
 			}
 		}
 	}
 
+	var highlight: Path {
+		let arcs: [(start: CGPoint, bend: CGPoint, end: CGPoint)] = switch self {
+		case .pebbles: [arc(12, 31, 3), arc(33, 16, 3), arc(45, 36, 3), arc(61, 19, 3), arc(78, 34, 3)]
+		case .lumpyLog: [arc(12, 21, 7), arc(30, 14, 8), arc(62, 14, 8)]
+		case .crackedLog: [arc(16, 19, 17, rise: 0)]
+		case .smoothSnake: [(CGPoint(x: 16, y: 27), CGPoint(x: 23, y: 16), CGPoint(x: 29, y: 15))]
+		case .softBlobs: [arc(12, 28, 7), arc(41, 14, 7), arc(69, 30, 6)]
+		case .mushy: [arc(22, 25, 8), arc(46, 18, 7)]
+		case .liquid: [arc(22, 36, 16)]
+		}
+		return Path { path in
+			for arc in arcs {
+				path.move(to: arc.start)
+				path.addQuadCurve(to: arc.end, control: arc.bend)
+			}
+		}
+	}
+
+	private func arc(_ x: Double, _ y: Double, _ width: Double, rise: Double = 3) -> (start: CGPoint, bend: CGPoint, end: CGPoint) {
+		(CGPoint(x: x, y: y), CGPoint(x: x + width * 0.4, y: y - rise), CGPoint(x: x + width, y: y - rise))
+	}
+
 	static let cracks = Path { path in
-		path.addLines([CGPoint(x: 24, y: 14), CGPoint(x: 28, y: 23), CGPoint(x: 24, y: 28)])
-		path.addLines([CGPoint(x: 46, y: 40), CGPoint(x: 43, y: 31), CGPoint(x: 48, y: 25)])
-		path.addLines([CGPoint(x: 66, y: 14), CGPoint(x: 69, y: 22), CGPoint(x: 64, y: 28)])
+		path.addLines([CGPoint(x: 44, y: 13), CGPoint(x: 49, y: 20), CGPoint(x: 44, y: 26)])
+		path.addLines([CGPoint(x: 66, y: 39), CGPoint(x: 62, y: 32), CGPoint(x: 68, y: 25)])
 	}
 
 	static func circles(_ circles: [(x: Double, y: Double, radius: Double)]) -> Path {
@@ -170,5 +215,5 @@ private extension Path {
 		}
 		.padding()
 	}
-	.background(.softCard)
+	.background(.card)
 }

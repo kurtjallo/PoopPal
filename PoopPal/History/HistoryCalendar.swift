@@ -87,6 +87,11 @@ nonisolated extension LocalDay {
 		text(Date.FormatStyle(calendar: Self.gregorian, timeZone: .gmt).month(.wide).year())
 	}
 
+	/// Such as "December".
+	var monthName: String {
+		text(Date.FormatStyle(calendar: Self.gregorian, timeZone: .gmt).month(.wide))
+	}
+
 	private func text(_ style: Date.FormatStyle) -> String { utcNoon.formatted(style) }
 
 	private var utcNoon: Date { noon(in: .gmt) }

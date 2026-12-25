@@ -4,31 +4,21 @@ struct ShapeQuestion: View {
 	let selected: StoolShape?
 	let choose: (StoolShape) -> Void
 
-	@Environment(\.dynamicTypeSize) private var typeSize
-
 	var body: some View {
 		QuestionPage("What did it look like?") {
-			VStack(spacing: 6) {
-				ForEach(StoolShape.allCases, id: \.self) { shape in
-					let layout = typeSize.isAccessibilitySize
-						? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-						: AnyLayout(HStackLayout(spacing: 16))
-					Button { choose(shape) } label: {
-						layout {
-							StoolShapeArt(shape: shape, size: .large, color: .brown)
-								.frame(width: 78, height: 42)
-							Text(shape.title)
-						}
-						.padding(.horizontal, 16)
-						.padding(.vertical, 12)
-						.frame(maxWidth: .infinity, minHeight: 68, alignment: .leading)
-					}
-					.buttonStyle(.pictureCard(isSelected: shape == selected))
-					.accessibilityLabel("\(shape.title). \(shape.pictureDescription)")
-					.accessibilityAddTraits(shape == selected ? .isSelected : [])
-				}
-			}
+			// Seven choices, so the last one gets a whole row.
+			PictureGrid(choices: Array(StoolShape.allCases.dropLast())) { card($0) }
+			card(.liquid, isWide: true)
 		}
+	}
+
+	private func card(_ shape: StoolShape, isWide: Bool = false) -> some View {
+		PictureCard(title: shape.title, isSelected: shape == selected, isWide: isWide) {
+			StoolShapeArt(shape: shape, size: .large, color: .brown)
+		} choose: {
+			choose(shape)
+		}
+		.accessibilityLabel("\(shape.title). \(shape.pictureDescription)")
 	}
 }
 
@@ -37,27 +27,13 @@ struct SizeQuestion: View {
 	let selected: StoolSize?
 	let choose: (StoolSize) -> Void
 
-	@Environment(\.dynamicTypeSize) private var typeSize
-
 	var body: some View {
 		QuestionPage("How big was it?") {
-			VStack(spacing: 14) {
-				ForEach(StoolSize.allCases, id: \.self) { size in
-					let layout = typeSize.isAccessibilitySize
-						? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
-						: AnyLayout(HStackLayout(spacing: 16))
-					Button { choose(size) } label: {
-						layout {
-							Text(size.title)
-								.frame(maxWidth: .infinity, alignment: .leading)
-							StoolShapeArt(shape: shape, size: size, color: .brown)
-								.frame(width: 130)
-						}
-						.padding(24)
-						.frame(minHeight: 150)
-					}
-					.buttonStyle(.pictureCard(isSelected: size == selected, cornerRadius: 26))
-					.accessibilityAddTraits(size == selected ? .isSelected : [])
+			ForEach(StoolSize.allCases, id: \.self) { size in
+				PictureCard(title: size.title, isSelected: size == selected, isWide: true, height: 124) {
+					StoolShapeArt(shape: shape, size: size, color: .brown)
+				} choose: {
+					choose(size)
 				}
 			}
 		}
@@ -69,27 +45,61 @@ struct StoolColorQuestion: View {
 	let selected: StoolColor?
 	let choose: (StoolColor) -> Void
 
-	@Environment(\.dynamicTypeSize) private var typeSize
-
 	var body: some View {
 		QuestionPage("What color was it?") {
-			let column = GridItem(.flexible(), spacing: 14)
-			LazyVGrid(columns: typeSize.isAccessibilitySize ? [column] : [column, column], spacing: 14) {
-				ForEach(StoolColor.allCases, id: \.self) { color in
-					Button { choose(color) } label: {
-						VStack(spacing: 12) {
-							StoolShapeArt(shape: shape, size: .large, color: color)
-								.frame(width: 104)
-							Text(color.title)
-						}
-						.padding(16)
-						.frame(maxWidth: .infinity, minHeight: 150)
-					}
-					.buttonStyle(.pictureCard(isSelected: color == selected, cornerRadius: 26))
-					.accessibilityAddTraits(color == selected ? .isSelected : [])
+			PictureGrid(choices: StoolColor.allCases) { color in
+				PictureCard(title: color.title, isSelected: color == selected) {
+					StoolShapeArt(shape: shape, size: .large, color: color)
+				} choose: {
+					choose(color)
 				}
 			}
 		}
+	}
+}
+
+/// Two cards in a row, or one with very large text.
+private struct PictureGrid<Choice: Hashable, Card: View>: View {
+	let choices: [Choice]
+	@ViewBuilder let card: (Choice) -> Card
+
+	@Environment(\.dynamicTypeSize) private var textSize
+
+	var body: some View {
+		let column = GridItem(.flexible(), spacing: 12)
+		LazyVGrid(columns: textSize.isAccessibilitySize ? [column] : [column, column], spacing: 12) {
+			ForEach(choices, id: \.self) { card($0) }
+		}
+	}
+}
+
+private struct PictureCard<Picture: View>: View {
+	let title: String
+	let isSelected: Bool
+	var isWide = false
+	var height: CGFloat?
+	@ViewBuilder let picture: Picture
+	let choose: () -> Void
+
+	var body: some View {
+		let layout = isWide ? AnyLayout(HStackLayout(spacing: 20)) : AnyLayout(VStackLayout(spacing: 8))
+		Button(action: choose) {
+			ViewThatFits(in: .horizontal) {
+				layout { content }
+				VStack(spacing: 8) { content }
+			}
+			.padding(12)
+			.frame(maxWidth: .infinity, minHeight: height ?? (isWide ? 88 : 118))
+		}
+		.buttonStyle(.card(isSelected: isSelected))
+		.accessibilityAddTraits(isSelected ? .isSelected : [])
+	}
+
+	@ViewBuilder private var content: some View {
+		picture.frame(width: height == nil ? 104 : 136)
+		Text(title)
+			.multilineTextAlignment(.center)
+			.frame(minWidth: isWide ? 80 : nil, alignment: .leading)
 	}
 }
 
@@ -104,13 +114,10 @@ struct CheckInQuestion: View {
 			SymptomChoices(symptoms: $symptoms)
 				.sensoryFeedback(.selection, trigger: symptoms)
 		}
-		.safeAreaInset(edge: .bottom, spacing: 0) {
+		.bottomBar {
 			Button("Save check-in") { save(symptoms) }
 				.buttonStyle(.main)
 				.disabled(symptoms.isEmpty && isNew)
-				.padding(.horizontal, 22)
-				.padding(.vertical, 12)
-				.background(.screen)
 		}
 	}
 }
@@ -119,7 +126,7 @@ struct SymptomChoices: View {
 	@Binding var symptoms: Set<Symptom>
 
 	var body: some View {
-		VStack(spacing: 6) {
+		VStack(spacing: 10) {
 			ForEach(Symptom.allCases, id: \.self) { symptom in
 				let isSelected = symptoms.contains(symptom)
 				Button {
@@ -130,13 +137,14 @@ struct SymptomChoices: View {
 							.multilineTextAlignment(.leading)
 							.frame(maxWidth: .infinity, alignment: .leading)
 						Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-							.foregroundStyle(isSelected ? .action : .mutedText)
+							.font(.system(size: 24, weight: .bold))
+							.foregroundStyle(isSelected ? .action : .mutedText.opacity(0.6))
 							.accessibilityHidden(true)
 					}
 					.padding(.horizontal, 16)
 					.padding(.vertical, 12)
 				}
-				.buttonStyle(.pictureCard(isSelected: isSelected))
+				.buttonStyle(.card(isSelected: isSelected))
 				.accessibilityAddTraits(isSelected ? .isSelected : [])
 			}
 		}
@@ -158,21 +166,22 @@ struct QuestionPage<Choices: View>: View {
 
 	var body: some View {
 		ScrollView {
-			VStack(alignment: .leading, spacing: 6) {
+			VStack(alignment: .leading, spacing: 12) {
 				Text(title)
 					.font(.screenTitle)
 					.accessibilityAddTraits(.isHeader)
 					.accessibilityFocused($titleFocused)
 				if let subtitle {
 					Text(subtitle)
-						.font(.supporting)
+						.font(.reading)
 						.foregroundStyle(.mutedText)
 				}
-				choices.padding(.top, 12)
+				choices
 			}
 			.frame(maxWidth: .infinity, alignment: .leading)
 			.padding(.horizontal, 22)
-			.padding(.vertical, 12)
+			.padding(.top, 4)
+			.padding(.bottom, 16)
 		}
 		.onAppear { titleFocused = true }
 	}

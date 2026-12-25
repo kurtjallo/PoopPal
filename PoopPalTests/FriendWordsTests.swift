@@ -35,6 +35,16 @@ struct FriendWordsTests {
 		#expect(summary(.times(two, last: at(24, 13, 45))) == "2 times: 8:10 AM, 1:45 PM")
 	}
 
+	@Test func `a card shows the count and the times apart`() {
+		let words = words(now: at(24, 15))
+		let two = Friend.Sharing.times([SharedPoop(date: at(24, 8, 10)), SharedPoop(date: at(24, 13, 45))], last: nil)
+		#expect(words.countAndTimes(of: two)?.count == "2×")
+		#expect(plain(words.countAndTimes(of: two)?.times) == "8:10 AM, 1:45 PM")
+		#expect(words.countAndTimes(of: .times([], last: at(23, 9))) == nil)
+		#expect(words.countAndTimes(of: .yesNo(poopedToday: true)) == nil)
+		#expect(words.countAndTimes(of: .nothing) == nil)
+	}
+
 	@Test func `the last time shows only when there is nothing today`() {
 		let words = words(now: at(24, 15))
 		#expect(plain(words.lastTime(of: .times([], last: at(23, 21)))) == "Last time: yesterday at 9:00 PM")
