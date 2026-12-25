@@ -2,15 +2,22 @@ import SwiftUI
 
 struct ColorQuestionView: View {
 	let question: ColorQuestion
+	/// Says which poop the question is about, when the screen does not show it.
+	var occurredAt: Date?
 	let onAnswer: (ColorAnswer) -> Void
 
 	var body: some View {
-		QuestionScreen(title: question.title, detail: "Choose the first answer that fits.") {
+		HealthQuestionCard(title: question.title, detail: detail) {
 			ForEach(question.answers, id: \.self) { answer in
 				let text = answer.text(for: question)
 				AnswerButton(title: text.title, detail: text.detail) { onAnswer(answer) }
 			}
 		}
+	}
+
+	private var detail: String {
+		let hint = "Choose the first answer that fits."
+		return if let occurredAt { "\(occurredAt.relativeText). \(hint)" } else { hint }
 	}
 }
 
@@ -18,7 +25,7 @@ struct LoggedEveryPoopView: View {
 	let onAnswer: (_ loggedEveryPoop: Bool) -> Void
 
 	var body: some View {
-		QuestionScreen(
+		HealthQuestionCard(
 			title: "Did you log every poop this week?",
 			detail: "Your log shows fewer than 3 in the last 7 days."
 		) {
@@ -28,26 +35,25 @@ struct LoggedEveryPoopView: View {
 	}
 }
 
-struct QuestionScreen<Answers: View>: View {
+struct HealthQuestionCard<Answers: View>: View {
 	let title: String
 	let detail: String
 	@ViewBuilder let answers: Answers
 
 	var body: some View {
-		ScrollView {
-			VStack(alignment: .leading, spacing: 12) {
-				Text(title)
-					.font(.title.bold())
-					.accessibilityAddTraits(.isHeader)
-				Text(detail)
-					.foregroundStyle(.secondary)
-					.padding(.bottom, 12)
-				answers
-			}
-			.frame(maxWidth: .infinity, alignment: .leading)
-			.padding()
+		VStack(alignment: .leading, spacing: 6) {
+			Text(title)
+				.font(.screenTitle)
+				.accessibilityAddTraits(.isHeader)
+			Text(detail)
+				.font(.supporting)
+				.foregroundStyle(.mutedText)
+				.padding(.bottom, 12)
+			answers
 		}
-		.scrollBounceBehavior(.basedOnSize)
+		.foregroundStyle(.cocoa)
+		.multilineTextAlignment(.leading)
+		.frame(maxWidth: .infinity, alignment: .leading)
 	}
 }
 
@@ -60,20 +66,18 @@ struct AnswerButton: View {
 		Button(action: action) {
 			VStack(alignment: .leading, spacing: 4) {
 				Text(title)
-					.font(.headline)
 				if let detail {
 					Text(detail)
-						.font(.subheadline)
-						.foregroundStyle(.secondary)
+						.font(.supporting)
+						.foregroundStyle(.mutedText)
 				}
 			}
 			.multilineTextAlignment(.leading)
-			.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-			.padding()
-			.background(.background.secondary, in: .rect(cornerRadius: 20))
-			.contentShape(.rect)
+			.frame(maxWidth: .infinity, alignment: .leading)
+			.padding(.horizontal, 16)
+			.padding(.vertical, 12)
 		}
-		.buttonStyle(.plain)
+		.buttonStyle(.pictureCard())
 	}
 }
 
