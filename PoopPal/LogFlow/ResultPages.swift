@@ -207,6 +207,8 @@ extension LogEntry {
 		if !names.isEmpty {
 			let list = names.formatted(.list(type: .and))
 			lines.append(list.prefix(1).uppercased() + list.dropFirst())
+		} else if poop == nil {
+			lines.append("No symptoms")
 		}
 		return lines.joined(separator: "\n")
 	}

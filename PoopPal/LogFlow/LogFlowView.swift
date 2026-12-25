@@ -89,7 +89,7 @@ private struct LogFlowScreen: View {
 		case .color:
 			StoolColorQuestion(shape: flow.shape ?? .smoothSnake, selected: flow.color) { flow.choose($0, save: onSave) }
 		case .checkIn:
-			CheckInQuestion(symptoms: flow.entry?.symptoms ?? []) { flow.checkIn($0, save: onSave) }
+			CheckInQuestion(symptoms: flow.entry?.symptoms ?? [], isNew: flow.savedEntry == nil) { flow.checkIn($0, save: onSave) }
 		case .notSaved(let entry):
 			NotSavedPage(isRepeat: flow.failedSaves > 1) { flow.store(entry, save: onSave) }
 		case .done(let entry):
