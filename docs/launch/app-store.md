@@ -158,7 +158,7 @@ Proof: the app uses HTTPS through `URLSession`, and SHA-256 from Apple's CryptoK
 | Messaging and Chat | No | Friends cannot write to each other |
 | Shared Location | No | |
 | Advertising | No | |
-| Profanity or Crude Humor | Infrequent. **OWNER** | Apple's examples include "jokes about bodily functions". The app tells no jokes, but it has a cheerful poop character |
+| Profanity or Crude Humor | Infrequent. **OWNER** | Apple's examples include "jokes about bodily functions". The app tells no jokes, but it has a cheerful capybara character |
 | Horror, Alcohol, Tobacco, or Drugs | None | |
 | Dating and Relationships | No | |
 | Medical or Treatment Information | Infrequent. **LAWYER** | Some logs show "Get emergency help now" or "Contact a doctor right away". "Frequent" gives 16+ |

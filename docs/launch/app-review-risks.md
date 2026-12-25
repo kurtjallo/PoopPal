@@ -9,10 +9,10 @@ A strict read of the code on December 24, 2026, against the [App Review Guidelin
 | | Problem | Evidence | Guideline | Fix |
 |---|---|---|---|---|
 | 1 | The app has no link to the privacy policy | `PrivacyView` in `PoopPal/Settings/PrivacyPoints.swift` holds text only. No link to our site exists in the app | 5.1.1(i): a link "within the app in an easily accessible manner" | Add a link in Settings > Privacy after POOP-013 is live. **Not fixed here**, because Settings has another owner and the address does not exist yet |
-| 2 | The app has no icon | `AppIcon.appiconset` holds no picture, and the built `Info.plist` names no icon | 2.1(a) | POOP-014 |
+| 2 | **Fixed:** the app had no icon | `AppIcon.appiconset` now holds light, dark, and tinted pictures | 2.1(a) | Done in POOP-014. The check for the finished file in [README.md](README.md) looks for the icon too |
 | 3 | The name belongs to another app | Display name, website, export file, delete screen | 4.1(c), 2.3.7 | POOP-014. Then replace the name in `project.pbxproj` (`CFBundleDisplayName`), `SettingsView.swift:63`, `DeleteAccountView.swift:103`, and `LogExport.swift:12` |
 | 4 | A release without server settings shows "Accounts are not available yet" | `SettingsView.swift`, and `Config/PoopPal.xcconfig` is empty by default | 2.1(a): no placeholder text | Archive with a complete `Config/Local.xcconfig`. [README.md](README.md) has a check for the finished file |
-| 5 | The website is not live, and it says that the app cannot be downloaded | `website/README.md` lists the placeholders | 1.5, 2.1(a), 5.1.1(i) | POOP-013 |
+| 5 | The website is not live, and it says that the app cannot be downloaded | `website/settings.txt` has no domain yet, and the pages say this until `APP_STORE_LINK` is filled in | 1.5, 2.1(a), 5.1.1(i) | POOP-013. Follow [the website guide](../../website/README.md) |
 | 6 | A reviewer cannot test friends alone | Friends need two accounts, and an invite ends after 48 hours | 2.1(a): full access for the reviewer | The test friend in [app-store.md](app-store.md) solves this without a code change |
 
 ## Likely

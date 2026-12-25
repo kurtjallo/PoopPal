@@ -45,7 +45,7 @@ Phone B now needs the **second** Apple Account. On B: **Settings > Sign out > Si
 | 7 | B: delete the app. Tap the link from step 6 again | The website opens and says how to get the app. It shows no error |
 | 8 | B: install the app again, answer the age question, sign in, and tap the link once more | The app opens and asks "Share with a friend?" |
 
-If step 3 opens the website while the app is installed, check the file in the website guide, step 6. iOS can need some hours after a first deploy.
+If step 3 opens the website while the app is installed, run the check in [the website guide](../../website/README.md#publish), step 8. It also checks Apple's link file. iOS can need some hours after a first deploy.
 
 ## 3. A notification from a friend
 
@@ -80,7 +80,7 @@ Test 3 ends with B signed out. First sign in again on B, and check that A is in 
 | 6 | A: look at the iPhone's **Sign in with Apple** list again | The app is gone |
 | 7 | B: open the app, still signed in, and pull down to refresh | A is no longer in the list of friends |
 | 8 | Supabase dashboard: look at **Authentication > Users**, and at the tables `profiles`, `entries`, `friend_links`, `reports`, and `push_tokens` | Nothing of A is left |
-| 9 | Supabase dashboard: run `select count(*) from auth.audit_log_entries where payload::text like '%<A's user ID>%';` | Write down the number. The lawyer needs to know if old login entries stay |
+| 9 | Supabase dashboard: run `select count(*) from auth.audit_log_entries where payload::text like '%<A's user ID>%';` | 0, because the server deletes the login history with the account. Write down the number. The lawyer needs to know if old login entries stay |
 
 Then make a new account on A, and delete it again, but close Apple's sheet in step 4. Expect "The Apple sign-in did not finish", and **Delete account anyway** must still work.
 

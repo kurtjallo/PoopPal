@@ -39,7 +39,7 @@ The website and the app changes can run at the same time.
 - [ ] **Add the privacy and support links to the app** (risks 1 and 10).
 - [ ] **Apply the doctor's changes.** Then run `docs/launch/doctor-review.sh`. The packet gets a new version number. The doctor must confirm what changed.
 - [ ] **Apply the lawyer's changes** to the consent screen, the age check, and the policy.
-- [ ] **Put the name and icon into the app** (risks 2 and 3).
+- [ ] **Put the final name into the app** (risk 3). An icon is already there. If you choose another one, replace it too.
 
 ## Stage 4: Test on your own iPhones
 
@@ -67,7 +67,12 @@ While the testers work:
 	docs/launch/check-app.sh "<archive>"
 	```
 
-- [ ] Run `website/check-placeholders.sh`. Only the App Store link may be left.
+- [ ] Check the live website. In `website/settings.txt`, `APP_NAME` must be the final name, and only `APP_STORE_LINK` may be empty. Then run this with your domain. It must end with "works: pages, links, headers, and the Apple link file.":
+
+	```sh
+	node website/build.mjs && node website/check.mjs https://<domain>
+	```
+
 - [ ] Search this folder for `[[`. Nothing in the pasted texts may contain it.
 - [ ] Read the [App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/) again if the date at the bottom is later than October 16, 2026. Read the [age rules page](https://developer.apple.com/support/age-assurance/) too, because it changes often.
 - [ ] Choose **Manually release this version**. Then submit. Log a poop with the test friend every day until Apple answers.
