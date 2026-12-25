@@ -106,6 +106,8 @@ The simulator skips one of these tests, so this needs a real iPhone with a passc
 
 Turn on VoiceOver: **Settings > Accessibility > VoiceOver**. Swipe right to move, and double-tap to choose. Turn on **Screen Curtain** (tap three times with three fingers) for the log flow.
 
+On December 25, 2026, a temporary test on the simulator opened almost all of these screens, at the normal and the largest text size, and read what VoiceOver gets: names, values, and order. It found five problems, and they are fixed. It did not hear VoiceOver, and it did not use dark mode or Reduce Motion, so this test is still open.
+
 For each screen, check four things: every item is read, the order makes sense, the words explain the action, and you never get stuck.
 
 - [ ] Age question, with **Yes** and with **No**
