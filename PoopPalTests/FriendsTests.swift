@@ -189,10 +189,20 @@ struct FriendsTests {
 		await #expect(throws: ServerError.noConnection) { try await friends.remove(bo) }
 		await #expect(throws: ServerError.noConnection) { try await friends.block(bo) }
 		#expect(friends.list?.map(\.id) == [bo.id])
-		server.failure = nil
 		// The name of someone who is not blocked does not stay on the phone.
+		#expect(BlockedNames(folder: folder).names(for: alex).isEmpty)
+		server.failure = nil
 		#expect(try await friends.blockedPeople().isEmpty)
 		#expect(BlockedNames(folder: folder).names(for: alex).isEmpty)
+	}
+
+	@Test func `a block without an answer still has a name later`() async throws {
+		let (friends, _, bo) = try await alexAndBo()
+		server.losesAnswers = true
+		server.readFailure = .noConnection
+		await #expect(throws: ServerError.noConnection) { try await friends.block(bo) }
+		server.readFailure = nil
+		#expect(try await friends.blockedPeople() == [.init(id: bo.id, name: "Bo")])
 	}
 
 	@Test func `a blocked person has a name, and cannot be added again until unblocked`() async throws {
