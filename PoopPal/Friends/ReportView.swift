@@ -64,7 +64,7 @@ struct ReportView: View {
 
 	@ViewBuilder private var sent: some View {
 		CardGroup {
-			Text("Thank you. Our team will look at it.").font(.reading).cardRow()
+			Text("Our team will look at it.").font(.reading).cardRow()
 			Text("\(friend.name) is still in your friend list.").font(.reading).cardRow()
 		}
 		CardGroup {

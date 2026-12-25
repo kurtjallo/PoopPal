@@ -60,7 +60,7 @@ struct NotificationSection: View {
 	private var note: String {
 		if notifications.isBlockedByPhone { return "Your iPhone settings do not allow notifications from this app." }
 		if notifications.registrationFailed { return "This phone is not connected yet. The app tries again when you open it." }
-		if !hasFriends, !notifications.isOn { return "Add a friend first. " + explanation }
+		if !hasFriends, !notifications.isOn { return "Add a friend first." }
 		return explanation
 	}
 }

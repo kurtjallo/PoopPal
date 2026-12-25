@@ -101,11 +101,6 @@ private struct DayLogs: View {
 			Text(isToday ? "Today" : day.longText)
 				.font(.heading)
 				.accessibilityAddTraits(.isHeader)
-			if entries.isEmpty {
-				Text("No logs on this day")
-					.font(.reading)
-					.foregroundStyle(.mutedText)
-			}
 			ForEach(entries) { entry in
 				Button { open(.edit(entry)) } label: {
 					EntryRow(entry: entry, listedOn: day).padding(.trailing, 44)
@@ -130,13 +125,6 @@ private struct DayLogs: View {
 				Button("Log symptoms only") { open(.checkIn(on: isToday ? nil : day)) }
 					.buttonStyle(.quiet)
 					.padding(.vertical, -4)
-				if !isToday {
-					Text("The time starts at noon. You can change it after you save.")
-						.font(.supporting)
-						.foregroundStyle(.mutedText)
-						.multilineTextAlignment(.center)
-						.frame(maxWidth: .infinity)
-				}
 			}
 		}
 	}

@@ -137,11 +137,6 @@ private struct CardActions: View {
 				Button("Yes, log it!") { open(.poop()) }.buttonStyle(.main)
 				Button("Not yet", action: notYet).buttonStyle(.outline)
 			case .notYet:
-				Text("You can log at any time.")
-					.font(.reading)
-					.foregroundStyle(.mutedText)
-					.multilineTextAlignment(.center)
-					.frame(maxWidth: .infinity)
 				Button("Log a poop") { open(.poop()) }.buttonStyle(.main)
 			case .poops(let poops):
 				ForEach(poops) { poop in

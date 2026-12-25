@@ -61,7 +61,7 @@ struct BlockedPeopleView: View {
 	var body: some View {
 		CardPage {
 			if let people, !people.isEmpty {
-				CardGroup(note: "The names are saved only on the phone where you blocked someone.") {
+				CardGroup(note: people.contains { $0.name == nil } ? "The names are saved only on the phone where you blocked someone." : nil) {
 					ForEach(people) { person in
 						Button { selected = person } label: {
 							HStack {

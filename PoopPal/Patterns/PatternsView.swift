@@ -29,14 +29,23 @@ private struct PatternsContent: View {
 					.font(.screenTitle)
 					.accessibilityAddTraits(.isHeader)
 				FrequencySection(summary: summary).chartCard()
-				CommonSection(title: "Common shapes", tallies: summary.shapes, name: \.title) {
-					StoolShapeArt(shape: $0, size: .large, color: .brown)
-				}
-				CommonSection(title: "Common sizes", tallies: summary.sizes, name: \.title) {
-					StoolShapeArt(shape: .smoothSnake, size: $0, color: .brown)
-				}
-				CommonSection(title: "Common colors", tallies: summary.colors, name: \.title) {
-					StoolShapeArt(shape: .smoothSnake, size: .large, color: $0)
+				// Every poop has a shape, a size, and a color, so all three lists are empty together.
+				if !summary.shapes.isEmpty {
+					VStack(alignment: .leading, spacing: 14) {
+						Text("Most common in the last 30 days")
+							.font(.heading)
+							.accessibilityAddTraits(.isHeader)
+							.padding(.horizontal, 4)
+						CommonSection(title: "Shapes", tallies: summary.shapes, name: \.title) {
+							StoolShapeArt(shape: $0, size: .large, color: .brown)
+						}
+						CommonSection(title: "Sizes", tallies: summary.sizes, name: \.title) {
+							StoolShapeArt(shape: .smoothSnake, size: $0, color: .brown)
+						}
+						CommonSection(title: "Colors", tallies: summary.colors, name: \.title) {
+							StoolShapeArt(shape: .smoothSnake, size: .large, color: $0)
+						}
+					}
 				}
 			}
 		} else {
@@ -55,7 +64,7 @@ private extension View {
 	}
 }
 
-/// The three most common choices, each with a bar.
+/// The three most common choices, each with its count.
 private struct CommonSection<Choice: Hashable & Sendable, Picture: View>: View {
 	let title: String
 	let tallies: [PatternsSummary.Tally<Choice>]
@@ -65,39 +74,28 @@ private struct CommonSection<Choice: Hashable & Sendable, Picture: View>: View {
 	@Environment(\.dynamicTypeSize) private var textSize
 
 	var body: some View {
-		if let most = tallies.first?.poops {
-			VStack(alignment: .leading, spacing: 16) {
-				VStack(alignment: .leading) {
-					Text(title)
-						.font(.heading)
-						.accessibilityAddTraits(.isHeader)
-					Text("Last 30 days")
-						.font(.supporting)
-						.foregroundStyle(.mutedText)
-				}
-				ForEach(tallies.prefix(3), id: \.choice) { tally in
-					let layout = textSize.isAccessibilitySize
-						? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-						: AnyLayout(HStackLayout(spacing: 16))
-					layout {
-						picture(tally.choice).frame(width: 64)
-						VStack(alignment: .leading, spacing: 6) {
-							HStack(alignment: .firstTextBaseline) {
-								Text(name(tally.choice))
-								Spacer()
-								Text(tally.poops, format: .number).monospacedDigit()
-							}
-							.font(.supporting)
-							CountBar(poops: tally.poops, most: most)
-						}
+		VStack(alignment: .leading, spacing: 16) {
+			Text(title)
+				.font(.cardTitle)
+				.accessibilityAddTraits(.isHeader)
+			ForEach(tallies.prefix(3), id: \.choice) { tally in
+				let layout = textSize.isAccessibilitySize
+					? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+					: AnyLayout(HStackLayout(spacing: 16))
+				layout {
+					picture(tally.choice).frame(width: 64)
+					HStack(alignment: .firstTextBaseline) {
+						Text(name(tally.choice))
+						Spacer()
+						Text(tally.poops, format: .number).monospacedDigit()
 					}
-					.accessibilityElement(children: .ignore)
-					.accessibilityLabel(name(tally.choice))
-					.accessibilityValue(PatternsSummary.poopCount(tally.poops))
 				}
+				.accessibilityElement(children: .ignore)
+				.accessibilityLabel(name(tally.choice))
+				.accessibilityValue(PatternsSummary.poopCount(tally.poops))
 			}
-			.chartCard()
 		}
+		.chartCard()
 	}
 }
 

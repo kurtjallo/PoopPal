@@ -103,7 +103,7 @@ private struct ForgotPasswordPage: View {
 
 	var body: some View {
 		CardPage {
-			CardGroup(note: "We send a code to this email. With the code, you can choose a new password.") {
+			CardGroup {
 				EmailField(email: $email)
 			}
 			Button("Send the code") { actions.sendCode(.forgottenPassword) }
@@ -156,7 +156,7 @@ private struct CodePage: View {
 						.fieldRow("New password")
 				}
 			}
-			Button(password == nil ? "Save and sign in" : "Continue", action: send)
+			Button(password == nil ? "Save and sign in" : "Confirm the code", action: send)
 				.buttonStyle(.main)
 				.disabled(!isReady)
 			CardGroup(title: "No email?") {

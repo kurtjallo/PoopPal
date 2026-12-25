@@ -28,7 +28,7 @@ struct SignInView: View {
 							)
 						}
 					}
-				case .name(let suggestion): NameForm(name: suggestion, button: "Continue", onAnswer: saveName)
+				case .name(let suggestion): NameForm(name: suggestion, onAnswer: saveName)
 				case .replaceLog: replaceLogStep(onKeep: nil)
 				case .keepLog: replaceLogStep(onKeep: keepLog)
 				}

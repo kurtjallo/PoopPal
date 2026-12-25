@@ -20,7 +20,7 @@ struct FriendsView: View {
 				if let friends {
 					FriendCards(friends: friends)
 				} else {
-					FriendsLine("This version of the app cannot add friends yet. Your log works without them.")
+					FriendsLine("This version of the app cannot add friends yet.")
 				}
 			}
 			.padding(.horizontal, 22)
@@ -68,7 +68,7 @@ private struct FriendCards: View {
 				.padding(.bottom, 4)
 		}
 		if friends.owner == nil {
-			FriendsLine("You need an account to add friends. Your log works without one.")
+			FriendsLine("You need an account to add friends.")
 		} else if let list = friends.list, let loadedAt = friends.loadedAt {
 			if friends.account.profile?.isSharingPaused == true { PausedNote() }
 			if list.isEmpty { FriendsLine("Send a private link to someone you trust. You choose what they see.") }
