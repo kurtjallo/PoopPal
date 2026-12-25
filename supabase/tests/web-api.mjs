@@ -63,6 +63,7 @@ try {
 		create role authenticator login noinherit password '${secret}';
 		grant anon, authenticated, service_role to authenticator;
 		create schema auth; create table auth.users (id uuid primary key);
+		create table auth.audit_log_entries (payload json);
 		create function auth.uid() returns uuid language sql stable as
 			$$ select nullif(current_setting('request.jwt.claims', true)::jsonb ->> 'sub', '')::uuid $$;
 		grant usage on schema auth, public to anon, authenticated, service_role;

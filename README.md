@@ -20,7 +20,7 @@ xcodebuild test -project PoopPal.xcodeproj -scheme PoopPal -destination 'platfor
 
 A new copy of the project has no server. The app then works without accounts, and Settings says that they are not available yet.
 
-To use a server, follow [the server guide](supabase/README.md). Then create `Config/Local.xcconfig`, which Git ignores:
+To use a server, run `supabase/setup.sh`. [The server guide](supabase/README.md) lists what you need first. The script also offers to create `Config/Local.xcconfig`, which Git ignores:
 
 ```
 SUPABASE_URL = https:/$()/<project-ref>.supabase.co
@@ -31,7 +31,7 @@ Keep the `$()`. Without it, Xcode reads `//` as the start of a comment. To run o
 
 Invite links open the app directly until you have a website. When you have one, add `INVITE_DOMAIN = <domain>` to the same file, without `https://`. [The website guide](website/README.md) explains the other steps.
 
-To test the app's calls against a real database, start Docker, and then run `deno run -A supabase/tests/web-api.mjs`.
+To test the app against a complete Supabase on your Mac, start Docker, and then run `deno run -A supabase/tests/local-stack.mjs`. [The server guide](supabase/README.md#test-the-app-against-a-complete-supabase) explains it.
 
 ## Find your way around
 
