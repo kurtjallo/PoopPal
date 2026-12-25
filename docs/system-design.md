@@ -219,7 +219,7 @@ The app has four tabs.
 	- **Log symptoms only** saves a check-in.
 	- A health question or advice comes first. The screen is then plain, without the capybara.
 	- The last line always says to talk to a doctor before a medical decision. It is below the buttons, away from the capybara.
-2. **Tracker** is about the past: a month calendar, your usual rhythm, and the logs of the chosen day. You can add, edit, and delete logs there. The rhythm card opens the charts: how often you go, and your common shapes, sizes, and colors.
+2. **Tracker** is about the past: a month calendar, your usual rhythm, and the logs of the chosen day. The calendar shows a poop on each day with a log, and a number if there was more than one. You can add, edit, and delete logs there. The rhythm card opens the charts: how often you go, and your common shapes, sizes, and colors.
 3. **Friends** has **Invite a friend** and one card for each friend, with the times and a count such as "2×", or "Nothing logged yet". A card opens what they share with you, and what you share with them.
 4. **Settings:** account, name, and backup, pause sharing, blocked people, notifications, export, privacy, privacy policy, support, the doctor reminder, and delete account. The two links to the website show only if the build has its address.
 
