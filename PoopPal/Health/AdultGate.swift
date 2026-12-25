@@ -19,15 +19,26 @@ struct AdultConfirmationView: View {
 	@State private var isUnder18 = false
 
 	var body: some View {
+		ScrollView {
+			question
+				.padding(.horizontal, 22)
+				.padding(.vertical, 32)
+		}
+		.scrollBounceBehavior(.basedOnSize)
+		.background(.screen)
+		.fontDesign(.rounded)
+	}
+
+	@ViewBuilder private var question: some View {
 		if isUnder18 {
-			QuestionScreen(
+			HealthQuestionCard(
 				title: "This app is for adults",
 				detail: "The health messages are written for people who are 18 or over. If you are worried about your poop, talk to a parent, another adult you trust, or a doctor."
 			) {
 				AnswerButton(title: "Go back") { isUnder18 = false }
 			}
 		} else {
-			QuestionScreen(
+			HealthQuestionCard(
 				title: "Are you 18 or over?",
 				detail: "The health messages in this app are written for adults."
 			) {

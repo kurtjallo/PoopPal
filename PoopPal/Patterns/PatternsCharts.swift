@@ -17,7 +17,7 @@ struct FrequencySection: View {
 	var body: some View {
 		VStack(alignment: .leading, spacing: 16) {
 			Text("How often you go")
-				.font(.system(.title2, design: .rounded, weight: .bold))
+				.font(.cardTitle)
 				.accessibilityAddTraits(.isHeader)
 			Picker("Time shown", selection: $span) {
 				ForEach(Span.allCases, id: \.self) { Text($0.rawValue) }
@@ -39,7 +39,7 @@ private struct FrequencyChart: View {
 
 	var body: some View {
 		VStack(alignment: .leading, spacing: 8) {
-			Text(title).foregroundStyle(.secondary)
+			Text(title).foregroundStyle(.mutedText)
 			chart
 				.frame(height: 180)
 				.accessibilityElement(children: .ignore)
@@ -52,15 +52,15 @@ private struct FrequencyChart: View {
 				Spacer()
 				Text(lastDay)
 			}
-			.foregroundStyle(.secondary)
+			.foregroundStyle(.mutedText)
 			.accessibilityHidden(true)
 			if emptyPeriods > 0 {
 				Label("Before your first log", systemImage: "square.dashed")
-					.foregroundStyle(.secondary)
+					.foregroundStyle(.mutedText)
 					.accessibilityHidden(true)
 			}
 		}
-		.font(.system(.body, design: .rounded))
+		.font(.supporting)
 	}
 
 	private var descriptor: FrequencyDescriptor {
@@ -74,7 +74,7 @@ private struct FrequencyChart: View {
 				let left = chart.position(forX: -0.4),
 				let right = chart.position(forX: Double(emptyPeriods) - 0.6) {
 				RoundedRectangle(cornerRadius: 6)
-					.strokeBorder(.secondary, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+					.strokeBorder(.mutedText, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
 					.frame(width: right - left, height: plot.height)
 					.offset(x: plot.minX + left, y: plot.minY)
 			}
@@ -89,7 +89,7 @@ private struct FrequencyChart: View {
 			yEnd: .value("Poops", poops)
 		)
 		.clipShape(UnevenRoundedRectangle(topLeadingRadius: 5, topTrailingRadius: 5))
-		.foregroundStyle(.tint)
+		.foregroundStyle(.action)
 	}
 
 	private var chart: some View {
@@ -161,7 +161,7 @@ struct CountBar: View {
 		Chart {
 			BarMark(x: .value("Poops", poops), y: .value("Row", ""), height: .fixed(14))
 				.clipShape(.capsule)
-				.foregroundStyle(.tint)
+				.foregroundStyle(.action)
 		}
 		.chartXScale(domain: 0...most)
 		.chartXAxis(.hidden)

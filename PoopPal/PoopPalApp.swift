@@ -10,7 +10,7 @@ struct PoopPalApp: App {
 			Group {
 				switch storage {
 				case .success(let store):
-					RootView().environment(store)
+					AdultGate { RootView().environment(store) }
 				case .failure:
 					StorageErrorView(retry: openStorage)
 				case nil:

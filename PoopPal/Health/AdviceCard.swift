@@ -11,23 +11,26 @@ struct AdviceCard: View {
 				Image(systemName: advice.urgency.symbol)
 					.foregroundStyle(advice.urgency.color)
 			}
-			.font(.headline)
+			.font(.cardTitle)
 			.accessibilityAddTraits(.isHeader)
 
 			Text(advice.message)
+				.font(.supporting)
 				.fixedSize(horizontal: false, vertical: true)
 
 			Link(destination: advice.source.url) {
 				Text("Read more from \(advice.source.name)")
-					.fontWeight(.semibold)
+					.font(.supporting.bold())
 					.multilineTextAlignment(.leading)
 					.frame(minHeight: 44)
 					.contentShape(.rect)
 			}
+			.tint(.action)
 		}
 		.frame(maxWidth: .infinity, alignment: .leading)
-		.padding()
-		.background(.background.secondary, in: .rect(cornerRadius: 20))
+		.foregroundStyle(.cocoa)
+		.padding(20)
+		.background(.softCard, in: .rect(cornerRadius: 26))
 	}
 }
 
@@ -52,7 +55,7 @@ private extension Urgency {
 
 	var color: Color {
 		switch self {
-		case .selfCare, .soon: .accentColor
+		case .selfCare, .soon: .action
 		case .rightAway: .orange
 		case .emergency: .red
 		}
