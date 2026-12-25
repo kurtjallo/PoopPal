@@ -6,8 +6,9 @@ The simulator and the automatic checks cannot cover these. Nobody has run these 
 
 - iPhone A and iPhone B, with iOS 18 or later. One of them should run the oldest iOS version you support.
 - Two Apple Accounts of your own, with two-factor sign-in. Use no real log.
+- A Google Account, and an email address that you can read on the iPhone. Turn on both choices in the server guide first.
 - The server from [the server guide](../../supabase/README.md) and the website from [the website guide](../../website/README.md).
-- `Config/Local.xcconfig` with all three values: server address, key, and `INVITE_DOMAIN`.
+- `Config/Local.xcconfig` with all five values: server address, key, `INVITE_DOMAIN`, `GOOGLE_CLIENT_ID`, and `EMAIL_SIGN_IN`.
 - Your team in Xcode under **Signing & Capabilities**.
 
 Tests 1 to 4 and 6 work best with a TestFlight build. Test 5 needs a Mac and Xcode.
@@ -30,6 +31,21 @@ Write the date, the build number, the iPhone model, the iOS version, and **pass*
 | 10 | A: turn on Airplane Mode. Log another poop | It saves at once. Settings says **Waiting for a connection** |
 | 11 | A: turn off Airplane Mode, and open the app again | **Backed up**. The poop appears on B after you open the app there |
 | 12 | A: open **Settings**, and tap **Privacy policy** and **Support** | Each opens the right page of your website |
+
+Then test the other two ways to sign in, on B. Sign out there first, and delete the log on B.
+
+| | Do this | Expect |
+|---|---|---|
+| 13 | B: tap **Back up your log** | "You used Apple last time." above three buttons of the same size |
+| 14 | B: tap **Continue with Google**, and close Google's window | The same page, with no error |
+| 15 | B: tap **Continue with Google** again, and sign in with a Google Account that has another email than A | Google's page names PoopPal, and not a supabase.co address. The app then asks for a name and suggests the one from Google |
+| 16 | B: open **Settings > your name** | **Signed in with Google** |
+| 17 | B: sign out, and delete the log on B. Tap **Back up your log > Continue with email**. Type your email, and tap the password field | The iPhone suggests a strong password |
+| 18 | B: tap **Create account** | An email with a 6-digit code and no link. The iPhone offers the code above the keyboard |
+| 19 | B: type a wrong code first, and then the right one | First "This code is wrong or too old". Then the question about the name |
+| 20 | B: sign out. Continue with email again, and tap the password field | The iPhone offers the saved password |
+| 21 | B: tap **Forgot password**, and choose a new one with the code | You are signed in. The old password no longer works |
+| 22 | B: on the page for the new password, close the app after you ask for a code. Open it again | You are signed out, and the old password still works |
 
 ## 2. Friends: invite link, with and without the app
 
@@ -87,6 +103,8 @@ Test 3 ends with B signed out. First sign in again on B, and check that A is in 
 
 Then make a new account on A, and delete it again, but close Apple's sheet in step 4. Expect "The Apple sign-in did not finish", and **Delete account anyway** must still work.
 
+Then do it with an account that uses only Google, and with one that uses only an email. The app must ask once more, without Apple's sheet. No sentence may say anything about an Apple login.
+
 ## 5. The log is locked with the phone
 
 The simulator skips one of these tests, so this needs a real iPhone with a passcode.
@@ -121,7 +139,7 @@ For each screen, check four things: every item is read, the order makes sense, t
 - [ ] Change the time, and add symptoms after a log
 - [ ] Tracker: change the month, choose a day, edit, delete
 - [ ] Your patterns, from the card below the calendar in Tracker, with 10 or more poops on at least 4 days. The charts must say their numbers
-- [ ] Settings, your account, change the name, Privacy, export, sign-in, and the name screen
+- [ ] Settings, your account, change the name, Privacy, export, sign-in with its email pages, and the name screen
 - [ ] Invite a friend, accept an invite, a friend's page, change a level
 - [ ] Report, block, and the list of blocked people
 - [ ] Delete account

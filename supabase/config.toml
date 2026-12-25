@@ -15,6 +15,12 @@ site_url = "http://127.0.0.1:3000" # required by Supabase, not used by the app
 enable_signup = true
 minimum_password_length = 8
 
+# Login tokens. An access token works for 1 hour, and a refresh token works once to get the next pair.
+# A phone that lost the answer can ask again for 10 seconds. Later than that, the server ends the whole login.
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+refresh_token_reuse_interval = 10
+
 # setup.sh fills in each env() value. Email sign-in and Google stay off if it has no values for them.
 [auth.email]
 enabled = "env(EMAIL_SIGN_IN)"

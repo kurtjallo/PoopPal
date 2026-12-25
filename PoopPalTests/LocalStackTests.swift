@@ -644,6 +644,7 @@ private struct LocalStack {
 		let request = [
 			"sub": person.appleID, "email": person.email, "nonce": nonce.hash,
 			"name": person.name, "provider": kind.rawValue,
+			"audience": try #require(Bundle.main.bundleIdentifier),
 		]
 		let answer = try JSONDecoder().decode([String: String].self, from: await ask("APPLE", "/login", json(request)))
 		return TokenLogin(idToken: try #require(answer["idToken"]), nonce: nonce.value, name: person.name, accessToken: answer["accessToken"])

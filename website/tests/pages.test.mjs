@@ -28,6 +28,9 @@ test("links and IDs match the app", { skip: !hasApp }, () => {
 	const bundle = read("../../PoopPal.xcodeproj/project.pbxproj").match(/PRODUCT_BUNDLE_IDENTIFIER = (.+);/)[1];
 	const [details] = JSON.parse(read("../public/.well-known/apple-app-site-association")).applinks.details;
 	assert.deepEqual(details, { appIDs: [`{{APPLE_TEAM_ID}}.${bundle}`], components: [{ "/": "/i" }, { "/": "/i/*" }] });
+	// Lets the iPhone save and fill in the password of an email account.
+	assert.match(read("../../Config/PoopPal.entitlements"), /<string>webcredentials:\$\(INVITE_DOMAIN[:)]/);
+	assert.deepEqual(JSON.parse(read("../public/.well-known/apple-app-site-association")).webcredentials, { apps: details.appIDs });
 });
 
 test("words that the site quotes are still in the app", { skip: !hasApp }, () => {
@@ -41,6 +44,8 @@ test("words that the site quotes are still in the app", { skip: !hasApp }, () =>
 		"Settings/SettingsView": ["Delete account", "Export your log"],
 		"Settings/SharingSection": ["Pause sharing", "Blocked people"],
 		"Settings/DeleteAccountView": ["Delete account anyway", "Delete the log on this phone"],
+		"Settings/EmailSignIn": ["Forgot password"],
+		"Settings/AccountSection": ["Sign in again", "Back up your log"],
 		"Notifications/NotificationViews": ["Friend updates"],
 	};
 	const site = html.map(([, text]) => text).join();
