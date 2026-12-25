@@ -80,20 +80,27 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 		inbox.onFailure?()
 	}
 
-	func userNotificationCenter(
+	// iOS does not promise that it calls these two on the main thread, but UIKit needs the answer there.
+	nonisolated func userNotificationCenter(
 		_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
 		withCompletionHandler finish: @escaping () -> Void
 	) {
-		inbox.taps += 1
-		finish()
+		nonisolated(unsafe) let finish = finish
+		DispatchQueue.main.async {
+			self.inbox.taps += 1
+			finish()
+		}
 	}
 
-	func userNotificationCenter(
+	nonisolated func userNotificationCenter(
 		_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
 		withCompletionHandler present: @escaping (UNNotificationPresentationOptions) -> Void
 	) {
-		inbox.arrivals += 1
-		present([.banner, .list])
+		nonisolated(unsafe) let present = present
+		DispatchQueue.main.async {
+			self.inbox.arrivals += 1
+			present([.banner, .list])
+		}
 	}
 }
 
