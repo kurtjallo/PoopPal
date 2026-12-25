@@ -61,14 +61,10 @@ While the testers work:
 ## Stage 6: Submit
 
 - [ ] Compare the packet version in [doctor-review.md](doctor-review.md) with the version on the signed copy. They must be equal. `docs/launch/doctor-review.sh --check` must pass.
-- [ ] Check the finished app file. After **Product > Archive** in Xcode, choose **Show in Finder** and run this on the archive. No line may be empty or show an error, and the last command must say `OK`:
+- [ ] Check the finished app file. After **Product > Archive** in Xcode, choose **Show in Finder**, and run this on the archive. It must end with "The app is complete.":
 
 	```sh
-	app=$(ls -d "<archive>"/Products/Applications/*.app)
-	for key in SupabaseURL SupabasePublishableKey InviteDomain CFBundleIcons.CFBundlePrimaryIcon.CFBundleIconName CFBundleShortVersionString; do
-		echo "$key: $(plutil -extract $key raw "$app/Info.plist")"
-	done
-	plutil -lint "$app/PrivacyInfo.xcprivacy"
+	docs/launch/check-app.sh "<archive>"
 	```
 
 - [ ] Run `website/check-placeholders.sh`. Only the App Store link may be left.

@@ -68,6 +68,8 @@ A build from Xcode and a TestFlight build use different Apple services. Run step
 
 Do this last. It deletes the account of phone A.
 
+Test 3 ends with B signed out. First sign in again on B, and check that A is in the list of friends. Without this, step 7 proves nothing.
+
 | | Do this | Expect |
 |---|---|---|
 | 1 | A: open the iPhone's **Settings > your name > Sign in with Apple** | The app is in the list |
@@ -76,7 +78,7 @@ Do this last. It deletes the account of phone A.
 | 4 | A: tap **Delete account**, and confirm with Apple | "Your account is deleted, with everything it had on the server." No sentence says that the Apple login is **not** cancelled |
 | 5 | A: tap **Keep the log on this phone** | The log is still in History |
 | 6 | A: look at the iPhone's **Sign in with Apple** list again | The app is gone |
-| 7 | B: open the app | A is no longer a friend |
+| 7 | B: open the app, still signed in, and pull down to refresh | A is no longer in the list of friends |
 | 8 | Supabase dashboard: look at **Authentication > Users**, and at the tables `profiles`, `entries`, `friend_links`, `reports`, and `push_tokens` | Nothing of A is left |
 | 9 | Supabase dashboard: run `select count(*) from auth.audit_log_entries where payload::text like '%<A's user ID>%';` | Write down the number. The lawyer needs to know if old login entries stay |
 
