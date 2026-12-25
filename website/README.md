@@ -42,8 +42,11 @@ App Store review needs a live privacy policy and support page, so the site goes 
 - **The name:** change `APP_NAME` in `settings.txt`. The bundle ID and the link type `com.kurtjallo.pooppal` stay the same.
 - **The pictures:** replace these files in `public/`, and keep the same names. If a new picture has another shape, change its `width` and `height` in the page.
 	- `logo.svg` is next to the name on every page. `favicon.svg`, `favicon.ico`, and `apple-touch-icon.png` are the icons.
-	- `pictures/laughing.webp` is on the home page, and `pictures/friends.webp` is on the invite page.
+	- `pictures/*.webp` are the capybaras. The home page uses all of them except `oops.webp`, which is on the 404 page. `friends.webp` is also on the invite page, `privacy.webp` on the privacy policy, and `hello.webp` on the support page.
+	- `pictures/tiles-*.svg` are the bathroom walls. Their colors match `--sky`, `--mint`, and `--purple` in `style.css`.
 	- `link-preview.jpg` appears when someone shares a link. **It has the app name in it,** so replace it if the name changes.
+- **The look:** `public/style.css` starts with the colors, which come from the app. As in the app, the capybara never appears next to health advice.
+- **The demo on the home page:** it uses radio buttons and CSS, without a script. It saves and sends nothing. If the app gets a new shape, size, or color, a test tells you to add it here too.
 - **The title font:** `public/fonts/` has the Latin letters of Baloo 2 at weight 800, with its license.
 - **The privacy policy:** compare it with the code each time the app or the server stores something new. Update `LAST_UPDATED`.
 - **A part that depends on a value:** `<!-- if NAME -->`, `<!-- else -->`, and `<!-- end -->`. See `build.mjs`.

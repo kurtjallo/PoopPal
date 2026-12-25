@@ -36,8 +36,10 @@ test("words that the site quotes are still in the app", { skip: !hasApp }, () =>
 		"Friends/AcceptInviteView": ["Add friend"],
 		"Friends/Friend": ["Nothing", "Yes or no", "Times", "Times and details", "Not sharing", "Pooped today", "Nothing logged yet"],
 		"Friends/FriendView": ["Remove friend"],
-		"Today/HomeView": ["Log symptoms only", "Not yet"],
+		"Today/HomeView": ["Log symptoms only", "Not yet", "No rush!"],
 		"LogFlow/Questions": ["What did it look like?", "How big was it?", "What color was it?"],
+		"LogFlow/ResultPages": ["Logged!"],
+		"Patterns/PatternsText": ["You usually go", "about once a day"],
 		"Settings/SettingsView": ["Delete account", "Export your log"],
 		"Settings/SharingSection": ["Pause sharing", "Blocked people"],
 		"Settings/DeleteAccountView": ["Delete account anyway", "Delete the log on this phone"],
@@ -50,6 +52,19 @@ test("words that the site quotes are still in the app", { skip: !hasApp }, () =>
 			assert.ok(swift.includes(`"${text}"`), `the app no longer says "${text}"`);
 			assert.ok(site.includes(text), `the site no longer says "${text}"`);
 		}
+	}
+});
+
+test("the demo on the home page offers the same choices as the app", { skip: !hasApp }, () => {
+	const app = read("../../PoopPal/Design/DisplayNames.swift");
+	const home = read("../public/index.html");
+	for (const [name, type] of [["shape", "StoolShape"], ["size", "StoolSize"], ["color", "StoolColor"]]) {
+		const names = app.split(`extension ${type} `)[1].split("var title")[1].split("\n\t}")[0];
+		const titles = [...names.matchAll(/case [^:]+: "([^"]+)"/g)].map(([, title]) => title);
+		const choices = [...home.matchAll(new RegExp(`name="${name}" id="${name}-(\\w+)".*?<span>([^<]+)</span>`, "g"))];
+		assert.deepEqual(choices.map(([, , title]) => title), titles);
+		// Without its rule, a choice would leave a gap in the words of the result.
+		for (const [, id] of choices) assert.ok(css.includes(`.try:has(#${name}-${id}:checked) .is-${id}`), `${name}-${id} has no rule`);
 	}
 });
 
@@ -91,13 +106,18 @@ test("text has enough contrast in light and dark mode", () => {
 		return (high + 0.05) / (low + 0.05);
 	};
 	for (const [mode, c] of [["light", light], ["dark", { ...light, ...dark }]]) {
+		// Text on a strong color is always --ink, because those colors stay the same in dark mode.
 		const pairs = [
-			[c.text, c.bg], [c.text, c.note], [c.text, c.sky], [c.text, c.mint], [c.mute, c.bg], [c.link, c.bg],
-			["#fff", c.button], ["#fff", "#0F6A9E"], ["#3A2116", c.sun],
+			...[c.bg, c.card, c.soft].flatMap((back) => [[c.text, back], [c.mute, back], [c.link, back]]),
+			[c.text, c.note], [c.link, c.note], [c.text, c["sun-soft"]],
+			...["sky", "sky-floor", "mint", "mint-floor", "sun"].map((name) => [c.ink, c[name]]),
+			["#fff", c.button], ["#fff", c["button-hover"]],
+			// Only the large title is on purple, and large text needs 3.
+			[c.ink, c.purple, 3],
 		];
-		for (const [text, back] of pairs) {
+		for (const [text, back, least = 4.5] of pairs) {
 			const ratio = contrast(text, back);
-			assert.ok(ratio >= 4.5, `${mode}: ${text} on ${back} is ${ratio.toFixed(2)}`);
+			assert.ok(ratio >= least, `${mode}: ${text} on ${back} is ${ratio.toFixed(2)}`);
 		}
 	}
 });
