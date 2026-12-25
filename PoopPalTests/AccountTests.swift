@@ -475,10 +475,44 @@ struct AccountTests {
 		let restarted = Account(store: store, server: server, defaults: defaults)
 		await restarted.appOpened()
 		#expect(restarted.phase == .signedOut)
-		try await signIn(restarted, as: alex)
-		#expect(restarted.question == nil)
+		try await restarted.signIn(with: alex)
+		#expect(restarted.question == .keepLog)
+		try restarted.answerKeepLog()
+		#expect(restarted.question == .name(suggestion: "Alex"))
+		try await restarted.answerName("Alex")
+		await restarted.waitForSync()
 		#expect(restarted.phase == .signedIn)
 		#expect(store.entries == [entry])
+		#expect(try backup(of: alex) == [entry.id: entry])
+	}
+
+	@Test func `a log never joins someone else's account without a yes, even if a deletion never reached the server`() async throws {
+		let entry = poop()
+		let account = try phone(entry)
+		try await signIn(account, as: alex)
+		let alexID = account.store.owner
+		server.failure = .noConnection
+		await #expect(throws: ServerError.noConnection) { try await account.deleteAccount(appleCode: "code") }
+		await account.waitForSync()
+		// The login ends before the app reaches the server again.
+		server.failure = nil
+		server.signedInUser = nil
+		await sync(account)
+		#expect(account.phase == .signedOut)
+
+		try await account.signIn(with: bo)
+		#expect(account.question == .keepLog)
+		await account.cancelSignIn()
+		#expect(account.store.owner == alexID)
+		#expect(account.store.entries == [entry])
+
+		try await account.signIn(with: bo)
+		try account.answerReplaceLog()
+		try await account.answerName("Bo")
+		await account.waitForSync()
+		#expect(account.phase == .signedIn)
+		#expect(account.store.entries.isEmpty)
+		#expect(try backup(of: bo).isEmpty)
 		#expect(try backup(of: alex) == [entry.id: entry])
 	}
 

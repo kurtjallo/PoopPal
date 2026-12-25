@@ -24,6 +24,9 @@ import Observation
 		case name(suggestion: String)
 		/// The log on this phone belongs to someone else's account.
 		case replaceLog
+		/// The log belongs to an account that someone asked to delete here, but the answer got lost.
+		/// The app cannot know if this is the same person, so it must ask before it adds the log.
+		case keepLog
 	}
 
 	let store: EntryStore
@@ -61,6 +64,7 @@ import Observation
 		var suggestedName: String
 		var profile: Profile?
 		var mayReplaceLog = false
+		var keepsLog = false
 	}
 
 	init(store: EntryStore, server: any AccountServer, defaults: UserDefaults = .standard) {
@@ -128,6 +132,13 @@ extension Account {
 		try finishSignIn()
 	}
 
+	/// The person said that the log is theirs. It joins the new account.
+	func answerKeepLog() throws {
+		guard question == .keepLog else { return }
+		signingIn?.keepsLog = true
+		try finishSignIn()
+	}
+
 	func cancelSignIn() async {
 		guard signingIn != nil, !isChangingAccount else { return }
 		await dropSignIn()
@@ -143,16 +154,15 @@ extension Account {
 	private func finishSignIn() throws {
 		guard let signingIn else { return }
 		let isOther = store.owner != nil && store.owner != signingIn.user
-		let isSomeoneElses = isOther && store.owner != deletionAsked
-		if isSomeoneElses, !signingIn.mayReplaceLog, !store.entries.isEmpty || waitingCount > 0 {
-			question = .replaceLog
+		if isOther, !signingIn.mayReplaceLog, !signingIn.keepsLog, !store.entries.isEmpty || waitingCount > 0 {
+			question = store.owner == deletionAsked ? .keepLog : .replaceLog
 			return
 		}
 		guard let profile = signingIn.profile else {
 			question = .name(suggestion: signingIn.suggestedName)
 			return
 		}
-		if isSomeoneElses { try store.eraseLog() } else if isOther { try store.unlink() }
+		if isOther { if signingIn.keepsLog { try store.unlink() } else { try store.eraseLog() } }
 		try store.link(to: signingIn.user)
 		self.profile = profile
 		self.signingIn = nil

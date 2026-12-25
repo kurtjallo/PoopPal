@@ -15,6 +15,7 @@ struct SignInView: View {
 				case nil: ConsentStep(logCount: account.store.entries.count, onLogin: signIn, onFailure: showAppleError)
 				case .name(let suggestion): NameStep(name: suggestion, onAnswer: saveName)
 				case .replaceLog: ReplaceLogStep(entries: account.store.entries, waitingCount: account.waitingCount, onReplace: replaceLog)
+				case .keepLog: ReplaceLogStep(entries: account.store.entries, waitingCount: account.waitingCount, onReplace: replaceLog, onKeep: keepLog)
 				}
 			}
 			.disabled(isBusy)
@@ -43,6 +44,10 @@ struct SignInView: View {
 
 	private func replaceLog() {
 		run { try account.answerReplaceLog() }
+	}
+
+	private func keepLog() {
+		run { try account.answerKeepLog() }
 	}
 
 	private func cancel() {
@@ -147,12 +152,16 @@ private struct ReplaceLogStep: View {
 	let entries: [LogEntry]
 	let waitingCount: Int
 	let onReplace: () -> Void
+	/// Nil if the log cannot be this person's.
+	var onKeep: (() -> Void)?
 	@State private var isConfirming = false
 
 	var body: some View {
 		CardPage {
 			CardGroup {
-				Text("The log on this phone belongs to another account. To keep it private, the app will not add it to yours.")
+				Text(onKeep == nil
+					? "The log on this phone belongs to another account. To keep it private, the app will not add it to yours."
+					: "The log on this phone belongs to an account that someone asked to delete on this phone. Add it to your account only if it is your log.")
 					.font(.reading)
 					.cardRow()
 				if waitingCount > 0 {
@@ -162,6 +171,9 @@ private struct ReplaceLogStep: View {
 				}
 			}
 			CardGroup(note: "Tap Not now to keep the log and stay signed out.") {
+				if let onKeep {
+					Button("It is my log. Add it to my account", action: onKeep).buttonStyle(.row(.action))
+				}
 				ExportLink(entries: entries)
 				Button("Delete the log on this phone and continue", role: .destructive) { isConfirming = true }
 					.buttonStyle(.row(.danger))
@@ -172,6 +184,6 @@ private struct ReplaceLogStep: View {
 					}
 			}
 		}
-		.pageBar("Not your log")
+		.pageBar(onKeep == nil ? "Not your log" : "Is this your log?")
 	}
 }
