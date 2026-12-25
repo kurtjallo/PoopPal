@@ -22,11 +22,20 @@ deno test -A supabase/tests
 
 The tests need no Supabase or Apple account.
 
+`races.mjs` checks what happens when two phones do something at the same moment, for example when one person blocks another who accepts an invite. It needs an empty Postgres. With Docker:
+
+```sh
+docker run --rm -d --name pooppal-races -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:54399:5432 postgres:17
+until docker exec pooppal-races pg_isready -q -h 127.0.0.1; do sleep 1; done
+deno run -A supabase/tests/races.mjs postgresql://postgres:postgres@127.0.0.1:54399/postgres
+docker rm -f pooppal-races
+```
+
 `deno run -A supabase/tests/web-api.mjs` runs the app's calls against only the database and its web API. It needs Docker and Xcode.
 
 ## Test the app against a complete Supabase
 
-This runs the privacy checks and the app's own code against the real database, web API, login service, and functions, all on your Mac. It takes about 3 minutes.
+This runs the privacy checks, the race checks, and the app's own code against the real database, web API, login service, and functions, all on your Mac. It takes about 3 minutes.
 
 1. Install Xcode, Deno, and [Node.js](https://nodejs.org) 20 or later. You do not need to install the Supabase CLI.
 2. Start Docker. The first run downloads about 1 GB.
@@ -114,7 +123,7 @@ Supabase gives the functions [`SUPABASE_URL` and `SUPABASE_SECRET_KEYS`](https:/
 
 ### What account deletion removes
 
-Deleting an account removes every row about that person from the database, including any login history from before you turned it off. If the history cannot be removed, the account is still deleted. The Postgres logs then show a warning, and `setup.sh` counts the rows that are left.
+Deleting an account removes every row about that person from the database, except reports that others made about them. The database deletes each of those one year after it was made (the nightly `forget-old-reports` job of `pg_cron`). It also removes any login history from before you turned it off. If the history cannot be removed, the account is still deleted. The Postgres logs then show a warning, and `setup.sh` counts the rows that are left.
 
 Two copies outside the database stay for a limited time, and the app cannot delete them:
 

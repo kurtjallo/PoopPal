@@ -190,7 +190,7 @@ struct WebAPITests {
 }
 
 /// A login that is already saved, because no Apple login is possible in a test.
-private nonisolated struct FixedLogin: AuthLocalStorage {
+nonisolated struct FixedLogin: AuthLocalStorage {
 	let session: Data
 
 	init(user: UUID, token: String) {

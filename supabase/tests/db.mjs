@@ -1,9 +1,8 @@
 import { PGlite } from 'npm:@electric-sql/pglite@0.6.4';
 
-/** A real Postgres engine with the parts of Supabase that the migrations need. */
-export async function openDatabase() {
-	const db = new PGlite();
-	await db.exec(`
+/** Gives an empty Postgres the parts of Supabase that the migrations need, and then runs the migrations. */
+export async function migrate(exec) {
+	await exec(`
 		create role anon; create role authenticated; create role service_role bypassrls;
 		create schema auth; create table auth.users (id uuid primary key, encrypted_password text, email_confirmed_at timestamptz, email_change text);
 		create table auth.audit_log_entries (id uuid, payload json);
@@ -15,8 +14,13 @@ export async function openDatabase() {
 	`);
 	const folder = new URL('../migrations/', import.meta.url);
 	const files = [...Deno.readDirSync(folder)].map((file) => file.name).sort();
-	for (const file of files) await db.exec(Deno.readTextFileSync(new URL(file, folder)));
+	for (const file of files) await exec(Deno.readTextFileSync(new URL(file, folder)));
+}
 
+/** A real Postgres engine inside this program. It has one connection only. */
+export async function openDatabase() {
+	const db = new PGlite();
+	await migrate((sql) => db.exec(sql));
 	return { db, as: actingOn(db) };
 }
 
@@ -67,10 +71,16 @@ const actingOn = (db) => async (user, sql, role = 'authenticated', params = []) 
 	}
 };
 
-// A time zone where it is noon now, so "two hours ago" is always the same day.
 const start = Date.now();
-const offset = 12 - new Date(start).getUTCHours();
-export const noonZone = offset === 0 ? 'Etc/GMT' : `Etc/GMT${offset > 0 ? '-' : '+'}${Math.abs(offset)}`; // Etc names flip the sign
+/** A time zone where the local time is between `hour` and one hour later. */
+export const zoneAt = (hour) => {
+	let offset = hour - new Date(start).getUTCHours();
+	if (offset < -12) offset += 24;
+	if (offset > 14) offset -= 24;
+	return offset === 0 ? 'Etc/GMT' : `Etc/GMT${offset > 0 ? '-' : '+'}${Math.abs(offset)}`; // Etc names flip the sign
+};
+// It is noon there now, so "two hours ago" is always the same day.
+export const noonZone = zoneAt(12);
 export const hoursAgo = (hours) => `'${new Date(start - hours * 3600e3).toISOString()}'::timestamptz`;
 
 export const poop = (id, when, { shape = 4, color = 'brown', day = `(${when})::date` } = {}) => `

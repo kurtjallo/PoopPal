@@ -116,6 +116,23 @@ struct AccountDataTests {
 		#expect(SupabaseServer.serverError(PostgrestError(code: "23514", message: name)) == .nameNotAllowed)
 	}
 
+	/// Nothing answers at this address, so `.noConnection` means that the app tried to send the request.
+	@Test func `a call for an account that is not signed in is never sent`() async throws {
+		let (me, other) = (UUID(), UUID())
+		let url = try #require(URL(string: "http://127.0.0.1:9"))
+		let server = SupabaseServer(url: url, key: "key", loginStorage: FixedLogin(user: me, token: "token"))
+		let entry = LogEntry(kind: .checkIn, occurredAt: .now)
+		await #expect(throws: ServerError.noConnection) { try await server.upload(entry, owner: me) }
+		await #expect(throws: ServerError.signedOut) { try await server.upload(entry, owner: other) }
+		await #expect(throws: ServerError.signedOut) { try await server.entries(of: other, after: nil) }
+		await #expect(throws: ServerError.signedOut) { try await server.friends(of: other) }
+		await #expect(throws: ServerError.signedOut) { try await server.deleteAccount(other, appleCode: nil) }
+	}
+
+	@Test func `answers from the server are not kept in a cache on disk`() {
+		#expect(SupabaseServer.connection.urlCache?.diskCapacity ?? 0 == 0)
+	}
+
 	@Test func `a build without a server has no accounts`() {
 		#expect(SupabaseServer([:]) == nil)
 		#expect(SupabaseServer(["SupabaseURL": "", "SupabasePublishableKey": ""]) == nil)

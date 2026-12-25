@@ -134,7 +134,7 @@ To add a friend, you send a private link. It works once and expires after 48 hou
 
 ## Data
 
-[The first migration](../supabase/migrations/20261224000000_first_schema.sql) holds the full database. [The server guide](../supabase/README.md) lists the setup steps.
+[The migrations](../supabase/migrations/) hold the full database. The real project already has the first one, so every change needs a new file. [The server guide](../supabase/README.md) lists the setup steps.
 
 | Table | Holds | Who can read it |
 |---|---|---|
@@ -147,7 +147,7 @@ To add a friend, you send a private link. It works once and expires after 48 hou
 | `reports` | Reports about users | The app team only |
 | `push_tokens` | The notification address of each phone | Nobody directly |
 
-`friends_today()` is the only path to friend data. One path means one place to check for privacy mistakes. It also returns the level you share with each friend, so it doubles as your friend list.
+`friends_today()` is the only path to friend data. One path means one place to check for privacy mistakes. It also returns the level you share with each friend, so it doubles as your friend list. It returns the 100 newest poops of a day at most, so nobody can fill a friend's phone.
 
 The server follows these rules:
 
@@ -246,7 +246,7 @@ The usual rhythm is the middle gap between your recent poops. The app shows it a
 
 - The app has no ads and no advertising or analytics kits from other companies.
 - The log must stay out of iCloud backup. The app keeps the database and the day of the last **Not yet** in one folder, and marks that folder with `isExcludedFromBackup`. Test this on a real iPhone first.
-- **Delete account** removes all server data. If the account uses Apple, the app asks for a new Apple sign-in at that moment, so it can also cancel (revoke) Apple's login token. Other accounts get one more question. Deletion continues even if that step fails.
+- **Delete account** removes all server data, except reports about that person. Each of those is deleted one year after it was made. If the account uses Apple, the app asks for a new Apple sign-in at that moment, so it can also cancel (revoke) Apple's login token. Other accounts get one more question. Deletion continues even if that step fails.
 - Notifications say "You have an update from Alex". They do not mention poop, because other people can see a lock screen.
 - The app never writes a password, a code, or a token of Apple or Google to a log, an error, or a file. Supabase keeps a hash of the password.
 - Supabase and the app team could technically read server data. The privacy policy must say so. End-to-end encryption would prevent this, but it makes account recovery much harder, so version 1 does not include it.

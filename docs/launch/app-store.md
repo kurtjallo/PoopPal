@@ -217,7 +217,7 @@ NOTIFICATIONS
 Optional. After you add the test friend, tap "Turn on notifications" on the Friends tab. To change it later: Settings > "Friend updates". A notification says only "You have an update from" and the name.
 
 DELETE THE ACCOUNT
-Settings > "Delete account". On the next screen, tap "Delete account" again, and confirm. This deletes all server data. If the account uses Apple, Apple asks you to sign in, and the app also cancels the Apple login. If you delete the test account, make a new one with Apple, Google, or your own email. The app then asks whether to delete the log on the phone too.
+Settings > "Delete account". On the next screen, tap "Delete account" again, and confirm. This deletes all server data, except reports about the person. If the account uses Apple, Apple asks you to sign in, and the app also cancels the Apple login. If you delete the test account, make a new one with Apple, Google, or your own email. The app then asks whether to delete the log on the phone too.
 
 CONTACT DURING REVIEW
 [[CONTACT_NAME]], [[CONTACT_PHONE]], [[CONTACT_EMAIL]]

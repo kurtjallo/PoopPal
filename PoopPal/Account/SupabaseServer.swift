@@ -7,6 +7,13 @@ struct SupabaseServer: AccountServer {
 
 	let client: SupabaseClient
 
+	/// The shared session would keep copies of the log in a cache on disk.
+	static var connection: URLSessionConfiguration {
+		let connection = URLSessionConfiguration.ephemeral
+		connection.timeoutIntervalForRequest = 30
+		return connection
+	}
+
 	/// Nil if this build has no server. `Config/PoopPal.xcconfig` holds the address.
 	init?(_ settings: [String: Any]) {
 		guard
@@ -18,16 +25,13 @@ struct SupabaseServer: AccountServer {
 	}
 
 	init(url: URL, key: String, loginStorage: any AuthLocalStorage = KeychainLocalStorage()) {
-		// The shared session would keep copies of the log in a cache on disk.
-		let session = URLSessionConfiguration.ephemeral
-		session.timeoutIntervalForRequest = 30
 		client = SupabaseClient(
 			supabaseURL: url,
 			supabaseKey: key,
 			options: SupabaseClientOptions(
 				// The other flow is for links in emails. It would save a value for each email that we send.
 				auth: .init(storage: loginStorage, flowType: .implicit, emitLocalSessionAsInitialSession: true),
-				global: .init(session: URLSession(configuration: session))
+				global: .init(session: URLSession(configuration: Self.connection))
 			)
 		)
 	}

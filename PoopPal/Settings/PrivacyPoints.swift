@@ -17,7 +17,7 @@ struct PrivacyPoints: View {
 			)
 			PointRow(
 				title: "Friends and safety", symbol: "person.2.fill",
-				text: "Your friends, what you share with each of them, whether sharing is paused, your invites, who you block, and reports by you or about you."
+				text: "Your friends, what you share with each of them, whether sharing is paused, your invites, who you block, and reports by you or about you, with the reported name."
 			)
 			PointRow(
 				title: "Notifications", symbol: "bell.fill",
@@ -37,7 +37,7 @@ struct PrivacyPoints: View {
 			)
 			PointRow(
 				title: "How to stop", symbol: "trash.fill",
-				text: "You can delete your account in Settings at any time. This deletes your data from the server. Backups and technical logs can stay for a limited time."
+				text: "You can delete your account in Settings at any time. This deletes your data from the server, except reports about you, which can stay for up to a year. Backups and technical logs can stay for a limited time."
 			)
 			if let website = Website.ours { PrivacyPolicyLink(website: website) }
 		}
