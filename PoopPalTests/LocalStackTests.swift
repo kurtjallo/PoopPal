@@ -6,6 +6,14 @@ import Testing
 
 nonisolated private let settings = ProcessInfo.processInfo.environment
 
+/// Throws, so a broken invite fails the test and cannot end it early.
+private func inviteCode(in link: URL) throws -> String {
+	guard case .code(let code) = InviteLinks(domain: nil).open(link) else {
+		throw LocalStack.Failure(message: "The app cannot read its own invite link")
+	}
+	return code
+}
+
 /// The app's own code against a complete Supabase. Only Apple is fake.
 /// `supabase/tests/local-stack.mjs` starts everything and runs this suite.
 @Suite(.enabled(if: settings["LOCAL_STACK_URL"] != nil, "Run supabase/tests/local-stack.mjs"), .serialized)
@@ -158,9 +166,7 @@ struct LocalStackTests {
 			return try #require(b.friends.list).first { $0.id == a.owner }?.sharing
 		}
 
-		guard case .code(let code) = InviteLinks(domain: nil).open(try await a.friends.createInvite()) else {
-			throw LocalStack.Failure(message: "The invite link does not open")
-		}
+		let code = try inviteCode(in: try await a.friends.createInvite())
 		let added = try #require(try await b.friends.accept(code: code))
 		#expect(added.name == alex.name)
 		#expect(added.myLevel == .times)
@@ -198,7 +204,7 @@ struct LocalStackTests {
 		try await a.friends.block(bosEntry)
 		#expect(try await bosView() == nil)
 		#expect(try await a.friends.blockedPeople().map(\.name) == [bo.name])
-		guard case .code(let second) = InviteLinks(domain: nil).open(try await b.friends.createInvite()) else { return }
+		let second = try inviteCode(in: try await b.friends.createInvite())
 		await #expect(throws: ServerError.refused) { try await a.friends.accept(code: second) }
 	}
 
@@ -219,7 +225,7 @@ struct LocalStackTests {
 		try a.store.delete(id: removed.id)
 		await a.sync()
 		let link = try await a.friends.createInvite()
-		guard case .code(let code) = InviteLinks(domain: nil).open(link) else { return }
+		let code = try inviteCode(in: link)
 		let friend = try #require(try await b.friends.accept(code: code))
 		_ = try await a.friends.createInvite()
 		try await b.friends.report(friend, reason: "Rude name")
@@ -297,7 +303,7 @@ struct LocalStackTests {
 		let (a, b) = try (stack.phone(), stack.phone())
 		try await stack.signIn(a, as: alex)
 		try await stack.signIn(b, as: bo)
-		guard case .code(let code) = InviteLinks(domain: nil).open(try await a.friends.createInvite()) else { return }
+		let code = try inviteCode(in: try await a.friends.createInvite())
 		_ = try await b.friends.accept(code: code)
 		try await b.server.registerPushToken(bo.device, isSandbox: true, owner: b.owner)
 

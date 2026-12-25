@@ -10,13 +10,21 @@ const names = { db: `supabase_db_${id}`, auth: `supabase_auth_${id}`, functions:
 const folder = Deno.makeTempDirSync({ prefix: `${id}-` });
 const supabase = new URL('../', import.meta.url);
 
-async function run(command, args, { input, env, inherit = false } = {}) {
+let stopCode; // set by Ctrl+C
+const working = new Set();
+
+async function run(command, args, { input, env, inherit = false, isCleanup = false } = {}) {
+	if (stopCode && !isCleanup) throw new Error('Stopped');
 	const child = new Deno.Command(command, {
 		args, env,
 		stdin: input === undefined ? 'null' : 'piped',
 		stdout: inherit ? 'inherit' : 'piped',
 		stderr: inherit ? 'inherit' : 'piped',
 	}).spawn();
+	if (!isCleanup) {
+		working.add(child);
+		child.status.finally(() => working.delete(child));
+	}
 	if (input !== undefined) {
 		const writer = child.stdin.getWriter();
 		await writer.write(new TextEncoder().encode(input));
@@ -38,6 +46,7 @@ const openssl = (...args) => must('openssl', args);
 
 async function until(what, check) {
 	for (let i = 0; i < 100; i++) {
+		if (stopCode) throw new Error('Stopped');
 		if (await check().catch(() => false)) return;
 		await new Promise((done) => setTimeout(done, 300));
 	}
@@ -198,20 +207,31 @@ function startControl(connection) {
 let ok = false;
 let connection;
 let control;
-let isCleaned = false;
 async function cleanUp() {
-	if (isCleaned) return;
-	isCleaned = true;
 	connection?.stop();
 	await control?.shutdown();
-	await run('docker', ['rm', '-f', '-v', names.apple]);
-	const stopped = await run('npx', cliArgs('stop', '--no-backup'), { env: cliEnv });
-	const left = await run('docker', ['ps', '-aq', '--filter', `name=${id}`]);
-	if (!stopped.ok || left.out.trim()) console.error(`Some containers may be left. Look for the name ${id}.`);
+	const quiet = { isCleanup: true };
+	const containers = async () => (await run('docker', ['ps', '-aq', '--filter', `name=${id}`], quiet)).out.split('\n').filter(Boolean);
+	await run('docker', ['rm', '-f', '-v', names.apple], quiet);
+	await run('npx', cliArgs('stop', '--no-backup'), { env: cliEnv, ...quiet });
+	// A command that was stopped halfway can leave containers that the CLI does not know about.
+	const left = await containers();
+	if (left.length) await run('docker', ['rm', '-f', '-v', ...left], quiet);
+	const volumes = (await run('docker', ['volume', 'ls', '-q', '--filter', `name=${id}`], quiet)).out.split('\n').filter(Boolean);
+	if (volumes.length) await run('docker', ['volume', 'rm', ...volumes], quiet);
+	await run('docker', ['network', 'rm', `supabase_network_${id}`], quiet);
+	if ((await containers()).length) console.error(`Some containers may be left. Look for the name ${id}.`);
 	Deno.removeSync(folder, { recursive: true });
 }
-Deno.addSignalListener('SIGINT', async () => { await cleanUp(); Deno.exit(130); });
-Deno.addSignalListener('SIGTERM', async () => { await cleanUp(); Deno.exit(143); });
+// Stops the work first. The cleanup at the end then runs as usual, and nothing starts behind its back.
+for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143]]) {
+	Deno.addSignalListener(signal, () => {
+		if (stopCode) return;
+		stopCode = code;
+		console.log('Stopping, and removing the containers.');
+		for (const child of working) child.kill('SIGTERM');
+	});
+}
 
 try {
 	const apiPort = freePort();
@@ -245,8 +265,12 @@ try {
 		'-destination', `platform=iOS Simulator,name=${simulator}`, '-parallel-testing-enabled', 'NO',
 		'-only-testing:PoopPalTests/LocalStackTests', '-quiet', 'CODE_SIGNING_ALLOWED=NO',
 	], { env, inherit: true }));
+} catch (error) {
+	// Ctrl+C also stops the commands that run at that moment, and their errors say nothing new.
+	if (!stopCode) console.error(error.message);
 } finally {
 	await cleanUp();
 }
+if (stopCode) Deno.exit(stopCode);
 console.log(ok ? 'The local Supabase checks passed.' : 'The local Supabase checks failed.');
 Deno.exit(ok ? 0 : 1);
