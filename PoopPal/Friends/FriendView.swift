@@ -3,6 +3,7 @@ import SwiftUI
 struct FriendView: View {
 	let id: UUID
 	let friends: Friends
+	@Environment(\.dismiss) private var dismiss
 
 	var body: some View {
 		Group {
@@ -11,6 +12,9 @@ struct FriendView: View {
 			} else {
 				ContentUnavailableView("Not in your friend list", systemImage: "person.slash")
 			}
+		}
+		.onChange(of: friends.friend(id) == nil) { _, isGone in
+			if isGone { dismiss() }
 		}
 		.navigationTitle(friends.friend(id)?.name ?? "Friend")
 		.navigationBarTitleDisplayMode(.inline)

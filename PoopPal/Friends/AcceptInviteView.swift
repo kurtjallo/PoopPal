@@ -22,7 +22,7 @@ struct AcceptInviteView: View {
 			content
 				.overlay { if isBusy { ProgressView().controlSize(.large) } }
 				.toolbar {
-					if case .confirm = step {
+					if case .code = invite, case .confirm = step, friends != nil {
 						ToolbarItem(placement: .cancellationAction) {
 							Button("Not now") { dismiss() }.disabled(isBusy)
 						}

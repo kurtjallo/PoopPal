@@ -66,6 +66,7 @@ struct ReportView: View {
 		}
 		Section {
 			Button("Block \(friend.name) too", role: .destructive) { isBlocking = true }
+				.foregroundStyle(.red)
 				.confirmationDialog("Block \(friend.name)?", isPresented: $isBlocking, titleVisibility: .visible) {
 					Button("Block", role: .destructive) {
 						run("\(friend.name) was not blocked.") {
