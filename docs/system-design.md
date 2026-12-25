@@ -9,7 +9,7 @@ You log a poop in a few taps. You see your own patterns. Friends you choose can 
 Two rules shape every part of the design:
 
 1. **Friends never read your log.** They get a small answer, such as "twice today, at 8:10 AM and 2:30 PM".
-2. **The app never says you are healthy or sick.** It shows patterns and says when to contact a doctor.
+2. **The app never says you are healthy or sick.** It shows patterns, and what trusted health sources say. It gives no advice of its own.
 
 ## What a log contains
 
@@ -168,35 +168,35 @@ A friend with the "Yes or no" level gets a notification only for the first poop 
 
 ## Health rules
 
-The rules are one table in the app code. Each row has a condition, a message, an urgency, and a medical source. The rules run on the phone, and the app does not store or upload the warnings.
+The rules are one table in the app code. Each row has a condition, an urgency, and one or more messages. A message has two parts: what the person logged, and then what one named source says, with a link to that page. The app adds no advice of its own. The one exception is the emergency row, which also says to call the local emergency number. The rules run on the phone, and the app does not store or upload the warnings.
 
 | Condition | Message level | Source |
 |---|---|---|
 | Possible blood, plus faint or confused in the last 48 hours | Get emergency help | [Bleeding][bleeding] |
-| A blood sign in the last 7 days | Contact a doctor right away | [Bleeding][bleeding] |
-| A type 6 or 7 log, plus high fever, severe pain, vomiting, dehydration, faint, or confused, both in the last 48 hours | Contact a doctor right away | [Diarrhea][diarrhea] |
-| Six or more type 6 or 7 logs in 24 hours | Contact a doctor right away | [Diarrhea][diarrhea] |
-| Types 6 or 7 on 3 days in a row | Contact a doctor right away | [Diarrhea][diarrhea] |
-| Constipation pattern, plus severe pain, vomiting, fever, blood, lower back pain, weight loss, or no gas in the last 7 days | Contact a doctor right away | [Constipation][constipation] |
-| Severe pain, no gas, faint, confused, dehydration, or high fever in the last 48 hours, with or without a poop | Contact a doctor right away | [Diarrhea][diarrhea] |
-| Color other than brown for more than 3 days | Contact a doctor soon | [Color][color] |
-| Vomiting or weight loss without trying in the last 48 hours, with or without a poop | Contact a doctor soon | [Constipation][constipation] |
-| Constipation pattern alone | Self-care tips | [Constipation][constipation] |
+| A blood sign in the last 7 days | Important health information | [Bleeding][bleeding] |
+| A type 6 or 7 log, plus high fever, severe pain, vomiting, dehydration, faint, or confused, both in the last 48 hours | Important health information | [Diarrhea][diarrhea] |
+| Six or more type 6 or 7 logs in 24 hours | Important health information | [Diarrhea][diarrhea] |
+| Types 6 or 7 on 3 days in a row | Important health information | [Diarrhea][diarrhea] |
+| Constipation pattern, plus severe pain, vomiting, fever, blood, lower back pain, weight loss, or no gas in the last 7 days | Important health information | [Constipation][constipation] |
+| Severe pain, no gas, faint, confused, dehydration, or high fever in the last 48 hours, with or without a poop | Important health information | The MedlinePlus page of each symptom |
+| Color other than brown for more than 3 days | Health information | [Color][color] |
+| Vomiting or weight loss without trying in the last 48 hours, with or without a poop | Health information | The MedlinePlus page of each symptom |
+| Constipation pattern alone | Health information | [Constipation][constipation] |
 
 [bleeding]: https://www.niddk.nih.gov/health-information/digestive-diseases/gastrointestinal-bleeding/symptoms-causes
 [diarrhea]: https://www.niddk.nih.gov/health-information/digestive-diseases/diarrhea/symptoms-causes
 [constipation]: https://www.niddk.nih.gov/health-information/digestive-diseases/constipation/symptoms-causes
 [color]: https://my.clevelandclinic.org/health/symptoms/stool-poop-color
 
-The rows belong to five topics: bleeding, diarrhea, constipation, color, and symptoms. Each topic shows only its most urgent message, so one bad day does not repeat the same advice.
+The rows belong to five topics: bleeding, diarrhea, constipation, color, and symptoms. Each topic shows only its most urgent message, so one bad day does not repeat the same information.
 
-The **symptoms** topic is the two rows that say "with or without a poop". It exists for people who have symptoms but no poop to log. A bleeding, diarrhea, or constipation message of the same or higher urgency hides it. For example, a loose poop with severe pain shows only the diarrhea message. A self-care tip or a color message never hides a symptom message.
+The **symptoms** topic is the two rows that say "with or without a poop". It exists for people who have symptoms but no poop to log. Its card has one message for each symptom that was logged. Only the emergency message hides it, because the page about a symptom can say more than the page about the poop. For example, a loose poop with confusion shows the diarrhea message, and also that sudden confusion is a reason to call the emergency number.
 
 A **blood sign** means visible blood, a tarry poop, or a red or black color with the answer "I don't know". **Possible blood** also includes a red or black color that has no answer yet, because an emergency must not wait for a question.
 
 A **constipation pattern** means either of these:
 
-- Most poops in the last 7 days are type 1 or 2. The self-care tips need at least two such poops, so a single hard poop does not show them. A serious symptom needs only one.
+- Most poops in the last 7 days are type 1 or 2. The message about constipation alone needs at least two such poops, so a single hard poop does not show it. A serious symptom needs only one.
 - There are fewer than 3 poops in the last 7 days, and the user confirms that no logs are missing. The app asks only when the history goes back at least 7 days.
 
 The limits are exact:
@@ -217,7 +217,7 @@ The app has four tabs.
 	- Before your first log of the day, the capybara asks "Did you poop today?" with **Yes, log it!** and **Not yet**. **Not yet** closes the question and says "No rush!". Only the day is saved, next to the log on this phone.
 	- After a log, the screen turns blue and shows "2 times today!", each poop with its time, and **Log another**.
 	- **Log symptoms only** saves a check-in.
-	- A health question or advice comes first. The screen is then plain, without the capybara.
+	- A health question or health information comes first. The screen is then plain, without the capybara.
 	- The last line always says to talk to a doctor before a medical decision. It is below the buttons, away from the capybara.
 2. **Tracker** is about the past: a month calendar, your usual rhythm, and the logs of the chosen day. The calendar shows a poop on each day with a log, and a number if there was more than one. You can add, edit, and delete logs there. The rhythm card opens the charts: how often you go, and your common shapes, sizes, and colors.
 3. **Friends** has **Invite a friend** and one card for each friend, with the times and a count such as "2×", or "Nothing logged yet". A card opens what they share with you, and what you share with them.

@@ -70,11 +70,17 @@ struct LogResultTests {
 		#expect(adviceIDs(result(poop(.smoothSnake, .green), after: green)) == [.unusualColor])
 	}
 
-	/// The dashboard hides symptom advice under an older bleeding warning of the same urgency.
+	/// The dashboard shows only the most urgent message of each topic, so an older symptom hides a lesser one.
 	@Test func `advice that the dashboard hides still stops the celebration`() {
+		let pain = [checkIn([.severePain], hoursAgo: 24)]
+		let log = poop(.smoothSnake, .brown, [.vomiting])
+		#expect(checkHealth(pain + [log], now: now, timeZone: .gmt).advice.map(\.id) == [.seriousSymptom])
+		#expect(adviceIDs(result(log, after: pain)) == [.symptomToMention])
+	}
+
+	@Test func `an older message about blood does not appear after a log that did not cause it`() {
 		let blood = [poop(.smoothSnake, .red, cause: .unknown, hoursAgo: 48)]
 		#expect(adviceIDs(result(checkIn([.severePain]), after: blood)) == [.seriousSymptom])
-		#expect(adviceIDs(result(poop(.smoothSnake, .brown, [.vomiting]), after: blood)) == [.symptomToMention])
 	}
 
 	@Test func `a less urgent message never replaces the urgent one that this log causes`() {
@@ -84,7 +90,7 @@ struct LogResultTests {
 		#expect(adviceIDs(result) == [.seriousSymptom, .unusualColor])
 	}
 
-	@Test func `self-care tips do not stop the celebration`() {
+	@Test func `information about constipation alone does not stop the celebration`() {
 		let entry = poop(.pebbles)
 		let history = [poop(.pebbles, hoursAgo: 24)]
 		#expect(checkHealth(history + [entry], now: now, timeZone: .gmt).advice.map(\.id) == [.constipation])

@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct HomeView: View {
-	static let doctorReminder = "PoopPal is not medical advice. Talk to a doctor before you make a medical decision."
+	static let doctorReminder = "PoopPal is a tracker. It does not give medical advice. Talk to a doctor before you make a medical decision."
 
 	@Environment(EntryStore.self) private var store
 	@Environment(LoggedEveryPoopAnswer.self) private var loggedEveryPoop

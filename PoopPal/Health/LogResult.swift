@@ -28,7 +28,7 @@ nonisolated enum LogResult: Hashable, Sendable {
 		let facts = HealthFacts(entries, now: now, timeZone: timeZone, loggedEveryPoop: loggedEveryPoop)
 		let causedByEntry = HealthRule.all
 			.filter { $0.applies(facts) }
-			.map(\.advice)
+			.map { $0.advice(for: facts) }
 			.filter { $0.urgency >= .soon && $0.id.involves(entry) }
 		let shown = checkHealth(entries, now: now, timeZone: timeZone, loggedEveryPoop: loggedEveryPoop).advice
 			.filter(causedByEntry.contains)

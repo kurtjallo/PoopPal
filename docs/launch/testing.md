@@ -134,7 +134,7 @@ For each screen, check four things: every item is read, the order makes sense, t
 - [ ] Age question, with **Yes** and with **No**
 - [ ] Home: before a log, after **Not yet**, after two logs
 - [ ] Log flow: shape, size, color, done. You must be able to log a poop without seeing the screen
-- [ ] A red poop: the question, an answer, and the doctor message
+- [ ] A red poop: the question, an answer, and the health message
 - [ ] Log symptoms only, with several symptoms
 - [ ] Change the time, and add symptoms after a log
 - [ ] Tracker: change the month, choose a day, edit, delete
@@ -192,7 +192,7 @@ Copy this into a form tool or an email. It asks for no name and no health detail
 4. Did you ever lose a log, or see a wrong one? What did you do just before?
 5. Before you turned on backup, did you understand who can read your log? Say it in your own words.
 6. What can your friend see about you right now? Then check in the app. Were you right?
-7. Did a message about a doctor appear? Do **not** say why. Was it clear, frightening, or annoying?
+7. Did a health message appear? Do **not** say why. Was it clear, frightening, or annoying?
 8. Did anything feel embarrassing, for example on the lock screen?
 9. What nearly made you stop using the app?
 10. Would you keep it after the test? Yes, no, or maybe, and why?

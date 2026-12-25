@@ -53,21 +53,41 @@ struct HealthTableTests {
 			.seriousSymptom: .rightAway,
 			.unusualColor: .soon,
 			.symptomToMention: .soon,
-			.constipation: .selfCare,
+			.constipation: .information,
 		])
 	}
 
-	@Test(arguments: HealthRule.all.map(\.advice))
-	func `every message mentions a doctor and links to a medical source`(advice: Advice) {
-		#expect(advice.message.contains("doctor"))
-		#expect(advice.source.url.scheme == "https")
-		#expect(["www.niddk.nih.gov", "my.clevelandclinic.org"].contains(advice.source.url.host()))
+	@Test(arguments: HealthRule.all.flatMap(\.advice.messages))
+	func `every message says what was logged, and then what a named source says`(message: SourcedMessage) {
+		#expect(message.logged.hasPrefix("You "))
+		#expect(!message.logged.contains("doctor"))
+		#expect(message.says.contains("\(message.source.name), "))
+		#expect(message.says.contains(" says "))
+	}
+
+	@Test(arguments: HealthRule.all.flatMap(\.advice.messages))
+	func `every link opens a page of a trusted source`(message: SourcedMessage) {
+		let hosts = ["NIDDK": "www.niddk.nih.gov", "MedlinePlus": "medlineplus.gov", "Cleveland Clinic": "my.clevelandclinic.org"]
+		#expect(message.source.url.scheme == "https")
+		#expect(message.source.url.host() == hosts[message.source.name])
+	}
+
+	/// Without its own message, a symptom would show an empty card.
+	@Test func `every symptom of the symptoms topic has one message`() {
+		func symptoms(_ id: Advice.ID) -> [Symptom?] {
+			HealthRule.all.filter { $0.advice.id == id }.flatMap(\.advice.messages).map(\.symptom)
+		}
+		#expect(symptoms(.seriousSymptom).count == Set<Symptom>.seriousAlone.count)
+		#expect(Set(symptoms(.seriousSymptom)) == Set(Set<Symptom>.seriousAlone.map(Optional.some)))
+		#expect(symptoms(.symptomToMention).count == Set<Symptom>.worthMentioning.count)
+		#expect(Set(symptoms(.symptomToMention)) == Set(Set<Symptom>.worthMentioning.map(Optional.some)))
 	}
 
 	@Test func `the emergency message names no country's number`() throws {
 		let advice = try #require(HealthRule.all.first { $0.advice.urgency == .emergency }?.advice)
-		#expect(advice.message.contains("local emergency number"))
-		#expect(advice.message.filter(\.isNumber).isEmpty)
+		let message = try #require(advice.messages.first)
+		#expect(message.logged.contains("Call your local emergency number now."))
+		#expect((message.logged + message.says).filter(\.isNumber).isEmpty)
 	}
 }
 
@@ -142,6 +162,12 @@ struct HealthBleedingTests {
 	}
 }
 
+/// The card with the page about this symptom, if there is one. It also shows next to the message about a poop.
+private nonisolated func symptomCard(_ symptom: Symptom) -> [Advice.ID] {
+	if Set<Symptom>.seriousAlone.contains(symptom) { return [.seriousSymptom] }
+	return Set<Symptom>.worthMentioning.contains(symptom) ? [.symptomToMention] : []
+}
+
 struct HealthLooseTests {
 	/// The first and last logs are `span` apart, and the last one is now.
 	private func loose(_ count: Int, over span: TimeInterval) -> [LogEntry] {
@@ -204,8 +230,8 @@ struct HealthLooseTests {
 
 	@Test(arguments: [Symptom.highFever, .severePain, .vomiting, .dehydration, .faint, .confusion])
 	func `one loose poop with a serious symptom shows advice`(symptom: Symptom) {
-		#expect(ids([poop(.liquid, .brown, [symptom])]) == [.looseWithSymptoms])
-		#expect(ids([poop(.mushy, ago: hours(48)), checkIn([symptom])]) == [.looseWithSymptoms])
+		#expect(ids([poop(.liquid, .brown, [symptom])]) == [.looseWithSymptoms] + symptomCard(symptom))
+		#expect(ids([poop(.mushy, ago: hours(48)), checkIn([symptom])]) == [.looseWithSymptoms] + symptomCard(symptom))
 		#expect(!ids([poop(.mushy, ago: hours(48) + 1), checkIn([symptom])]).contains(.looseWithSymptoms))
 		#expect(!ids([poop(.softBlobs, .brown, [symptom])]).contains(.looseWithSymptoms))
 	}
@@ -219,7 +245,7 @@ struct HealthLooseTests {
 		let entries = [0, 1, 2].flatMap { day in
 			(0..<6).map { poop(.liquid, ago: days(day) + hours(Double($0)), [.vomiting]) }
 		}
-		#expect(ids(entries) == [.looseWithSymptoms])
+		#expect(ids(entries) == [.looseWithSymptoms, .symptomToMention])
 	}
 }
 
@@ -242,7 +268,7 @@ struct HealthConstipationTests {
 		.lowerBackPain, .weightLoss, .cannotPassGas,
 	])
 	func `a hard poop with a serious symptom replaces the tips`(symptom: Symptom) {
-		#expect(ids([poop(.pebbles, .brown, [symptom])]) == [.constipationWithSymptoms])
+		#expect(ids([poop(.pebbles, .brown, [symptom])]) == [.constipationWithSymptoms] + symptomCard(symptom))
 		#expect(ids([poop(.pebbles), poop(.pebbles), checkIn([symptom], ago: days(7))]) == [.constipationWithSymptoms])
 		#expect(ids([poop(.pebbles), poop(.pebbles), checkIn([symptom], ago: days(7) + 1)]) == [.constipation])
 		#expect(!ids([poop(), checkIn([symptom])]).contains(.constipationWithSymptoms))
@@ -261,7 +287,7 @@ struct HealthConstipationTests {
 	}
 
 	@Test func `confirmed few poops with a check-in symptom show the warning`() {
-		#expect(ids([history, checkIn([.cannotPassGas])], loggedEveryPoop: true) == [.constipationWithSymptoms])
+		#expect(ids([history, checkIn([.cannotPassGas])], loggedEveryPoop: true) == [.constipationWithSymptoms, .seriousSymptom])
 	}
 
 	@Test func `three poops in 7 days ask nothing`() {
@@ -326,14 +352,14 @@ struct HealthColorTests {
 struct HealthSymptomTests {
 	@Test(arguments: [Symptom.severePain, .cannotPassGas, .faint, .confusion, .dehydration, .highFever])
 	func `a serious symptom alone shows advice for exactly 48 hours`(symptom: Symptom) {
-		#expect(check([checkIn([symptom])]) == HealthCheck(advice: [advice(.seriousSymptom)], questions: []))
+		#expect(check([checkIn([symptom])]) == HealthCheck(advice: [advice(.seriousSymptom, for: symptom)], questions: []))
 		#expect(ids([checkIn([symptom], ago: hours(48))]) == [.seriousSymptom])
 		#expect(ids([checkIn([symptom], ago: hours(48) + 1)]).isEmpty)
 	}
 
 	@Test(arguments: [Symptom.vomiting, .weightLoss])
 	func `vomiting or weight loss alone shows advice for exactly 48 hours`(symptom: Symptom) {
-		#expect(check([checkIn([symptom])]) == HealthCheck(advice: [advice(.symptomToMention)], questions: []))
+		#expect(check([checkIn([symptom])]) == HealthCheck(advice: [advice(.symptomToMention, for: symptom)], questions: []))
 		#expect(ids([checkIn([symptom], ago: hours(48))]) == [.symptomToMention])
 		#expect(ids([checkIn([symptom], ago: hours(48) + 1)]).isEmpty)
 	}
@@ -343,14 +369,20 @@ struct HealthSymptomTests {
 		#expect(check([checkIn([symptom])]) == HealthCheck(advice: [], questions: []))
 	}
 
+	@Test func `the card has a message for each symptom of the last 48 hours`() {
+		let entries = [checkIn([.highFever, .vomiting]), checkIn([.confusion], ago: hours(48)), checkIn([.faint], ago: hours(48) + 1)]
+		#expect(check(entries).advice.flatMap(\.messages).map(\.symptom) == [.confusion, .highFever])
+	}
+
 	@Test func `both kinds of symptom show only the more urgent message`() {
 		#expect(ids([checkIn([.severePain, .vomiting])]) == [.seriousSymptom])
 	}
 
-	@Test func `another message of the same or higher urgency hides the symptom message`() {
-		#expect(ids([poop(.liquid, .brown, [.severePain])]) == [.looseWithSymptoms])
-		#expect(ids([checkIn([.visibleBlood, .faint])]) == [.bleedingEmergency])
-		#expect(ids([checkIn([.visibleBlood, .vomiting])]) == [.bleeding])
+	@Test func `only an emergency hides the symptom message`() {
+		#expect(ids([checkIn([.visibleBlood, .faint, .highFever])]) == [.bleedingEmergency])
+		#expect(ids([poop(.liquid, .brown, [.confusion])]) == [.looseWithSymptoms, .seriousSymptom])
+		#expect(ids([poop(.pebbles, .brown, [.severePain])]) == [.constipationWithSymptoms, .seriousSymptom])
+		#expect(ids([checkIn([.visibleBlood, .vomiting])]) == [.bleeding, .symptomToMention])
 	}
 
 	@Test func `a color message does not hide the symptom message`() {
@@ -371,8 +403,10 @@ struct HealthSymptomTests {
 
 	private let greenFor4Days = (0..<4).map { poop(.smoothSnake, .green, ago: days(Double($0))) }
 
-	private func advice(_ id: Advice.ID) -> Advice {
-		HealthRule.all.first { $0.advice.id == id }!.advice
+	private func advice(_ id: Advice.ID, for symptom: Symptom) -> Advice {
+		var advice = HealthRule.all.first { $0.advice.id == id }!.advice
+		advice.messages.removeAll { $0.symptom != symptom }
+		return advice
 	}
 }
 

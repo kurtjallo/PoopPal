@@ -14,39 +14,43 @@ struct AdviceCard: View {
 					.accessibilityAddTraits(.isHeader)
 			}
 
-			Text(advice.message)
-				.font(.reading)
-				.fixedSize(horizontal: false, vertical: true)
+			ForEach(advice.messages, id: \.self) { message in
+				Text(message.logged)
+					.fixedSize(horizontal: false, vertical: true)
+				Text(message.says)
+					.fixedSize(horizontal: false, vertical: true)
 
-			Link(destination: advice.source.url) {
-				Text("Read more from \(advice.source.name)")
-					.font(.reading.weight(.heavy))
-					.foregroundStyle(.action)
-					.multilineTextAlignment(.leading)
-					.frame(minHeight: 44)
-					.contentShape(.rect)
+				Link(destination: message.source.url) {
+					Text("Read more about \(message.source.topic) from \(message.source.name)")
+						.fontWeight(.heavy)
+						.foregroundStyle(.action)
+						.multilineTextAlignment(.leading)
+						.frame(minHeight: 44)
+						.contentShape(.rect)
+				}
 			}
+			.font(.reading)
 		}
 		.frame(maxWidth: .infinity, alignment: .leading)
 		.foregroundStyle(.cocoa)
 		.padding(20)
-		.chunky(advice.urgency == .selfCare ? .sun : .advice)
+		.chunky(advice.urgency == .information ? .sun : .advice)
 	}
 }
 
 private extension Urgency {
+	/// Only the emergency title gives an order, because its source says to get emergency help right away.
 	var title: String {
 		switch self {
-		case .selfCare: "Things you can try"
-		case .soon: "Contact a doctor soon"
-		case .rightAway: "Contact a doctor right away"
+		case .information, .soon: "Health information"
+		case .rightAway: "Important health information"
 		case .emergency: "Get emergency help now"
 		}
 	}
 
 	var symbol: String {
 		switch self {
-		case .selfCare: "leaf.fill"
+		case .information: "info.circle.fill"
 		case .soon: "calendar"
 		case .rightAway: "stethoscope"
 		case .emergency: "phone.fill"

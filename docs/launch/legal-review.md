@@ -23,7 +23,7 @@ How to read the marks:
 
 ### What the app does
 
-PoopPal is an iPhone app for people of 18 and over. They log each poop with a shape, size, color, and time, and they can add symptoms such as visible blood, severe pain, or confusion. Fixed rules on the phone may show a message such as "Contact a doctor right away". [The doctor packet](doctor-review.md) lists every message. The app does not store or upload these messages.
+PoopPal is an iPhone app for people of 18 and over. They log each poop with a shape, size, color, and time, and they can add symptoms such as visible blood, severe pain, or confusion. Fixed rules on the phone may show what a public health source says, such as "NIDDK says adults with six or more loose stools a day should talk with a doctor right away". [The doctor packet](doctor-review.md) lists every message. The app does not store or upload these messages.
 
 Without an account, the log stays on the phone. With an account, a copy goes to our server, and people can add friends.
 

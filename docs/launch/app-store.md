@@ -52,8 +52,8 @@ Choose a shape, a size, and a color from simple pictures. Add symptoms if you wa
 SEE YOUR OWN PATTERNS
 Look back at your calendar. After enough logs, see how often you usually go, and your most common shapes, sizes, and colors.
 
-KNOW WHEN TO ASK A DOCTOR
-For some logs, the app suggests that you contact a doctor, and it links to the public health page behind that message. It never says that you are healthy or sick, and it can miss things. It does not replace a doctor. Always ask a doctor before you make a medical decision. In an emergency, call your local emergency number.
+READ WHAT TRUSTED SOURCES SAY
+For some logs, the app shows what a public health source says, with a link to its page. The app is a tracker and gives no medical advice. It never says that you are healthy or sick, and it can miss things. It does not replace a doctor. Always ask a doctor before you make a medical decision. In an emergency, call your local emergency number.
 
 PRIVATE BY DEFAULT
 You do not need an account. Without one, your log stays on your iPhone. There are no ads and no tracking.
@@ -165,8 +165,8 @@ Proof: the app uses HTTPS through `URLSession`, and SHA-256 from Apple's CryptoK
 | Profanity or Crude Humor | Infrequent. **OWNER** | Apple's examples include "jokes about bodily functions". The app tells no jokes, but it has a cheerful capybara character |
 | Horror, Alcohol, Tobacco, or Drugs | None | |
 | Dating and Relationships | No | |
-| Medical or Treatment Information | Infrequent. **LAWYER** | Some logs show "Get emergency help now" or "Contact a doctor right away". "Frequent" gives 16+ |
-| Health or Wellness Topics | Yes | Tips about fiber, water, and moving more |
+| Medical or Treatment Information | Infrequent. **LAWYER** | Some logs show "Get emergency help now", or what a health source says about when to contact a doctor. "Frequent" gives 16+ |
+| Health or Wellness Topics | Yes | Information from public health sources about poop and symptoms |
 | Sexuality, Nudity, Violence, Weapons | None | |
 | Gambling, Contests, Loot Boxes | None | |
 
@@ -178,7 +178,7 @@ What 18+ changes: since February 24, 2026, Apple blocks 18+ apps in Australia, B
 
 [Apple's page](https://developer.apple.com/help/app-store-connect/manage-app-information/declare-regulated-medical-device-status/). The question appears for Health & Fitness apps in the US, UK, EU, and EEA.
 
-**LAWYER.** The draft answer is **No**. As a fact, nobody has cleared, registered, or marked this app as a device. That does not settle whether it should be one, because it suggests medical care based on symptoms. Do not save an answer before the lawyer has read [legal-review.md](legal-review.md).
+**LAWYER.** The draft answer is **No**. As a fact, nobody has cleared, registered, or marked this app as a device. That does not settle whether it should be one, because it shows what health sources say about medical care, based on the symptoms that people log. Do not save an answer before the lawyer has read [legal-review.md](legal-review.md).
 
 ## Notes for the reviewer (4,000 bytes at most)
 
@@ -187,7 +187,7 @@ Set **Sign-in required** to off, because the main features work without an accou
 <!-- limit 4000 bytes -->
 ```text
 WHAT THE APP IS
-A private poop log for adults (18+). People log for themselves, see their own patterns, and learn when to contact a doctor. Each person can choose what each friend sees. No purchases, no ads, no tracking, no AI. The main features need no account.
+A private poop log for adults (18+). People log for themselves, see their own patterns, and can read what health sources say. Each person can choose what each friend sees. No purchases, no ads, no tracking, no AI. The main features need no account.
 
 START
 1. Tap "Yes, I am 18 or over".
@@ -195,7 +195,7 @@ START
 3. The Tracker tab has a calendar. To add older logs, choose a day and tap "Add a poop". The card below the calendar shows your usual rhythm after 10 poops on at least 4 days. Tap the card to see the charts.
 
 HEALTH MESSAGES
-Fixed rules on the phone decide when to suggest a doctor. Each message links to its public source (NIDDK or Cleveland Clinic). To see one: on Home, tap "Log symptoms only", choose "High fever", and tap "Save check-in". Home then shows the message for 48 hours, or until you delete the check-in in Tracker. The app does not diagnose, measure, or treat anything, and does not use HealthKit. Logs are kept out of iCloud backup.
+Fixed rules on the phone decide when to show a message. It says what a public source says, and links to it (NIDDK, MedlinePlus, or Cleveland Clinic). To see one: on Home, tap "Log symptoms only", choose "High fever", and tap "Save check-in". Home then shows the message for 48 hours, or until you delete the check-in in Tracker. The app does not diagnose, measure, or treat anything, and does not use HealthKit. Logs are kept out of iCloud backup.
 
 ACCOUNT
 Accounts are optional. You can use this test account: Settings > "Back up your log" > "Continue with email" > "I already have an account".
