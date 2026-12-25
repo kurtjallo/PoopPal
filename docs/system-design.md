@@ -1,6 +1,6 @@
 # System design: private poop tracker for friends
 
-Status: draft for review, December 24, 2026. The app needs a new name because "PoopPal" is already on the App Store.
+Status: draft for review, December 24, 2026. The app is called PoopPal.
 
 ## Goal
 
@@ -227,11 +227,11 @@ Each step ends with something you can check.
 2. **Health rules and patterns:** test every row of the rules table.
 3. **Accounts and backup:** sign in, upload, restore on a second phone, and delete the account.
 4. **Friends:** invites, sharing levels, pause, block, and report. Run the privacy checks against the real server.
-5. **Notifications and launch checks:** doctor review, lawyer review, new name, and TestFlight.
+5. **Notifications and launch checks:** doctor review, lawyer review (including the trademark check), and TestFlight.
 
 Not in version 1: photos, chat, maps, leaderboards, AI analysis, home screen widgets, and Apple Health.
 
 ## Open questions
 
-- **Name:** what will replace "PoopPal"?
+- **Trademark:** can we use "PoopPal" in the launch markets? See the [legal review](launch/legal-review.md).
 - **Age laws:** Texas has a law about app store ages, and court cases about it are active. A lawyer must check the current rules before launch.
