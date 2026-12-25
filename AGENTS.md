@@ -6,14 +6,17 @@ This is not optional, and it applies to every pull request, however small.
 
 1. Open the pull request into `main` from the owner's account.
 2. Run the `greploop` skill on it. If you do not have the skill, do the same steps by hand:
-	1. Wait for Greptile's review of the newest commit.
+	1. Wait for Greptile's review of the newest commit. If none comes within 30 minutes, ask once with the comment `@greptileai review`. If none comes 30 minutes after that, stop and report it.
 	2. Read the code behind each comment. Greptile can be wrong.
 	3. Fix the valid comments, and test the fix. For the others, say why nothing changes.
 	4. Reply to each comment, and then resolve it.
-	5. Push, and start again.
-3. Stop when Greptile approves the newest commit, no comment is open, and every GitHub check passes. After 5 rounds, stop anyway and report what is left.
+	5. If you changed something, push, and start again. If you did not, there is nothing new to review, so go to step 3 below.
+3. The pull request is ready when all of these are true for the newest commit: Greptile reviewed it, no comment is open, and every GitHub check passes.
+4. Stop when it is ready, or after 5 rounds.
 
-**Never merge.** Tell the owner that the pull request is ready, and wait for a clear yes.
+If it is ready, tell the owner. If it is not, say "not ready", and list each failed check, open comment, or missing review.
+
+**Never merge.** Wait for a clear yes from the owner.
 
 ## Commits and pull requests
 
