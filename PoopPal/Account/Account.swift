@@ -43,6 +43,8 @@ import Observation
 	private var syncTask: Task<Void, Never>?
 	private var needsSync = false
 	private var needsDownload = false
+	/// False if the last download had logs that this version of the app cannot read.
+	private var couldReadWholeBackup = true
 	/// Goes up before and after each change of the pause switch.
 	private var pauseChanges = 0
 
@@ -246,11 +248,11 @@ extension Account {
 		}
 	}
 
-	/// Returns false if logs from another phone may still be missing here.
+	/// Returns false if logs from another phone, or from a newer version of the app, may be missing here.
 	func downloadWholeLog() async -> Bool {
 		sync(downloading: true)
 		await syncTask?.value
-		return phase == .signedIn && !needsDownload
+		return phase == .signedIn && !needsDownload && couldReadWholeBackup
 	}
 
 	/// Waits until nothing is running. For tests.
@@ -284,7 +286,7 @@ extension Account {
 				await updateTimeZone(of: owner)
 				refused = try await log.upload()
 				if needsDownload {
-					try await log.download()
+					couldReadWholeBackup = try await log.download()
 					needsDownload = false
 				}
 			}

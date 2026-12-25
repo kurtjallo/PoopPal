@@ -399,6 +399,22 @@ struct AccountTests {
 		#expect(new.store.entries.count == 3)
 	}
 
+	@Test func `before a deletion the app says if it cannot read a log from a newer version`() async throws {
+		let (readable, unreadable) = (poop(), poop())
+		try await signIn(try phone(readable, unreadable), as: alex)
+
+		let old = try phone()
+		server.unreadableEntries = [unreadable.id]
+		try await signIn(old, as: alex)
+		#expect(await old.downloadWholeLog() == false)
+		#expect(old.store.entries == [readable])
+
+		// Another phone deletes it during the download, so nothing is missing here.
+		let user = try #require(server.signedInUser)
+		server.people[user]?.deleted.insert(unreadable.id)
+		#expect(await old.downloadWholeLog())
+	}
+
 	@Test func `a failed deletion changes nothing`() async throws {
 		let entry = poop()
 		let account = try phone(entry)
