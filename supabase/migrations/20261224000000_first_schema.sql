@@ -29,12 +29,63 @@ language sql stable set search_path = '' as $$
 	select date_trunc('day', now() at time zone zone) at time zone zone
 $$;
 
+-- Refuses offensive words in the name that friends see. The list is short on purpose. People can report the rest.
+-- It sees through accents, look-alike characters, repeated letters, and separators, as in "F.ü-c k".
+-- Most words count only on their own, because real names hold them: Scunthorpe, Matsushita, Dikshit.
+create function private.is_polite(name text) returns boolean
+language sql immutable set search_path = '' as $$
+	with plain as (
+		select lower(translate(
+			-- Splits accents, wide letters, and other styles into plain letters, then drops the accents and invisible characters.
+			regexp_replace(
+				normalize(left(btrim(name), 30), nfkd),
+				'[\u00ad\u0300-\u036f\u200b-\u200f\u202a-\u202e\u2060-\u206f\u20d0-\u20ff\ufe00-\ufe0f\ufeff]', '', 'g'
+			),
+			-- Cyrillic, Greek, and other letters that look like ours
+			'авсԁеһнікморгѕтухԝ' ||
+			'АВСЕНІКМОРЅТУХ' ||
+			'αεικορτυνωϲ' ||
+			'ΑΒΕΗΙΚΜΝΟΡΤΥΧ' ||
+			'ıɩɑɡøØłŁđĐħĦŧŦ',
+			'abcdehhikmoprstyxw' ||
+			'abcehikmopstyx' ||
+			'aeikoptuvwc' ||
+			'abehikmnoptyx' ||
+			'iiagoollddhhtt'
+		)) as text
+	), words as (
+		select word, false as anywhere from unnest(array[
+			'arsehole', 'asshole', 'bitch', 'bullshit', 'chink', 'cunt', 'dickhead', 'hitler', 'nigga', 'pedophile',
+			'pussy', 'rapist', 'retard', 'shit', 'shithead', 'slut', 'twat', 'wanker', 'whore'
+		]) word
+		union all
+		-- No real name holds these, so they also count inside a longer word and across spaces.
+		select word, true from unnest(array['cocksucker', 'faggot', 'fuck', 'nigger']) word
+	), spelled as (
+		select anywhere, array_agg(case letter
+			when 'a' then '[a4@]+' when 'e' then '[e3]+' when 'g' then '[g9]+' when 'i' then '[i1l!|]+' when 'l' then '[l1i|]+'
+			when 'o' then '[o0]+' when 's' then '[s5$]+' when 't' then '[t7+]+' when 'u' then '[uv]+' else letter || '+'
+		end order by position) as letters
+		from words, unnest(string_to_array(word, null)) with ordinality as l (letter, position)
+		group by word, anywhere
+	)
+	select not exists (
+		select 1 from plain, spelled
+		where case when anywhere then text ~ array_to_string(letters, '[^a-z]*')
+			-- Spaces count only between all letters ("s h i t"), because Shi T. is a name.
+			else text ~ ('(^|[^a-z])(' || array_to_string(letters, '[^a-z ]*') || '|' || array_to_string(letters, '[^a-z]+')
+				|| ')(e?s)?($|[^a-z])')
+		end
+	)
+$$;
+
 create table profiles (
 	id uuid primary key references auth.users (id) on delete cascade,
 	display_name text not null check (
 		char_length(btrim(display_name)) between 1 and 30
 		and display_name !~ '[[:cntrl:]]' -- the name appears in notifications
 	),
+	constraint display_name_is_polite check (private.is_polite(display_name)), -- the app looks for this name
 	time_zone text not null check (private.is_time_zone(time_zone)),
 	sharing_paused boolean not null default false
 );
@@ -431,7 +482,7 @@ $$;
 revoke execute on all functions in schema public from public, anon, authenticated;
 revoke execute on all functions in schema private from public;
 grant usage on schema private to authenticated;
-grant execute on function private.is_time_zone(text) to authenticated;
+grant execute on function private.is_time_zone(text), private.is_polite(text) to authenticated;
 grant execute on function friends_today(), create_invite(), accept_invite(text), remove_friend(uuid),
 	block_user(uuid), report_user(uuid, text), delete_entry(uuid),
 	register_push_token(text, boolean), remove_push_token(text) to authenticated;

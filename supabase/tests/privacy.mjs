@@ -136,6 +136,40 @@ await fails('shape 8 rejected', 'check constraint', A, poop(entry(5), 'now()', {
 await fails('bad time zone rejected', 'check constraint', A, `update profiles set time_zone = 'Mars/Base'`);
 await fails('name with a line break rejected', 'check constraint', A, `update profiles set display_name = E'Alex\\nhi'`);
 
+// Offensive names. Each one is refused by its own rule, so the app can say why.
+const rename = (user, name) => as(user, 'update profiles set display_name = $1', 'authenticated', [name]);
+const nameError = (name) => rename(A, name).then(() => 'accepted', (error) => error.message);
+for (const name of [
+	'fuck', 'FUCK', 'Fuck You', 'motherfucker', 'MrFuckface', 'F.u-C_k', 'f u c k', 'fu ck', 'fuuuuck', 'fvck',
+	'fu\u0308ck', 'f\u200Buck', '\u200Bfuck', 'ｆｕｃｋ', '𝐟𝐮𝐜𝐤', 'fuсk', 'fück', '   fuck', `${' '.repeat(40)}fuck`,
+	'shit', 'S H Í T', '5hit', 'sh1t', '$h!t', '5h17', 'shit99', '99shit', 'big shit', 'SHITS', 'sh.it', 'ѕһіт',
+	'Ana B1tch', 'cunt', 'ＣＵＮＴ', 'c-u-n-t', '@sshole', 'assh0le', 'a s s h o l e', 'N1gger', 'n i g g e r', 'f@ggot',
+	'Hitler', 'h1tler', 'whore', 'Rapist', 'Pu$$y',
+]) {
+	const error = await nameError(name);
+	ok(`offensive name refused: ${JSON.stringify(name)}`, error.includes('"display_name_is_polite"'), error);
+}
+for (const name of [
+	'Alex', 'Bo', 'Zoë', 'José', "Siobhán O'Brien", 'Jean-Luc', 'Łukasz', 'Søren', 'İpek', 'Nguyễn', '李小明', 'さくら', '민준', 'Анастасия', 'Семён', 'Сергей Щит',
+	'Γιώργος', 'محمد', 'दीक्षित', 'Alex 💩', '🏳️‍🌈 Sam', 'K8', 'A.J.', 'Bo 2', 'Al!',
+	// Real names and places that hold a listed word, or come close to one.
+	'Scunthorpe', 'Matsushita', 'Ashitaka', 'Dikshit', 'Díkshit', 'Shittu', 'Shital', 'Shi T.', 'Shi Ting', 'Josh Ito', 'Cash Ito', 'Acunto',
+	'Cass Hollen', 'Cass Hollis', 'Nigel', 'Nigerian Bo', 'Niger', 'Nigella', 'Fuchs', 'Fuk Kwan', 'Phuc Dat', 'Fu Chen', 'Fuke', 'Slutsky',
+	'Babitch', 'Whorf', 'Tran Ny', 'Faggioli', 'Fagan', 'The Therapist', 'Hitt', 'Whittler', 'Dick', 'Cockburn', 'Hancock',
+	'Van Dyke', 'Kike', 'Semen', 'Gaylord', 'Nazi Moradi', 'Siriporn', 'Cummings', 'Assad', 'Essex', 'Butts', 'Wang', 'Poopy',
+]) {
+	const error = await nameError(name);
+	ok(`normal name accepted: ${JSON.stringify(name)}`, error === 'accepted', error);
+}
+await fails('a new profile cannot start with an offensive name', '"display_name_is_polite"', A,
+	`insert into profiles values ('${A}', 'fuck', 'UTC') on conflict (id) do update set display_name = excluded.display_name`);
+await rename(A, 'Alexandra');
+ok('friends see a new name at once', (await see()).display_name === 'Alexandra');
+await rename(A, 'Alex');
+await rename(B, 'Alex').catch(() => {});
+ok("cannot rename someone else", (await as(B, `update profiles set display_name = 'x' where id = '${A}' returning id`)).length === 0);
+await rename(B, 'Bo');
+
 // A deleted entry stays deleted
 await as(A, `select delete_entry('${e2}')`);
 await as(A, poop(e2, hoursAgo(0)));
