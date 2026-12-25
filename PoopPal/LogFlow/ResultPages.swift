@@ -95,8 +95,7 @@ private struct Celebration: View {
 					.foregroundStyle(.action)
 					.accessibilityHidden(true)
 			} else {
-				MascotView(mood: .happy)
-					.frame(width: 220)
+				MascotView(pose: .celebrating)
 					.scaleEffect(hasAppeared || reduceMotion ? 1 : 0.9)
 					.animation(.spring(duration: 0.35, bounce: 0.35), value: hasAppeared)
 			}
