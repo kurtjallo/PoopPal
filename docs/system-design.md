@@ -155,7 +155,7 @@ The server follows these rules:
 - **An entry ID belongs to one person.** Two people can hold the same ID, so nobody can overwrite or detect another person's entry.
 - **The server decides what "today" is.** It uses the time of each poop and the owner's time zone. A wrong `local_day` from a phone changes nothing for friends.
 - **Errors give nothing away.** A used, expired, blocked, or wrong invite gives the same error. Blocking or reporting an ID with no account looks like success.
-- **Limits:** 10 open invites, 10 reports a day, 10 phones, and 20,000 entries for each person, and 200 changed rows in each request. So one account cannot fill the disk or slow down the friend list of someone else.
+- **Limits:** 10 open invites, 10 reports a day, 10 phones, 20,000 entries, and 200,000 deletions for each person, and 200 changed rows in each request. So one account cannot fill the disk or slow down the friend list of someone else.
 
 Notifications work in two steps, so a failed one cannot affect a saved log:
 

@@ -194,19 +194,22 @@ await db.exec(`alter table entries disable trigger user;
 	insert into entries (id, owner_id, kind, occurred_at, local_day)
 		select md5('full' || n)::uuid, '${A}', 'check_in', now() - interval '1 day', current_date from generate_series(1, 20000 - ${entriesBefore}) n;
 	alter table entries enable trigger user;
-	insert into deleted_entries (owner_id, id) select '${A}', gen_random_uuid() from generate_series(1, 20000 - ${deletedBefore})`);
+	insert into deleted_entries (owner_id, id) select '${A}', gen_random_uuid() from generate_series(1, 199999 - ${deletedBefore})`);
 await fails('a full account cannot save more', 'too_many_entries', A, poop(entry(20), 'now()'));
 await as(A, poop(e1, hoursAgo(0), { shape: 2, color: 'green' }));
 ok('a full account can still change an entry', (await one(A, `select shape from entries where id = '${e1}'`)).shape === 2);
 await as(A, `select delete_entry(md5('full1')::uuid)`);
-ok('a full account can still delete, and the list of deletions does not grow', await count(`entries where ${own}`) === 19999 && await count(`deleted_entries where ${own}`) === 20000);
+ok('a full account can still delete', await count(`entries where ${own}`) === 19999 && await count(`deleted_entries where ${own}`) === 200000);
+await fails('the list of deletions has a limit, and an entry never goes away without a note there', 'too_many_deletions', A, `select delete_entry(md5('full2')::uuid)`);
+await as(A, `select delete_entry(md5('full1')::uuid)`);
+ok('repeating an old deletion still works', await count(`entries where ${own}`) === 19999);
 await as(A, poop(entry(20), 'now()'));
 ok('there is room again after a deletion', await count(`entries where ${own}`) === 20000);
 await db.exec(`delete from entries where ${own} and (id = '${entry(20)}' or id in (select md5('full' || n)::uuid from generate_series(1, 20000) n));
 	delete from deleted_entries where ${own}`);
 
 // Names that hide something
-for (const name of ['\u202Etihs', 'Al\u2066ex', '\u200B', '\u200D\u2060', '\u3164', '\u2800', 'Al\u2028ex']) {
+for (const name of ['\u202Etihs', 'Al\u2066ex', '\u200B', '\u200D\u2060', '\u3164', '\u2800', '\u{E0020}', '\u{1D173}', 'Al\u2028ex']) {
 	const error = await as(A, 'update profiles set display_name = $1', 'authenticated', [name]).then(() => 'accepted', (error) => error.message);
 	ok(`unreadable name refused: ${JSON.stringify(name)}`, error.includes('"display_name_is_readable"'), error);
 }
