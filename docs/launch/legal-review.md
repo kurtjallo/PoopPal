@@ -148,7 +148,7 @@ Questions:
 
 ## Part 4: Age
 
-The app is for people of 13 and over. Accounts, friends, and health messages are for adults, because the medical sources describe adults. The app asks one question. Where Apple says that a law asks for it, the app also gets the age range from Apple, and the younger answer counts. It does not open for someone under 13 or for someone who does not share it. If Apple gives no answer, the person's own answer counts until the app closes.
+The app is for people of 13 and over. Accounts, friends, and health messages are for adults, because the medical sources describe adults. The app asks one question. Where Apple says that a law asks for it, the app also gets the age range from Apple, and the younger answer counts. It does not open for someone under 13 or for someone who does not share it. If Apple gives no answer, the person's own answer counts, and the app checks again at each start.
 
 Apple says: "If my app is rated 18+, do I still need to implement the Declared Age Range API? **Yes.** In regions where legally required, you need to check the age of the people using your app" ([Apple, seen December 24, 2026](https://developer.apple.com/support/age-assurance/)). [Read] The app uses this API since POOP-027. Apple says that the tools need Xcode 26.2 or later.
 

@@ -13,37 +13,62 @@ extension EnvironmentValues {
 }
 
 /// Shows the content only to someone who is 13 or over. It asks once on each phone.
+/// Until Apple confirmed the answer, the app checks again at each start, because a law can begin later, or a person can move.
 struct AgeGate<Content: View>: View {
-	@AppStorage("ageGroup") private var saved: AgeGroup?
-	/// Lasts until the app closes.
-	@State private var current: AgeGroup?
+	@AppStorage("ageGroup") private var group: AgeGroup?
+	@AppStorage("ageIsFromApple") private var isFromApple = false
+	@State private var hasStarted = false
+	@Environment(\.scenePhase) private var scenePhase
 	@Environment(Account.self) private var account: Account?
 	@ViewBuilder let content: () -> Content
 
 	var body: some View {
-		switch saved ?? current {
+		gate.onChange(of: scenePhase, initial: true) {
+			// Apple's question needs a window. It also makes the app inactive for a moment, so this must run only once.
+			guard scenePhase == .active, !hasStarted else { return }
+			hasStarted = true
+			if let group, !isFromApple { Task { await checkAgain(group) } }
+		}
+	}
+
+	private func checkAgain(_ answer: AgeGroup) async {
+		let check = await AgeCheck.ask()
+		// The person can change the answer in the meantime.
+		guard group == answer else { return }
+		if case .open(let actual) = check.result(for: answer) {
+			save(actual, from: check)
+		} else {
+			// The question comes back. Its next answer leads to a page that says why.
+			group = nil
+		}
+	}
+
+	private func save(_ group: AgeGroup, from check: AgeCheck) {
+		isFromApple = check != .noAnswer
+		self.group = group
+	}
+
+	@ViewBuilder private var gate: some View {
+		switch group {
 		case .adult: content()
 		case .teen:
 			content()
 				.environment(\.ageGroup, .teen)
-				.environment(\.askAgeAgain) { (saved, current) = (nil, nil) }
+				.environment(\.askAgeAgain) { group = nil }
 				// As in a build without a server.
 				.environment(nil as Account?)
 				.environment(nil as Friends?)
 				.environment(nil as Notifications?)
-				// Someone can sign in as an adult while Apple cannot be reached. After that, no new log may leave the phone.
+				// Someone can sign in as an adult before Apple says that they are not. After that, no new log may leave the phone.
 				.task { try? await account?.signOut(erasingLog: false) }
 		case nil:
-			AgeQuestion { group, isFinal in
-				current = group
-				if isFinal { saved = group }
-			}
+			AgeQuestion(onAnswer: save)
 		}
 	}
 }
 
 struct AgeQuestion: View {
-	let onAnswer: (_ group: AgeGroup, _ isFinal: Bool) -> Void
+	let onAnswer: (AgeGroup, AgeCheck) -> Void
 	@State private var isTooYoung = false
 	@State private var isNotShared = false
 	@State private var isChecking = false
@@ -89,7 +114,7 @@ struct AgeQuestion: View {
 			let check = await AgeCheck.ask()
 			isChecking = false
 			switch check.result(for: answer) {
-			case .open(let group, let isFinal): onAnswer(group, isFinal)
+			case .open(let group): onAnswer(group, check)
 			case .tooYoung: isTooYoung = true
 			case .notShared: isNotShared = true
 			}

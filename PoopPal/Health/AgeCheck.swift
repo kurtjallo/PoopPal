@@ -8,14 +8,12 @@ nonisolated enum AgeCheck: Equatable {
 	case age(from: Int?)
 	/// The person chose not to share their age range.
 	case notShared
-	/// Apple gave no answer, for example without a connection.
+	/// No law asks for it here, or Apple could not be reached. The person's own answer then counts,
+	/// because nobody must be locked out for that.
 	case noAnswer
-	/// No law asks for it here, so the person's own answer counts.
-	case notNeeded
 
 	enum Result: Equatable {
-		/// If this is not final, the app asks again at the next start.
-		case open(AgeGroup, isFinal: Bool)
+		case open(AgeGroup)
 		case tooYoung, notShared
 	}
 
@@ -24,16 +22,14 @@ nonisolated enum AgeCheck: Equatable {
 		switch self {
 		case .age(let lowest):
 			guard let lowest, lowest >= 13 else { return .tooYoung }
-			return .open(lowest >= 18 ? answer : .teen, isFinal: true)
+			return .open(lowest >= 18 ? answer : .teen)
 		case .notShared: return .notShared
-		// Nobody must be locked out because Apple cannot be reached.
-		case .noAnswer: return .open(answer, isFinal: false)
-		case .notNeeded: return .open(answer, isFinal: true)
+		case .noAnswer: return .open(answer)
 		}
 	}
 
 	@MainActor static func ask() async -> AgeCheck {
-		guard #available(iOS 26.2, *), await isRequired() else { return .notNeeded }
+		guard #available(iOS 26.2, *), await isRequired() else { return .noAnswer }
 		let window = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
 		guard let page = window?.rootViewController else { return .noAnswer }
 		do {

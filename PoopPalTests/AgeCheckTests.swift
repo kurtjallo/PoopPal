@@ -4,15 +4,15 @@ import Testing
 
 struct AgeCheckTests {
 	@Test(arguments: [
-		(.age(from: 18), .adult, .open(.adult, isFinal: true)),
-		(.age(from: 18), .teen, .open(.teen, isFinal: true)),
-		(.age(from: 16), .adult, .open(.teen, isFinal: true)),
-		(.age(from: 13), .teen, .open(.teen, isFinal: true)),
+		(.age(from: 18), .adult, .open(.adult)),
+		(.age(from: 18), .teen, .open(.teen)),
+		(.age(from: 16), .adult, .open(.teen)),
+		(.age(from: 13), .teen, .open(.teen)),
 		(.age(from: 0), .adult, .tooYoung),
 		(.age(from: nil), .teen, .tooYoung),
 		(.notShared, .adult, .notShared),
-		(.noAnswer, .adult, .open(.adult, isFinal: false)),
-		(.notNeeded, .teen, .open(.teen, isFinal: true)),
+		(.noAnswer, .adult, .open(.adult)),
+		(.noAnswer, .teen, .open(.teen)),
 	] as [(AgeCheck, AgeGroup, AgeCheck.Result)])
 	func `the younger of the two answers counts`(check: AgeCheck, answer: AgeGroup, expected: AgeCheck.Result) {
 		#expect(check.result(for: answer) == expected)
@@ -20,7 +20,7 @@ struct AgeCheckTests {
 
 	/// The simulator has no Apple Account in a place with such a law.
 	@Test func `nobody is asked where no law needs it`() async {
-		#expect(await AgeCheck.ask() == .notNeeded)
+		#expect(await AgeCheck.ask() == .noAnswer)
 	}
 
 	// MARK: From 13 to 17
