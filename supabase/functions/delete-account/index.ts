@@ -26,9 +26,11 @@ async function callApple(path: string, fields: Record<string, string>): Promise<
 
 /** Apple revokes tokens, not codes, so the code is exchanged first. See Apple TN3194. */
 async function revokeAppleLogin(code: string): Promise<void> {
-	const tokens = await (await callApple("/auth/token", { grant_type: "authorization_code", code })).json();
-	const type = tokens.refresh_token ? "refresh_token" : "access_token";
-	if (!tokens[type]) throw new Error("Apple sent no token to revoke");
+	const answer = await callApple("/auth/token", { grant_type: "authorization_code", code });
+	// The error of a failed read quotes the answer, so a token could get into the logs.
+	const tokens = await answer.json().catch(() => null);
+	const type = tokens?.refresh_token ? "refresh_token" : "access_token";
+	if (!tokens?.[type]) throw new Error("Apple sent no token to revoke");
 	const response = await callApple("/auth/revoke", { token: tokens[type], token_type_hint: type });
 	await response.body?.cancel();
 }
