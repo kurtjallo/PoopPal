@@ -121,23 +121,38 @@ To add a friend, you send a private link. It works once and expires after 48 hou
 
 The rules are one table in the app code. Each row has a condition, a message, an urgency, and a medical source. The rules run on the phone, and the app does not store or upload the warnings.
 
-| Condition | Message level |
-|---|---|
-| Black and tarry, or visible blood | Contact a doctor right away |
-| The row above, plus faint or confused | Get emergency help |
-| Types 6 or 7 on 3 days in a row | Contact a doctor right away |
-| Six or more type 6 or 7 logs in 24 hours | Contact a doctor right away |
-| Types 6 or 7 with high fever, severe pain, vomiting, or dehydration | Contact a doctor right away |
-| Constipation pattern with severe pain, vomiting, fever, blood, lower back pain, weight loss, or no gas | Contact a doctor right away |
-| Color other than brown for more than 3 days | Contact a doctor soon |
-| Constipation pattern alone | Self-care tips |
+| Condition | Message level | Source |
+|---|---|---|
+| Possible blood, plus faint or confused in the last 48 hours | Get emergency help | [Bleeding][bleeding] |
+| A blood sign in the last 7 days | Contact a doctor right away | [Bleeding][bleeding] |
+| A type 6 or 7 log, plus high fever, severe pain, vomiting, dehydration, faint, or confused, both in the last 48 hours | Contact a doctor right away | [Diarrhea][diarrhea] |
+| Six or more type 6 or 7 logs in 24 hours | Contact a doctor right away | [Diarrhea][diarrhea] |
+| Types 6 or 7 on 3 days in a row | Contact a doctor right away | [Diarrhea][diarrhea] |
+| Constipation pattern, plus severe pain, vomiting, fever, blood, lower back pain, weight loss, or no gas in the last 7 days | Contact a doctor right away | [Constipation][constipation] |
+| Color other than brown for more than 3 days | Contact a doctor soon | [Color][color] |
+| Constipation pattern alone | Self-care tips | [Constipation][constipation] |
 
-A constipation pattern means either of these:
+[bleeding]: https://www.niddk.nih.gov/health-information/digestive-diseases/gastrointestinal-bleeding/symptoms-causes
+[diarrhea]: https://www.niddk.nih.gov/health-information/digestive-diseases/diarrhea/symptoms-causes
+[constipation]: https://www.niddk.nih.gov/health-information/digestive-diseases/constipation/symptoms-causes
+[color]: https://my.clevelandclinic.org/health/symptoms/stool-poop-color
 
-- Most logs in the last 7 days are type 1 or 2.
-- There are fewer than 3 poops in the last 7 days, and the user confirms that no logs are missing.
+The rows belong to four topics: bleeding, diarrhea, constipation, and color. Each topic shows only its most urgent message, so one bad day does not repeat the same advice.
 
-Red and black trigger a follow-up question first, because beets, iron pills, and Pepto-Bismol can cause them. An "I don't know" answer counts as a possible warning.
+A **blood sign** means visible blood, a tarry poop, or a red or black color with the answer "I don't know". **Possible blood** also includes a red or black color that has no answer yet, because an emergency must not wait for a question.
+
+A **constipation pattern** means either of these:
+
+- Most poops in the last 7 days are type 1 or 2. The self-care tips need at least two such poops, so a single hard poop does not show them. A serious symptom needs only one.
+- There are fewer than 3 poops in the last 7 days, and the user confirms that no logs are missing. The app asks only when the history goes back at least 7 days.
+
+The limits are exact:
+
+- Six logs count when the first and the last are 24 hours apart or less. The message stays for 48 hours after the last one.
+- For 3 days in a row, the third day is today or yesterday.
+- For color, the logs without a brown poop between them cover at least 4 calendar days. A gap of more than 3 days starts a new count. A color that food or medicine explains is skipped.
+
+Red and black trigger a follow-up question first, because beets, iron pills, and Pepto-Bismol can cause them. The question replaces the warning until the user answers it. An "I don't know" answer counts as a possible warning. The app saves it as `unknown`, not as a symptom and not as a harmless cause. If the user changes the color, the old answer is removed.
 
 A doctor must review the conditions and wording before launch. The sources describe adults, so version 1 is for ages 18 and over.
 
