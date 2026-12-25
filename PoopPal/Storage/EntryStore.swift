@@ -279,7 +279,7 @@ private extension ModelContext {
 	}
 
 	private func known<Value>(_ value: Value?) throws -> Value {
-		guard let value else { throw UnreadableEntry(id: id) }
+		guard let value else { throw UnreadableEntry() }
 		return value
 	}
 }
@@ -307,6 +307,4 @@ private extension ModelContext {
 
 struct LogBelongsToAnotherAccount: Error {}
 
-struct UnreadableEntry: Error {
-	let id: UUID
-}
+struct UnreadableEntry: Error {}

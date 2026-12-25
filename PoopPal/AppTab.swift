@@ -1,6 +1,4 @@
-import SwiftUI
-
-enum AppTab: String, CaseIterable, Identifiable {
+enum AppTab: CaseIterable, Identifiable {
 	case home, tracker, friends, settings
 
 	var id: Self { self }

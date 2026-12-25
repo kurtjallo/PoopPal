@@ -75,7 +75,7 @@ function test(name: string, run: (world: {
 			}
 			write("sign in.p8", signInKey);
 			write("apns.p8", apnsKey);
-			write("supabase/.env.setup", Object.entries(complete).map((pair) => pair.join("=")).join("\n"));
+			write("supabase/.env.setup", lines(complete));
 			write("history.json", '[{"newest":null,"left_over":0}]');
 			write("keys.json", JSON.stringify({
 				keys: [
@@ -140,7 +140,7 @@ test("notices two keys that were mixed up", async ({ write, setup }) => {
 	write("AuthKey_SIGNIN1234.p8", signInKey);
 	write("AuthKey_APNS123456.p8", apnsKey);
 	const use = (signIn: string, apns: string) =>
-		write("supabase/.env.setup", Object.entries({ ...complete, APPLE_SIGN_IN_KEY_FILE: signIn, APNS_KEY_FILE: apns }).map((pair) => pair.join("=")).join("\n"));
+		write("supabase/.env.setup", lines({ ...complete, APPLE_SIGN_IN_KEY_FILE: signIn, APNS_KEY_FILE: apns }));
 	use("AuthKey_APNS123456.p8", "AuthKey_SIGNIN1234.p8");
 	const { code, text, calls } = await setup("yyyyyy");
 	check(code === 1 && calls[0] === "", text);
@@ -237,7 +237,7 @@ test("stops for a missing login, project, or secret key", async ({ write, read, 
 	result = await setup("yyyyyy");
 	check(result.code === 1 && result.text.includes('no secret key named "default"') && !changes(result.calls).length, result.text);
 
-	write("supabase/.env.setup", Object.entries({ ...complete, PROJECT_REF: "z".repeat(20) }).map((pair) => pair.join("=")).join("\n"));
+	write("supabase/.env.setup", lines({ ...complete, PROJECT_REF: "z".repeat(20) }));
 	result = await setup("yyyyyy");
 	check(result.code === 1 && result.text.includes("no project zzzz") && !changes(result.calls).length, result.text);
 });

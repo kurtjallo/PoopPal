@@ -1,6 +1,8 @@
 // Runs the app's real calls against Postgres and PostgREST, the web API that Supabase uses.
 // Needs Docker and Xcode. From the root of the repository:
 //   deno run -A supabase/tests/web-api.mjs [simulator name]
+import { migrate } from './db.mjs';
+
 const simulator = Deno.args[0] ?? 'iPhone 17';
 const name = `pooppal-web-api-${crypto.randomUUID().slice(0, 8)}`;
 const secret = crypto.randomUUID() + crypto.randomUUID();
@@ -57,23 +59,11 @@ try {
 		docker(['exec', '-i', `${name}-db`, 'psql', '-q', '-h', '127.0.0.1', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-1'], text);
 	await until('Postgres', async () => (await sql('select 1;'), true));
 
-	// The parts of Supabase that the migrations need.
+	await migrate(sql);
 	await sql(`
-		create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
 		create role authenticator login noinherit password '${secret}';
 		grant anon, authenticated, service_role to authenticator;
-		create schema auth; create table auth.users (id uuid primary key, encrypted_password text, email_confirmed_at timestamptz, email_change text);
-		create table auth.audit_log_entries (payload json);
-		create function auth.uid() returns uuid language sql stable as
-			$$ select nullif(current_setting('request.jwt.claims', true)::jsonb ->> 'sub', '')::uuid $$;
-		grant usage on schema auth, public to anon, authenticated, service_role;
-		alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-		alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
 	`);
-	const migrations = new URL('../migrations/', import.meta.url);
-	for (const file of [...Deno.readDirSync(migrations)].map((file) => file.name).sort()) {
-		await sql(Deno.readTextFileSync(new URL(file, migrations)));
-	}
 	await sql(`insert into auth.users (id) values ${people.map((id) => `('${id}')`).join(',')};`);
 
 	await docker([

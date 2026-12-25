@@ -70,8 +70,8 @@ struct LogResultTests {
 		#expect(adviceIDs(result(poop(.smoothSnake, .green), after: green)) == [.unusualColor])
 	}
 
-	/// The dashboard shows only the most urgent message of each topic, so an older symptom hides a lesser one.
-	@Test func `advice that the dashboard hides still stops the celebration`() {
+	/// Home shows only the most urgent message of each topic, so an older symptom hides a lesser one.
+	@Test func `advice that Home hides still stops the celebration`() {
 		let pain = [checkIn([.severePain], hoursAgo: 24)]
 		let log = poop(.smoothSnake, .brown, [.vomiting])
 		#expect(checkHealth(pain + [log], now: now, timeZone: .gmt).advice.map(\.id) == [.seriousSymptom])

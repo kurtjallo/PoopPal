@@ -26,20 +26,18 @@ nonisolated struct LocalDay: Hashable, Comparable, Sendable {
 	}
 
 	func adding(days: Int) -> LocalDay {
-		let start = Self.utc.date(from: DateComponents(year: year, month: month, day: day))!
-		return LocalDay(Self.utc.date(byAdding: .day, value: days, to: start)!, in: .gmt)
+		LocalDay(Self.utc.date(byAdding: .day, value: days, to: utcStart)!, in: .gmt)
 	}
 
 	func days(since other: LocalDay) -> Int {
-		func date(_ day: LocalDay) -> Date {
-			Self.utc.date(from: DateComponents(year: day.year, month: day.month, day: day.day))!
-		}
-		return Self.utc.dateComponents([.day], from: date(other), to: date(self)).day!
+		Self.utc.dateComponents([.day], from: other.utcStart, to: utcStart).day!
 	}
 
 	static func < (a: LocalDay, b: LocalDay) -> Bool {
 		(a.year, a.month, a.day) < (b.year, b.month, b.day)
 	}
+
+	private var utcStart: Date { Self.utc.date(from: DateComponents(year: year, month: month, day: day))! }
 
 	private static let utc = {
 		var calendar = Calendar(identifier: .gregorian)
