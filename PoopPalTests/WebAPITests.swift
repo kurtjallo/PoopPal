@@ -144,6 +144,12 @@ struct WebAPITests {
 		for _ in 0..<10 { try await bo.report(alexID, reason: "Rude name", owner: boID) }
 		await #expect(throws: ServerError.refused) { try await bo.report(alexID, reason: "Again", owner: boID) }
 
+		let token = String(repeating: "ab", count: 32)
+		try await bo.registerPushToken(token, isSandbox: true, owner: boID)
+		try await alex.registerPushToken(token, isSandbox: false, owner: alexID)
+		await #expect(throws: ServerError.refused) { try await bo.registerPushToken("short", isSandbox: true, owner: boID) }
+		try await alex.removePushToken(token, owner: alexID)
+
 		let second = try await bo.createInvite(owner: boID)
 		try await alex.block(boID, owner: alexID)
 		#expect(try await bo.friends(of: boID).isEmpty)

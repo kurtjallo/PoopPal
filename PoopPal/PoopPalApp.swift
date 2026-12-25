@@ -2,11 +2,13 @@ import SwiftUI
 
 @main
 struct PoopPalApp: App {
+	@UIApplicationDelegateAdaptor private var delegate: AppDelegate
 	@Environment(\.scenePhase) private var scenePhase
 	@State private var storage: Result<EntryStore, any Error>?
 	/// Nil if this build has no server. The rest of the app works without it.
 	@State private var account: Account?
 	@State private var friends: Friends?
+	@State private var notifications: Notifications?
 	/// In memory only, because its code can add a friend.
 	@State private var invite: OpenedInvite?
 	private let links = InviteLinks(Bundle.main.infoDictionary ?? [:])
@@ -20,8 +22,13 @@ struct PoopPalApp: App {
 						.environment(store)
 						.environment(account)
 						.environment(friends)
+						.environment(notifications)
+						.environment(delegate.inbox)
 						.onChange(of: store.changeCount) { account?.sync() }
-						.task(id: friends?.owner) { await friends?.accountChanged() }
+						.task(id: friends?.owner) {
+							await friends?.accountChanged()
+							await notifications?.refresh()
+						}
 				case .failure:
 					StorageErrorView(retry: openStorage)
 				case nil:
@@ -36,6 +43,7 @@ struct PoopPalApp: App {
 				guard scenePhase == .active else { return }
 				await account?.appOpened()
 				await friends?.refresh()
+				await notifications?.refresh()
 			}
 			.onOpenURL { url in
 				if let opened = links.open(url) { invite = opened }
@@ -50,6 +58,12 @@ struct PoopPalApp: App {
 			let account = Account(store: store, server: server)
 			self.account = account
 			friends = Friends(account: account, server: server, links: links)
+			let notifications = Notifications(
+				account: account, server: server, phone: SystemNotifications(), isSandbox: PushService.isSandbox
+			)
+			delegate.inbox.onToken = { notifications.received(token: $0) }
+			delegate.inbox.onFailure = { notifications.registrationDidFail() }
+			self.notifications = notifications
 		}
 	}
 }

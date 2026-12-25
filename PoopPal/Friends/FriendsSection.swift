@@ -3,6 +3,7 @@ import SwiftUI
 /// Friends on the Today screen, under your own card. Empty if this build has no server.
 struct FriendsSection: View {
 	@Environment(Friends.self) private var friends: Friends?
+	@Environment(Notifications.self) private var notifications: Notifications?
 	@Environment(\.timeZone) private var timeZone
 	@State private var isInviting = false
 
@@ -16,7 +17,7 @@ struct FriendsSection: View {
 						let words = FriendWords(now: .now, loadedAt: loadedAt, timeZone: timeZone)
 						VStack(alignment: .leading, spacing: 0) {
 							ForEach(list) { friend in
-								NavigationLink { FriendView(id: friend.id, friends: friends) } label: {
+								NavigationLink(value: friend.id) {
 									FriendRowView(friend: friend, words: words)
 								}
 								.buttonStyle(.plain)
@@ -26,6 +27,7 @@ struct FriendsSection: View {
 							}
 						}
 					}
+					if let notifications { NotificationOffer(notifications: notifications) }
 				} else if friends.owner != nil, friends.list == nil {
 					Divider().overlay(.line)
 					if let error = friends.refreshError {
@@ -42,6 +44,7 @@ struct FriendsSection: View {
 						.buttonStyle(.quiet)
 				}
 			}
+			.navigationDestination(for: Friend.ID.self) { FriendView(id: $0, friends: friends) }
 			.sheet(isPresented: $isInviting) { InviteView(friends: friends) }
 		}
 	}

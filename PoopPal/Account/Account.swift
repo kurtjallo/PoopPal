@@ -34,6 +34,9 @@ import Observation
 	/// Set when the account was deleted somewhere else.
 	private(set) var accountDisappeared = false
 
+	/// Runs while the login still works. It must not take long.
+	@ObservationIgnored var beforeSignOut: ((_ owner: UUID) async -> Void)?
+
 	private let server: any AccountServer
 	private var signingIn: SigningIn?
 	private var isChangingAccount = false
@@ -149,11 +152,12 @@ extension Account {
 
 	/// The log stays linked to its account unless it is erased here.
 	func signOut(erasingLog: Bool) async throws {
-		guard phase == .signedIn, !isChangingAccount else { return }
+		guard phase == .signedIn, !isChangingAccount, let owner = store.owner else { return }
 		isChangingAccount = true
 		defer { isChangingAccount = false }
 		await stopSync()
 		if erasingLog { try store.eraseLog() }
+		await beforeSignOut?(owner)
 		await server.signOut()
 		phase = .signedOut
 		profile = nil

@@ -5,7 +5,7 @@ struct PrivacyPoints: View {
 	var body: some View {
 		point(
 			"What is stored", "externaldrive",
-			"Your poops and check-ins, with the time, shape, size, color and its cause, and symptoms. Also your name, your time zone, and the email that Apple gives us. You can hide your real email."
+			"Your poops and check-ins, with the time, shape, size, color and its cause, and symptoms. Also your name, your time zone, and the email that Apple gives us. You can hide your real email. If you turn on notifications, also the address that Apple gives this phone for them."
 		)
 		point(
 			"What friends see", "person.2",
