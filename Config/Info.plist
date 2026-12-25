@@ -15,6 +15,8 @@
 			</array>
 		</dict>
 	</array>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>InviteDomain</key>
 	<string>$(INVITE_DOMAIN)</string>
 	<key>SupabaseURL</key>
