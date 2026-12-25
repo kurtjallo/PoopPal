@@ -5,7 +5,7 @@
 # The website shows most of these values. If you commit this file, Git keeps old values forever,
 # so think about that before you commit a home address.
 
-# The app name. Every page uses it. Another app on the App Store has a similar name.
+# The app name. Every page uses it. Other apps on the App Store have almost the same name.
 APP_NAME = PoopPal
 
 # The website's domain, without https://. The app needs the same value as INVITE_DOMAIN.
