@@ -351,7 +351,10 @@ struct HealthSymptomTests {
 		#expect(ids([poop(.liquid, .brown, [.severePain])]) == [.looseWithSymptoms])
 		#expect(ids([checkIn([.visibleBlood, .faint])]) == [.bleedingEmergency])
 		#expect(ids([checkIn([.visibleBlood, .vomiting])]) == [.bleeding])
-		#expect(ids(greenFor4Days + [checkIn([.vomiting])]) == [.unusualColor])
+	}
+
+	@Test func `a color message does not hide the symptom message`() {
+		#expect(ids(greenFor4Days + [checkIn([.vomiting])]) == [.unusualColor, .symptomToMention])
 	}
 
 	@Test func `a less urgent message does not hide the symptom message`() {
