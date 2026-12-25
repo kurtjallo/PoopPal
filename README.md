@@ -23,7 +23,7 @@ xcodebuild test -project PoopPal.xcodeproj -scheme PoopPal -destination 'platfor
 | `PoopPal/` | The app |
 | `PoopPalTests/` | The tests |
 | `docs/system-design.md` | How the app works, and why |
-| `docs/schema.sql` | The draft database |
+| `supabase/` | The database, server functions, and [setup steps](supabase/README.md) |
 
 Xcode adds new files in `PoopPal/` and `PoopPalTests/` to the project automatically.
 
