@@ -27,7 +27,7 @@ struct DeleteAccountView: View {
 			}
 			.disabled(isBusy)
 			.overlay { if isBusy { ProgressView().controlSize(.large) } }
-			.navigationTitle(isDeleted ? "Account deleted" : "Delete account?")
+			.navigationTitle(isDeleted ? "Deleted" : "Delete?")
 			.toolbar {
 				if !isDeleted {
 					ToolbarItem(placement: .cancellationAction) {
@@ -50,7 +50,7 @@ struct DeleteAccountView: View {
 
 	@ViewBuilder private var confirm: some View {
 		Section {
-			Text("This deletes your backup, your name, your friends, and everything else on the server. It cannot be undone.")
+			Text("This deletes your account, your backup, your name, your friends, and everything else on the server. It cannot be undone.")
 			Text("The log on this phone stays. You can decide about it in the next step.")
 		}
 		Section {
@@ -77,7 +77,7 @@ struct DeleteAccountView: View {
 
 	@ViewBuilder private func deleted(_ appleRevoked: Bool) -> some View {
 		Section {
-			Text("Everything on the server is deleted.")
+			Text("Your account is deleted, with everything it had on the server.")
 			if !appleRevoked {
 				Text("The Apple login is not cancelled. To remove it, open the Settings app, tap your name, tap **Sign in with Apple**, and then choose PoopPal.")
 			}

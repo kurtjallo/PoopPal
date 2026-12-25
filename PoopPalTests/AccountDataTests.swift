@@ -1,3 +1,4 @@
+import CoreTransferable
 import CryptoKit
 import Foundation
 import Supabase
@@ -21,6 +22,19 @@ struct LogExportTests {
 			"2026-12-31,2026-12-31 18:59:00,2026-12-31 23:59:00,check-in,,,,,,",
 			"",
 		])
+	}
+
+	@Test func `the share sheet gets a CSV file`() async throws {
+		let export = LogExport(entries: [LogEntry(kind: .checkIn, occurredAt: .now)])
+		let provider = NSItemProvider()
+		provider.register(export)
+		#expect(provider.registeredTypeIdentifiers == ["public.comma-separated-values-text"])
+		let data = try await withCheckedThrowingContinuation { continuation in
+			_ = provider.loadDataRepresentation(for: .commaSeparatedText) { data, error in
+				continuation.resume(with: data.map(Result.success) ?? .failure(error ?? CocoaError(.fileReadUnknown)))
+			}
+		}
+		#expect(String(decoding: data, as: UTF8.self) == export.csv)
 	}
 
 	@Test func `no cell needs quotes or can start a formula`() {

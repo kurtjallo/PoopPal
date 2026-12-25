@@ -93,7 +93,7 @@ private struct ConsentStep: View {
 				}
 			}
 		}
-		.navigationTitle("Back up your log?")
+		.navigationTitle("Backup")
 		.safeAreaInset(edge: .bottom) {
 			VStack(spacing: 8) {
 				Text("If you continue, you agree that we store this data for you.")
@@ -143,7 +143,7 @@ private struct NameStep: View {
 				.listRowInsets(EdgeInsets())
 				.listRowBackground(Color.clear)
 		}
-		.navigationTitle("What is your name?")
+		.navigationTitle("Your name")
 	}
 
 	private func save() {
@@ -177,7 +177,6 @@ private struct ReplaceLogStep: View {
 				Text("Tap Not now to keep the log and stay signed out.")
 			}
 		}
-		.navigationTitle("Another account's log")
-		.navigationBarTitleDisplayMode(.inline)
+		.navigationTitle("Not your log")
 	}
 }
