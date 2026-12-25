@@ -106,6 +106,54 @@ struct StorageTests {
 		}
 	}
 
+	@Test func `the "Not yet" day survives a restart, and stays in the folder that is not backed up`() throws {
+		try withFolder {
+			let settings = try oldSettings(nil)
+			let day = LocalDay("2026-12-24")
+			let store = try EntryStore(folder: folder, oldSettings: settings)
+			#expect(store.notYetDay == nil)
+			store.setNotYet(day)
+			#expect(store.notYetDay == day)
+			#expect(UserDefaults.standard.string(forKey: "notYetDay") == nil)
+
+			let reopened = try EntryStore(folder: folder, oldSettings: settings)
+			#expect(reopened.notYetDay == day)
+			try reopened.eraseLog()
+			#expect(reopened.notYetDay == nil)
+			#expect(try EntryStore(folder: folder, oldSettings: settings).notYetDay == nil)
+		}
+	}
+
+	@Test func `a "Not yet" day from an older version moves out of the settings that iCloud backs up`() throws {
+		try withFolder {
+			let settings = try oldSettings("2026-12-24")
+			#expect(try EntryStore(folder: folder, oldSettings: settings).notYetDay == LocalDay("2026-12-24"))
+			#expect(settings.object(forKey: "notYetDay") == nil)
+			#expect(try EntryStore(folder: folder, oldSettings: settings).notYetDay == LocalDay("2026-12-24"))
+		}
+	}
+
+	@Test func `a "Not yet" day that cannot be saved does not stop the app`() throws {
+		try withFolder {
+			let settings = try oldSettings("2026-12-24")
+			// A folder in its place makes every write fail.
+			let blocker = folder.appending(path: "not-yet.txt/x")
+			try FileManager.default.createDirectory(at: blocker, withIntermediateDirectories: true)
+			let store = try EntryStore(folder: folder, oldSettings: settings)
+			#expect(store.notYetDay == LocalDay("2026-12-24"))
+			#expect(settings.object(forKey: "notYetDay") == nil)
+			try store.save(poop(at: noon))
+			#expect(store.entries.count == 1)
+		}
+	}
+
+	private func oldSettings(_ day: String?) throws -> UserDefaults {
+		let name = "StorageTests-\(UUID().uuidString)"
+		let settings = try #require(UserDefaults(suiteName: name))
+		settings.set(day, forKey: "notYetDay")
+		return settings
+	}
+
 	@Test(.enabled(if: !isSimulator, "The simulator does not keep file protection levels"))
 	func `every file is locked with the phone`() throws {
 		try withFolder {

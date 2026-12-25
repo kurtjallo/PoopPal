@@ -5,8 +5,6 @@ struct HomeView: View {
 	@Environment(LoggedEveryPoopAnswer.self) private var loggedEveryPoop
 	@Environment(\.timeZone) private var timeZone
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
-	/// The day you last tapped **Not yet**, such as `2026-12-24`. It is not a log.
-	@AppStorage("notYetDay") private var notYetDay = ""
 	@State private var request: LogRequest?
 	/// What the page showed when the log screen opened. It stays until that screen is gone, so you see the change.
 	@State private var coveredCard: TodayCard?
@@ -23,7 +21,7 @@ struct HomeView: View {
 				timeZone: timeZone,
 				loggedEveryPoop: loggedEveryPoop.value(on: today)
 			)
-			let current = TodayCard(entries: store.entries, now: now, timeZone: timeZone, notYetDay: LocalDay(notYetDay))
+			let current = TodayCard(entries: store.entries, now: now, timeZone: timeZone, notYetDay: store.notYetDay)
 			let card = coveredCard ?? current
 			page(card, health: health, today: today)
 				.animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.3), value: card)
@@ -46,7 +44,7 @@ struct HomeView: View {
 				coveredCard = card
 				request = current
 			},
-			notYet: { notYetDay = today.text }
+			notYet: { store.setNotYet(today) }
 		)
 		if health.allowsMascot {
 			HeaderPage(color: card.color, hasTiles: true) { space in
