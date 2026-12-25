@@ -199,7 +199,7 @@ private let edges: [Example] = [
 	Example(text: "Six loose poops in exactly 24 hours", entries: series(6, every: 4.8 * hour) { poop(.mushy, ago: $0) }, expected: [.sixLooseInADay]),
 	Example(text: "Six loose poops in 25 hours, on 2 calendar days", entries: series(6, every: 5 * hour) { poop(.mushy, ago: $0) }, expected: []),
 	Example(text: "Loose poops today, yesterday, and the day before", entries: series(3, every: day) { poop(.mushy, ago: $0) }, expected: [.looseThreeDays]),
-	Example(text: "One loose poop 40 hours ago, and vomiting now", entries: [poop(.liquid, ago: 40 * hour), checkIn([.vomiting])], expected: [.looseWithSymptoms]),
+	Example(text: "One loose poop 40 hours ago, and vomiting now", entries: [poop(.liquid, ago: 40 * hour), checkIn([.vomiting])], expected: [.looseWithSymptoms, .symptomToMention]),
 	Example(text: "Vomiting, with no poop", entries: [checkIn([.vomiting])], expected: [.symptomToMention]),
 	Example(text: "High fever, with no poop", entries: [checkIn([.highFever])], expected: [.seriousSymptom]),
 	Example(text: "Green poops today and on each of the last 3 days", entries: series(4, every: day) { poop(.smoothSnake, .green, ago: $0) }, expected: [.unusualColor]),
@@ -378,7 +378,7 @@ private func body() -> String {
 	## Part 6: When several messages match (about 1 minute)
 
 	- There are five topics: bleeding (R1, R2), loose poops (R3 to R5), constipation (R6, R10), color (R8), and symptoms (R7, R9). Each topic shows only its first match.
-	- A bleeding, loose, or constipation message hides a symptom message of the same or lower urgency. A color message never hides one.
+	- Only R1 (the emergency) hides a symptom message. With any other message, the person sees both.
 	- The screen after a log says "\(words(#"Label("Your log is saved", systemImage"#, in: calm))" and shows the messages that this log helped to cause. R10 does not appear there, only on the first screen.
 	- A new poop that causes none of R1 to R9 gets a cheerful drawing and "Logged!", also when R10 applies. A red or black poop never does.
 
@@ -392,8 +392,8 @@ private func body() -> String {
 	4. Should many days without a poop lead to a stronger message than R10?
 	5. Do people need an explanation of "high fever", "dehydration", or "confusion" to choose well?
 	6. Home and Settings always show this reminder: "PoopPal is a tracker. It does not give medical advice. Talk to a doctor before you make a medical decision." Is it right, or which words would you use?
-	7. MedlinePlus says to call the emergency number for sudden confusion. With a loose poop, R3 hides R7, so the person sees only "talk with a doctor right away" from NIDDK. Is that enough?
-	8. MedlinePlus says to get help right away or call the emergency number for abdominal pain with blood in the stool, or without being able to pass stool. R2 and R6 hide R7, so the person does not see that. Is that enough?
+	7. MedlinePlus says to call the emergency number for sudden confusion. With a loose poop, the person sees R3 and then R7, both with the title "Important health information". Is that enough?
+	8. MedlinePlus says to get help right away or call the emergency number for abdominal pain with blood in the stool, or without being able to pass stool. The app does not combine these logs. It shows R2 or R6, and R7 only if the person also logged severe pain. Is that enough?
 	9. The titles of R2 to R10 no longer say "Contact a doctor". Do the messages still make clear how urgent they are?
 	10. Is anything here unsafe enough that the app must not launch with it?
 

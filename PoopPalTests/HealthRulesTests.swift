@@ -162,6 +162,12 @@ struct HealthBleedingTests {
 	}
 }
 
+/// The card with the page about this symptom, if there is one. It also shows next to the message about a poop.
+private nonisolated func symptomCard(_ symptom: Symptom) -> [Advice.ID] {
+	if Set<Symptom>.seriousAlone.contains(symptom) { return [.seriousSymptom] }
+	return Set<Symptom>.worthMentioning.contains(symptom) ? [.symptomToMention] : []
+}
+
 struct HealthLooseTests {
 	/// The first and last logs are `span` apart, and the last one is now.
 	private func loose(_ count: Int, over span: TimeInterval) -> [LogEntry] {
@@ -224,8 +230,8 @@ struct HealthLooseTests {
 
 	@Test(arguments: [Symptom.highFever, .severePain, .vomiting, .dehydration, .faint, .confusion])
 	func `one loose poop with a serious symptom shows advice`(symptom: Symptom) {
-		#expect(ids([poop(.liquid, .brown, [symptom])]) == [.looseWithSymptoms])
-		#expect(ids([poop(.mushy, ago: hours(48)), checkIn([symptom])]) == [.looseWithSymptoms])
+		#expect(ids([poop(.liquid, .brown, [symptom])]) == [.looseWithSymptoms] + symptomCard(symptom))
+		#expect(ids([poop(.mushy, ago: hours(48)), checkIn([symptom])]) == [.looseWithSymptoms] + symptomCard(symptom))
 		#expect(!ids([poop(.mushy, ago: hours(48) + 1), checkIn([symptom])]).contains(.looseWithSymptoms))
 		#expect(!ids([poop(.softBlobs, .brown, [symptom])]).contains(.looseWithSymptoms))
 	}
@@ -239,7 +245,7 @@ struct HealthLooseTests {
 		let entries = [0, 1, 2].flatMap { day in
 			(0..<6).map { poop(.liquid, ago: days(day) + hours(Double($0)), [.vomiting]) }
 		}
-		#expect(ids(entries) == [.looseWithSymptoms])
+		#expect(ids(entries) == [.looseWithSymptoms, .symptomToMention])
 	}
 }
 
@@ -262,7 +268,7 @@ struct HealthConstipationTests {
 		.lowerBackPain, .weightLoss, .cannotPassGas,
 	])
 	func `a hard poop with a serious symptom replaces the tips`(symptom: Symptom) {
-		#expect(ids([poop(.pebbles, .brown, [symptom])]) == [.constipationWithSymptoms])
+		#expect(ids([poop(.pebbles, .brown, [symptom])]) == [.constipationWithSymptoms] + symptomCard(symptom))
 		#expect(ids([poop(.pebbles), poop(.pebbles), checkIn([symptom], ago: days(7))]) == [.constipationWithSymptoms])
 		#expect(ids([poop(.pebbles), poop(.pebbles), checkIn([symptom], ago: days(7) + 1)]) == [.constipation])
 		#expect(!ids([poop(), checkIn([symptom])]).contains(.constipationWithSymptoms))
@@ -281,7 +287,7 @@ struct HealthConstipationTests {
 	}
 
 	@Test func `confirmed few poops with a check-in symptom show the warning`() {
-		#expect(ids([history, checkIn([.cannotPassGas])], loggedEveryPoop: true) == [.constipationWithSymptoms])
+		#expect(ids([history, checkIn([.cannotPassGas])], loggedEveryPoop: true) == [.constipationWithSymptoms, .seriousSymptom])
 	}
 
 	@Test func `three poops in 7 days ask nothing`() {
@@ -372,10 +378,11 @@ struct HealthSymptomTests {
 		#expect(ids([checkIn([.severePain, .vomiting])]) == [.seriousSymptom])
 	}
 
-	@Test func `another message of the same or higher urgency hides the symptom message`() {
-		#expect(ids([poop(.liquid, .brown, [.severePain])]) == [.looseWithSymptoms])
-		#expect(ids([checkIn([.visibleBlood, .faint])]) == [.bleedingEmergency])
-		#expect(ids([checkIn([.visibleBlood, .vomiting])]) == [.bleeding])
+	@Test func `only an emergency hides the symptom message`() {
+		#expect(ids([checkIn([.visibleBlood, .faint, .highFever])]) == [.bleedingEmergency])
+		#expect(ids([poop(.liquid, .brown, [.confusion])]) == [.looseWithSymptoms, .seriousSymptom])
+		#expect(ids([poop(.pebbles, .brown, [.severePain])]) == [.constipationWithSymptoms, .seriousSymptom])
+		#expect(ids([checkIn([.visibleBlood, .vomiting])]) == [.bleeding, .symptomToMention])
 	}
 
 	@Test func `a color message does not hide the symptom message`() {

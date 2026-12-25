@@ -100,8 +100,8 @@ nonisolated struct HealthRule: Sendable {
 
 	/// Matches "Health rules" in `docs/system-design.md`. Most urgent first.
 	/// Only the first matching row of each topic is shown. The symptoms topic needs no poop, so it
-	/// is the safety net: bleeding, loose, or constipation advice of the same or a higher urgency hides it.
-	/// Color advice never hides it, because it does not mention symptoms.
+	/// is the safety net. Only the emergency hides it, because each symptom has a source of its own,
+	/// and that source can say more than the message about the poop.
 	static let all: [HealthRule] = [
 		HealthRule(.bleedingEmergency, .bleeding, .emergency, [SourcedMessage(
 			logged: "You logged a red, black, tarry, or bloody poop, and you logged feeling faint or confused. Call your local emergency number now.",
@@ -230,12 +230,9 @@ nonisolated func checkHealth(
 
 	var shownTopics: Set<HealthRule.Topic> = []
 	let matches = HealthRule.all.filter { $0.applies(facts) && shownTopics.insert($0.topic).inserted }
-	let highestOther = matches.filter { $0.topic != .symptoms && $0.topic != .color }.map(\.advice.urgency).max()
+	let isEmergency = matches.contains { $0.advice.urgency == .emergency }
 	let advice = matches
-		.filter { rule in
-			guard rule.topic == .symptoms, let highestOther else { return true }
-			return rule.advice.urgency > highestOther
-		}
+		.filter { $0.topic != .symptoms || !isEmergency }
 		.map { $0.advice(for: facts) }
 
 	var questions = facts.unansweredColors

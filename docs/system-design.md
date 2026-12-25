@@ -190,7 +190,7 @@ The rules are one table in the app code. Each row has a condition, an urgency, a
 
 The rows belong to five topics: bleeding, diarrhea, constipation, color, and symptoms. Each topic shows only its most urgent message, so one bad day does not repeat the same information.
 
-The **symptoms** topic is the two rows that say "with or without a poop". It exists for people who have symptoms but no poop to log. Its card has one message for each symptom that was logged. A bleeding, diarrhea, or constipation message of the same or higher urgency hides it. For example, a loose poop with severe pain shows only the diarrhea message. The message about constipation alone, or a color message, never hides a symptom message.
+The **symptoms** topic is the two rows that say "with or without a poop". It exists for people who have symptoms but no poop to log. Its card has one message for each symptom that was logged. Only the emergency message hides it, because the page about a symptom can say more than the page about the poop. For example, a loose poop with confusion shows the diarrhea message, and also that sudden confusion is a reason to call the emergency number.
 
 A **blood sign** means visible blood, a tarry poop, or a red or black color with the answer "I don't know". **Possible blood** also includes a red or black color that has no answer yet, because an emergency must not wait for a question.
 
