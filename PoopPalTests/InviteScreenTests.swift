@@ -21,7 +21,7 @@ import UIKit
 		_ = button("Invite a friend", in: window)?.accessibilityActivate()
 		try await wait { screen.presentedViewController?.isBeingPresented == false }
 
-		try await account.signIn(with: AppleLogin(idToken: "Alex", nonce: "n", name: "Alex"))
+		try await account.signIn(with: .apple(TokenLogin(idToken: "Alex", nonce: "n", name: "Alex")))
 		if case .name = account.question { try await account.answerName("Alex") }
 		#expect(friends.owner != nil && friends.list == nil)
 		try await Task.sleep(for: .seconds(1.5))

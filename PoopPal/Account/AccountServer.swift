@@ -6,7 +6,13 @@ protocol AccountServer {
 	/// The saved login on this phone. Reads no network, and the login may have expired.
 	var signedInUser: UUID? { get }
 
-	func signIn(with login: AppleLogin) async throws -> UUID
+	/// With a code, this also saves the new password. If that fails, a login can be left, and the caller must sign out.
+	func signIn(with login: Login) async throws -> UUID
+	/// Sends a code by email. The account does not work before `signIn` gets the code.
+	/// If the email already has an account, nothing is sent, and the server does not say so.
+	func signUp(email: String, password: String) async throws
+	/// Sends a new code. Like `signUp`, it does not say if the email has an account.
+	func sendCode(to email: String, for purpose: CodePurpose) async throws
 	/// Always removes the login from this phone, even with no network.
 	func signOut() async
 
@@ -28,6 +34,8 @@ protocol AccountServer {
 	func entries(of owner: UUID, after last: UUID?) async throws -> [DownloadedEntry]
 	func deletedEntries(of owner: UUID, after last: UUID?) async throws -> [LogEntry.ID]
 
+	/// Every way in which the signed-in person can sign in. Without an answer, it is what the last login said.
+	func loginKinds() async -> Set<LoginKind>
 	/// Returns true if Apple's login was cancelled too.
 	func deleteAccount(_ owner: UUID, appleCode: String?) async throws -> Bool
 }
@@ -40,6 +48,17 @@ nonisolated enum ServerError: Error, Equatable {
 	case refused
 	/// The name holds a word that the server does not allow.
 	case nameNotAllowed
+	/// The server does not say which of the two is wrong, or if the account exists.
+	case wrongEmailOrPassword
+	case emailNotConfirmed
+	/// This is not an email address, or the server cannot send to it.
+	case badEmail
+	/// The code is wrong, used, or too old.
+	case wrongCode
+	case weakPassword
+	/// The code was right, but the server did not confirm the new password.
+	case passwordNotSaved
+	case tooManyTries
 	/// A problem on the server. The same call can work later.
 	case unavailable
 }
@@ -54,11 +73,4 @@ nonisolated struct DownloadedEntry: Equatable, Sendable {
 	let id: UUID
 	/// Nil if a newer version of the app saved something that this version does not know.
 	let entry: LogEntry?
-}
-
-nonisolated struct AppleLogin: Equatable, Sendable {
-	let idToken: String
-	let nonce: String
-	/// Apple sends the name only the first time.
-	var name: String?
 }
