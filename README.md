@@ -2,8 +2,6 @@
 
 A private poop tracker for iPhone. You log a poop in a few taps, see your own patterns, and choose what each friend can see.
 
-"PoopPal" is a working name. Another app on the App Store already uses it.
-
 ## Run the app
 
 1. Install Xcode 26 or later.

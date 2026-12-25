@@ -1,21 +1,21 @@
 # App Store submission
 
-Draft from December 24, 2026. The answers come from the app's code on that day, not from the privacy policy. Apple's pages were read on the same day, and they change, so open each link again before you submit.
+Draft from December 24, 2026. The screens and the notes for the reviewer were compared with the redesigned app on December 25. The answers come from the app's code, not from the privacy policy. Apple's pages change, so open each link again before you submit.
 
-**OWNER** marks a choice for the owner. **LAWYER** marks a choice that a lawyer should confirm. Replace every `[[PLACEHOLDER]]`. The final name must also replace "PoopPal" in the app and on the website.
+**OWNER** marks a choice for the owner. **LAWYER** marks a choice that a lawyer should confirm. Replace every `[[PLACEHOLDER]]`.
 
 ## Listing
 
 [Name and subtitle limits](https://developer.apple.com/help/app-store-connect/reference/app-information/app-information/), [other limits](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/). `docs/launch/check-listing.sh` counts every text below and fails if one is too long.
 
-### Name (30 characters at most) — OWNER
+### Name (30 characters at most)
 
 <!-- limit 30 characters -->
 ```text
-[[APP_NAME]]
+PoopPal
 ```
 
-"PoopPal" is taken on the App Store. Guideline 4.1(c) forbids another developer's product name. See POOP-014.
+Risk 3 in [app-review-risks.md](app-review-risks.md) names an app with a similar name.
 
 ### Subtitle (30 characters at most)
 
@@ -44,7 +44,7 @@ These repeat no word from the subtitle, and they name no other app, company, or 
 
 <!-- limit 4000 characters -->
 ```text
-[[APP_NAME]] is a private poop log for adults.
+PoopPal is a private poop log for adults.
 
 LOG IN A FEW TAPS
 Choose a shape, a size, and a color from simple pictures. Add symptoms if you want to. You can also save symptoms without a poop, change a log, or add one for an earlier day.
@@ -83,7 +83,7 @@ If the release has no accounts, remove every line about accounts, backup, and fr
 | Copyright | `[[YEAR]] [[LEGAL_NAME]]` | OWNER |
 | Price | Free. The app has no purchases | OWNER |
 | Version | `1.0`. The project says `0.1.0` (`MARKETING_VERSION`) | OWNER |
-| Content rights | LAWYER, because of the Bristol chart question | LAWYER |
+| Content rights | LAWYER, because of the Bristol chart question. The title font, Baloo 2, has an open license (`PoopPal/Design/Fonts/Baloo2-OFL.txt`) | LAWYER |
 | License agreement | Apple's standard one, unless the lawyer wants another | LAWYER |
 | Countries | See [legal-review.md](legal-review.md) | OWNER and LAWYER |
 | What's New | Not used for a first version | |
@@ -127,9 +127,9 @@ If one answer changes, change `PoopPal/PrivacyInfo.xcprivacy` too.
 
 | Entry | Why | Proof |
 |---|---|---|
-| User defaults, reason `CA92.1` (data that only this app can read) | The answer to "18 or over", the day of the last "Not yet", and the notification choice | `AdultGate.swift:5`, `TodayView.swift:9`, `Notifications.swift:47` |
+| User defaults, reason `CA92.1` (data that only this app can read) | The answer to "18 or over", the day of the last "Not yet", and the notification choice | `AdultGate.swift:5`, `HomeView.swift:9`, `Notifications.swift:49` |
 
-How this was checked on December 24, 2026, with a Release build for iPhone:
+How this was checked on December 24, 2026, with a Release build for iPhone. The redesign came later. A search of its code on December 25 found no new API of this kind and no new package, but nobody has repeated the checks of the built program:
 
 - The built `PoopPal.app` contains `PrivacyInfo.xcprivacy`, and it equals the source file.
 - `nm -u` on the built program lists user defaults, but no file date, disk space, or start time function. No text for the keyboard list or for `systemUptime` is in the program.
@@ -178,44 +178,44 @@ What 18+ changes: since February 24, 2026, Apple blocks 18+ apps in Australia, B
 
 ## Notes for the reviewer (4,000 bytes at most)
 
-Set **Sign-in required** to off, because the main features work without an account. Then paste this:
+Set **Sign-in required** to off, because the main features work without an account. Fill in the contact fields too. Then paste this:
 
 <!-- limit 4000 bytes -->
 ```text
 WHAT THE APP IS
-A private poop log for adults (18+). No purchases, no ads, no tracking, no AI. The main features need no account.
+A private poop log for adults (18+). People log for themselves, see their own patterns, and learn when to contact a doctor. Each person can choose what each friend sees. No purchases, no ads, no tracking, no AI. The main features need no account.
 
 START
 1. Tap "Yes, I am 18 or over".
-2. On Today, tap "Yes, log it", then choose a shape, a size, and a color.
-3. Patterns shows a rhythm after 10 logs. To add older logs, open History, choose a day, and tap "Add a poop".
+2. On the Home tab, tap "Yes, log it!". Choose a shape, a size, and a color. Then tap "Done".
+3. The Tracker tab has a calendar. To add older logs, choose a day and tap "Add a poop". The card below the calendar shows your usual rhythm after 10 poops on at least 4 days. Tap the card to see the charts.
 
 HEALTH MESSAGES
-Fixed rules on the phone decide when to suggest a doctor. Each message links to its public source (NIDDK or Cleveland Clinic). To see one: tap "Log symptoms only", choose "High fever", and tap "Save check-in". The app does not diagnose, measure, or treat anything, and does not use HealthKit. Logs are kept out of iCloud backup.
+Fixed rules on the phone decide when to suggest a doctor. Each message links to its public source (NIDDK or Cleveland Clinic). To see one: on Home, tap "Log symptoms only", choose "High fever", and tap "Save check-in". Home then shows the message for 48 hours, or until you delete the check-in in Tracker. The app does not diagnose, measure, or treat anything, and does not use HealthKit. Logs are kept out of iCloud backup.
 
 ACCOUNT
-Accounts are optional and use only Sign in with Apple, so we cannot give you a password. Please use your own Apple Account: Settings > Back up your log > Continue with Apple. The app then asks for the name that friends will see. It fills in the name that Apple shares, and you can change it.
+Accounts are optional and use only Sign in with Apple, so we cannot give you a password. Please use your own Apple Account: Settings > "Back up your log" > "Continue with Apple". The app then asks for the name that friends will see. It fills in the name that Apple shares, and you can change it. Tap "Continue".
 
 FRIENDS (one iPhone is enough)
-We run a test friend named "[[TEST_FRIEND_NAME]]", who logs every day during the review. After you sign in, open one of these links on the iPhone and tap "Add friend". Each link works once:
+We run a test friend named "[[TEST_FRIEND_NAME]]", who logs every day during the review. After you sign in, open one of these links on the iPhone, tap "Add friend", and then tap "Done". Each link works once:
 [[REVIEW_LINK_1]]
 [[REVIEW_LINK_2]]
 [[REVIEW_LINK_3]]
-The test friend then appears on Today. Tap the friend to choose what you share.
+The test friend then appears on the Friends tab. Tap the friend to choose what you share.
 
 REPORT AND BLOCK
-Today > tap the friend > "Report" or "Block". A block ends the friendship at once. To undo it: Settings > Blocked people. Our team reads reports within [[REPORT_HOURS]] hours. Friends cannot send messages, photos, or posts. They see only a name and what each person chose to share. There is no public search or profile.
+Friends > tap the friend > "Report" or "Block". A block ends the friendship at once. To undo it: Settings > "Blocked people" > tap the name > "Unblock". To be friends again, use another link from above. Our team reads reports within [[REPORT_HOURS]] hours. Friends cannot send messages, photos, or posts. They see only a name and what each person chose to share. There is no public search or profile.
 
 NOTIFICATIONS
-Optional. After you add the test friend, tap "Turn on notifications" on Today. A notification says only "You have an update from" and the name.
+Optional. After you add the test friend, tap "Turn on notifications" on the Friends tab. To change it later: Settings > "Friend updates". A notification says only "You have an update from" and the name.
 
 DELETE THE ACCOUNT
-Settings > Delete account > Delete account, then confirm with Apple. This deletes all server data and cancels the Apple login. The app then asks whether to delete the log on the phone too.
+Settings > "Delete account". On the next screen, tap "Delete account" again, and confirm with Apple. This deletes all server data and cancels the Apple login. The app then asks whether to delete the log on the phone too.
 
 CONTACT DURING REVIEW
 [[CONTACT_NAME]], [[CONTACT_PHONE]], [[CONTACT_EMAIL]]
 
-VIDEO OF THE FRIEND FEATURES ON TWO IPHONES
+VIDEO OF SIGN-IN, FRIENDS ON TWO IPHONES, AND ACCOUNT DELETION
 [[VIDEO_LINK]]
 ```
 
@@ -242,14 +242,14 @@ A normal invite ends after 48 hours, and a review can take longer. This needs no
 
 | | Screen | Caption |
 |---|---|---|
-| 1 | Today, with 2 logs | Log in a few taps |
+| 1 | Home, with 2 logs | Log in a few taps |
 | 2 | The shape question | Simple pictures, no typing |
-| 3 | History, with a filled month | Look back at any day |
-| 4 | Patterns, with 30 or more logs | See your own patterns |
-| 5 | A friend, with the four levels | Choose what each friend sees |
+| 3 | Tracker, with a filled month | Look back at any day |
+| 4 | Tracker > the rhythm card, with 30 or more logs | See your own patterns |
+| 5 | Friends > a friend, with the four levels | Choose what each friend sees |
 | 6 | Settings > Privacy | Private by default |
 
-- Use the final name and icon, so wait for POOP-014. Use the simulator "iPhone 17 Pro Max", light mode, and the time 9:41.
+- Use the simulator "iPhone 17 Pro Max", light mode, and the time 9:41.
 - Use invented data and names (2.3.9). Use brown only. Guideline 2.3.8 asks for pictures that suit all ages.
 - Show no health warning. A picture of one can look like a medical claim.
-- Shots 5 and 6 need a build with a server. Take them again after each change to those screens.
+- Shot 5 needs a build with a server. Take each shot again after a change to its screen.
