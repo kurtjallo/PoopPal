@@ -266,7 +266,7 @@ async function code(person, number) {
 	for (let i = 0; i < 50; i++) {
 		const emails = JSON.parse(await ask('/emails', person.email));
 		if (emails.length >= number) {
-			const found = emails[number - 1].match(/>(\d{6})</)[1];
+			const found = emails[number - 1].match(/>(\d{8})</)[1];
 			secrets.add(`"${found}"`);
 			return found;
 		}
@@ -287,13 +287,13 @@ async function wrongCodes() {
 	secrets.add(password);
 	await Promise.all([person, other].map(({ email }) => call('/auth/v1/signup', { body: { email, password } })));
 	const [mine, theirs] = await Promise.all([code(person, 1), code(other, 1)]);
-	const wrong = [...'0123456789'].map((digit) => digit.repeat(6)).find((text) => text !== mine && text !== theirs);
+	const wrong = [...'0123456789'].map((digit) => digit.repeat(8)).find((text) => text !== mine && text !== theirs);
 	ok('a wrong code does not work', refused(await verify(person, wrong)));
 	if (mine !== theirs) ok('a code for another email does not work', refused(await verify(person, theirs)));
 	ok('a sign-up code cannot reset a password', refused(await verify(person, mine, 'recovery')));
 
-	await sql(`update auth.users set confirmation_sent_at = confirmation_sent_at - interval '61 minutes' where email = '${person.email}'`);
-	ok('a code does not work after 1 hour', refused(await verify(person, mine)));
+	await sql(`update auth.users set confirmation_sent_at = confirmation_sent_at - interval '16 minutes' where email = '${person.email}'`);
+	ok('a code does not work after 15 minutes', refused(await verify(person, mine)));
 	await call('/auth/v1/resend', { body: { email: person.email, type: 'signup' } });
 	const newest = await code(person, 2);
 	if (newest !== mine) ok('an old code does not work after a new one', refused(await verify(person, mine)));

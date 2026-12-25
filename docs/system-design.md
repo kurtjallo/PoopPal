@@ -88,7 +88,7 @@ There are three ways to sign in. Everything after the sign-in is the same for al
 
 - **Apple** uses Apple's own sheet. App Review rule 4.8 asks for it because the app also offers Google.
 - **Google** opens in the secure sign-in window of the iPhone, without Google's kit. The app checks that the answer belongs to this sign-in, passes Google's signed token to Supabase, and keeps no Google token.
-- **Email and password** use a 6-digit code that the person types. A new account works only after the code. The code comes with the password from the same person, and the app saves that password again after the code. So a stranger who signed up with your email first has no working password. A forgotten password works the same way.
+- **Email and password** use an 8-digit code that the person types. It works for 15 minutes. A new account works only after the code. The code comes with the password from the same person, and the app saves that password again after the code. So a stranger who signed up with your email first has no working password. A forgotten password works the same way.
 
 A build without a Google client ID or without `EMAIL_SIGN_IN` hides that choice. Our settings make the server hide whether an email already has an account, and the app does not say it either.
 

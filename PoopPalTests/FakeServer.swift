@@ -97,7 +97,7 @@ final class FakeServer: AccountServer {
 		if purpose == .newAccount ? !isConfirmed && passwords[email] != nil : isConfirmed { codes[email] = newCode() }
 	}
 
-	private func newCode() -> String { String(Int.random(in: 100_000...999_999)) }
+	private func newCode() -> String { String(Int.random(in: 10_000_000...99_999_999)) }
 
 	func loginKinds() async -> Set<LoginKind> { signedInUser.flatMap { kinds[$0] } ?? [] }
 

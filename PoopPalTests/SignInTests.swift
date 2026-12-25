@@ -132,7 +132,7 @@ struct SignInTests {
 			try await account.signIn(with: .email(email, .password("password-1")))
 		}
 		await #expect(throws: ServerError.wrongCode) {
-			try await account.signIn(with: .email(email, .code("000000", newPassword: "password-1", .newAccount)))
+			try await account.signIn(with: .email(email, .code("00000000", newPassword: "password-1", .newAccount)))
 		}
 		#expect(server.signedInUser == nil)
 		#expect(server.people.isEmpty)
@@ -225,8 +225,8 @@ struct SignInTests {
 	@Test func `typing mistakes are found before anything is sent`() {
 		#expect(cleanEmail(" alex@example.com\n") == "alex@example.com")
 		for text in ["", "alex", "alex@", "@example.com", "a b@example.com", "a@b@c"] { #expect(cleanEmail(text) == nil, "\(text)") }
-		#expect(cleanCode(" 123 456 ") == "123456")
-		for text in ["", "12345", "1234567", "12345a", "١٢٣٤٥٦"] { #expect(cleanCode(text) == nil, "\(text)") }
+		#expect(cleanCode(" 1234 5678 ") == "12345678")
+		for text in ["", "1234567", "123456789", "1234567a", "١٢٣٤٥٦٧٨"] { #expect(cleanCode(text) == nil, "\(text)") }
 		#expect(NewPassword.isAllowed("12345678"))
 		#expect(!NewPassword.isAllowed("1234567"))
 		#expect(NewPassword.isAllowed(String(repeating: "a", count: 72)))

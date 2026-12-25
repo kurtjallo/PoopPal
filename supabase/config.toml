@@ -26,8 +26,9 @@ refresh_token_reuse_interval = 10
 enabled = "env(EMAIL_SIGN_IN)"
 enable_confirmations = true
 max_frequency = "60s" # the app waits this long before it offers a new code
-otp_length = 6
-otp_expiry = 3600
+# The server limits wrong codes for each IP address, not for each account. So a code must be long and end soon.
+otp_length = 8
+otp_expiry = 900
 
 # Supabase's own service sends emails only to the team of the project.
 [auth.email.smtp]
@@ -50,6 +51,7 @@ content_path = "./supabase/templates/recovery.html"
 
 [auth.rate_limit]
 email_sent = 30 # each hour, for the whole project
+token_verifications = 30 # codes in 5 minutes, for each IP address
 
 # Phone numbers are not used. But unless both kinds of confirmation are on, a sign-up says if an email has an account.
 [auth.sms]

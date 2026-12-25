@@ -100,7 +100,7 @@ struct LocalStackTests {
 			try await phone.account.signIn(with: .email(alex.email, .password(password)))
 		}
 		await #expect(throws: ServerError.tooManyTries) { try await phone.account.sendCode(to: alex.email, for: .newAccount) }
-		let wrong = code == "123456" ? "654321" : "123456"
+		let wrong = code == "12345678" ? "87654321" : "12345678"
 		await #expect(throws: ServerError.wrongCode) {
 			try await phone.account.signIn(with: .email(alex.email, .code(wrong, newPassword: password, .newAccount)))
 		}

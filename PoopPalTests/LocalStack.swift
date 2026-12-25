@@ -193,7 +193,7 @@ struct LocalStack {
 			if emails.count >= number {
 				let html = emails[number - 1]
 				#expect(!html.contains("href") && !html.contains("http"), "An email must have no link")
-				return String(try #require(html.firstMatch(of: />([0-9]{6})</)).1)
+				return String(try #require(html.firstMatch(of: />([0-9]{8})</)).1)
 			}
 			try await Task.sleep(for: .milliseconds(200))
 		}
