@@ -3,15 +3,16 @@ import Foundation
 /// What your log shows, worked out for one moment in one time zone. Check-ins are never counted as poops.
 nonisolated struct PatternsSummary: Equatable, Sendable {
 	static let poopsForRhythm = 10
-	/// Four days give three gaps, so one odd day cannot move the median.
 	private static let daysForRhythm = 4
-	private static let recentPoops = 30
+	private static let recentDays = 14
 
 	enum Rhythm: Equatable, Sendable {
 		case needsMorePoops(Int)
 		/// There are enough poops, but on too few days. One busy day says little about what is usual.
 		case needsMoreDays(Int)
-		case every(TimeInterval)
+		case timesADay(Int)
+		/// Always 2 or more.
+		case everyDays(Int)
 	}
 
 	struct Period: Equatable, Sendable {
@@ -73,29 +74,25 @@ nonisolated struct PatternsSummary: Equatable, Sendable {
 		lastDay == today ? "Today" : lastDay.shortText
 	}
 
-	/// The median time between recent poops.
+	/// Uses the last days that have a poop, and medians, so one busy day or one long break does not decide it.
 	///
-	/// The gaps that end on the same day are averaged first. Without that, someone who goes at 8:00 and 8:30
-	/// every day would have a median of either 30 minutes or 23.5 hours, and never the true "twice a day".
-	///
-	/// A long break in logging stays in the list as one gap. The median keeps one odd gap from moving the result,
-	/// and the app cannot know if a break was missing logs or a real wait.
+	/// Days without a poop count only through the time between days, because the app cannot know
+	/// if an empty day was a missing log.
 	private static func rhythm(of poops: [LogEntry]) -> Rhythm {
 		guard poops.count >= poopsForRhythm else { return .needsMorePoops(poopsForRhythm - poops.count) }
+		let days = Dictionary(grouping: poops, by: \.localDay).mapValues(\.count)
+			.sorted { $0.key < $1.key }
+			.suffix(recentDays)
+		guard days.count >= daysForRhythm else { return .needsMoreDays(daysForRhythm - days.count) }
 
-		var visits: [(day: LocalDay, last: Date, poops: Int)] = []
-		for poop in poops.suffix(recentPoops) {
-			if let current = visits.last, current.day == poop.localDay {
-				visits[visits.count - 1] = (current.day, poop.occurredAt, current.poops + 1)
-			} else {
-				visits.append((poop.localDay, poop.occurredAt, 1))
-			}
-		}
-		guard visits.count >= daysForRhythm else { return .needsMoreDays(daysForRhythm - visits.count) }
-		let gaps = zip(visits, visits.dropFirst())
-			.map { $1.last.timeIntervalSince($0.last) / Double($1.poops) }
-			.sorted()
-		return .every((gaps[(gaps.count - 1) / 2] + gaps[gaps.count / 2]) / 2)
+		let daysBetween = median(zip(days, days.dropFirst()).map { $1.key.days(since: $0.key) })
+		return daysBetween > 1 ? .everyDays(daysBetween) : .timesADay(median(days.map(\.value)))
+	}
+
+	/// Rounded to a whole number, with halves rounded up.
+	private static func median(_ values: [Int]) -> Int {
+		let sorted = values.sorted()
+		return (sorted[(sorted.count - 1) / 2] + sorted[sorted.count / 2] + 1) / 2
 	}
 
 	/// Equal counts keep the order of the log questions.

@@ -6,16 +6,11 @@ nonisolated extension PatternsSummary {
 		switch rhythm {
 		case .needsMorePoops(let count): "Your rhythm shows after \(count) more \(count == 1 ? "poop" : "poops")"
 		case .needsMoreDays(let count): "Your rhythm shows after poops on \(count) more \(count == 1 ? "day" : "days")"
-		case .every(let gap): "You usually go \(Self.frequency(gap))"
+		case .timesADay(1): "You usually go about once a day"
+		case .timesADay(2): "You usually go about twice a day"
+		case .timesADay(let count): "You usually go about \(count) times a day"
+		case .everyDays(let days): "You usually go about every \(days) days"
 		}
-	}
-
-	private static func frequency(_ gap: TimeInterval) -> String {
-		let days = gap / 86_400
-		if days >= 1.5 { return "about every \(Int(days.rounded())) days" }
-		if days > 2.0 / 3 { return "about once a day" }
-		let perDay = Int((1 / max(days, 0.01)).rounded())
-		return perDay == 2 ? "about twice a day" : "about \(perDay) times a day"
 	}
 
 	static func poopCount(_ count: Int) -> String {

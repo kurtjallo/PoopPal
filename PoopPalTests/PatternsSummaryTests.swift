@@ -40,7 +40,7 @@ struct PatternsSummaryTests {
 	@Test func `the rhythm appears at the tenth poop`() {
 		let entries = daily(at: [8], days: 10)
 		#expect(summary(Array(entries.prefix(9))).headline == "Your rhythm shows after 1 more poop")
-		#expect(summary(entries).rhythm == .every(day))
+		#expect(summary(entries).rhythm == .timesADay(1))
 		#expect(summary(entries.shuffled()).headline == "You usually go about once a day")
 	}
 
@@ -78,23 +78,29 @@ struct PatternsSummaryTests {
 
 	@Test(arguments: 0..<4)
 	func `one busy day does not change the rhythm, whichever day it is`(busyDay: Int) {
-		let daily = (0..<4).map { poop(now - Double($0) * day) }
-		let extra = (1..<8).map { poop(now - Double(busyDay) * day - Double($0) * hour) }
-		#expect(summary(daily + extra).rhythm == .every(day))
+		let morning = now - 4 * hour
+		let daily = (0..<4).map { poop(morning - Double($0) * day) }
+		let extra = [1, 2, 3, 4, 5, 6, 13].map { poop(morning - Double(busyDay) * day + $0 * hour) }
+		#expect(summary(daily + extra, at: now + 11 * hour).rhythm == .timesADay(1))
+	}
+
+	@Test func `a very fast rhythm still shows`() {
+		let entries = (0..<4).flatMap { ago in (0..<12).map { poop(now - Double(ago) * day - Double($0) * hour) } }
+		#expect(summary(entries).headline == "You usually go about 12 times a day")
 	}
 
 	@Test func `a long break does not change the rhythm`() {
 		let beforeBreak = (0..<5).map { poop(now - Double(200 + $0) * day) }
 		let afterBreak = (0..<5).map { poop(now - Double($0) * day) }
 		let result = summary(beforeBreak + afterBreak)
-		#expect(result.rhythm == .every(day))
+		#expect(result.rhythm == .timesADay(1))
 		#expect(result.weeks.map(\.poops) == Array(repeating: 0, count: 11) + [5])
 	}
 
 	@Test func `only recent poops set the rhythm`() {
 		let recent = (0..<30).map { poop(now - Double($0) * day) }
 		let older = (1...100).map { poop(now - 30 * day - Double($0) * 4 * day) }
-		#expect(summary(recent + older).rhythm == .every(day))
+		#expect(summary(recent + older).rhythm == .timesADay(1))
 	}
 
 	@Test func `days before the first log are not zero`() {
@@ -124,12 +130,11 @@ struct PatternsSummaryTests {
 		#expect(summary(entries, at: flight + hour, in: tokyo).lastDayText == "Today")
 	}
 
-	@Test func `travel does not change the time between poops`() throws {
-		let zones = try ["Asia/Tokyo", "America/Los_Angeles", "Pacific/Kiritimati"].map {
-			try #require(TimeZone(identifier: $0))
-		}
-		let entries = (0..<12).map { poop(now - Double($0) * day, in: zones[$0 % 3]) }
-		#expect(summary(entries).rhythm == .every(day))
+	@Test func `a trip across the world does not change the rhythm`() throws {
+		let tokyo = try #require(TimeZone(identifier: "Asia/Tokyo"))
+		let losAngeles = try #require(TimeZone(identifier: "America/Los_Angeles"))
+		let entries = (0..<12).map { poop(now - Double($0) * day, in: $0 < 6 ? losAngeles : tokyo) }
+		#expect(summary(entries).rhythm == .timesADay(1))
 	}
 
 	@Test func `future logs are ignored`() {
