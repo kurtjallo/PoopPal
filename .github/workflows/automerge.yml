@@ -1,0 +1,55 @@
+name: Auto-merge
+# Squash-merges a PR once Greptile has approved its latest commit and the
+# checks that the main branch ruleset requires have passed.
+on:
+  pull_request_review:
+    types: [submitted]
+  pull_request:
+    types: [synchronize]
+permissions:
+  contents: write
+  pull-requests: write
+concurrency:
+  group: automerge-${{ github.event.pull_request.number }}
+jobs:
+  enable:
+    if: >-
+      github.event_name == 'pull_request_review' &&
+      github.event.review.user.login == 'greptile-apps[bot]' &&
+      github.event.review.state == 'approved'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Merges made with github.token do not start workflows, so the push run
+      # of ci.yml would skip main. A personal token makes the merge yours.
+      - env:
+          GH_TOKEN: ${{ secrets.AUTOMERGE_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          REVIEWED_SHA: ${{ github.event.review.commit_id }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::The AUTOMERGE_TOKEN secret is missing or expired."
+            exit 1
+          fi
+          head=$(gh pr view "$PR" --repo "$REPO" --json headRefOid --jq .headRefOid)
+          if [ "$head" != "$REVIEWED_SHA" ]; then
+            echo "Greptile approved $REVIEWED_SHA, but the PR is now at $head. Waiting for a new approval."
+            exit 0
+          fi
+          gh pr merge "$PR" --repo "$REPO" --auto --squash --match-head-commit "$head"
+  # A new commit has not been reviewed, so an earlier approval must not merge it.
+  disable:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          enabled=$(gh pr view "$PR" --repo "$REPO" --json autoMergeRequest --jq '.autoMergeRequest != null')
+          if [ "$enabled" = "true" ]; then
+            gh pr merge "$PR" --repo "$REPO" --disable-auto
+          fi
