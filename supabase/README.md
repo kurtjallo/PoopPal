@@ -62,13 +62,13 @@ You need a paid Apple Developer account and [Node.js](https://nodejs.org) 20 or 
 	```
 
 6. Turn off the login history. In the Supabase dashboard, go to **Authentication > Audit Logs** and turn off **Write audit logs to the database**. Neither the script nor `config.toml` can change this switch. After the first sign-in, run the script again to check it.
-7. Check the privacy rules on the real database, before anyone signs in. In the dashboard, select **Connect**, and copy the address of the **Session pooler**. Put the database password in it. Then run this, paste the address, and press Return. The terminal does not show it:
+7. Check the privacy rules on the real database, before anyone signs in. In the dashboard, select **Connect**, and copy the address of the **Session pooler**. Put the database password in it. Under **Database > Settings > SSL Configuration**, download the certificate. It proves that the checks talk to the real server. Then run this with the path of the certificate, paste the address, and press Return. The terminal does not show the address:
 
 	```sh
-	read -rs POOPPAL_DATABASE_URL && export POOPPAL_DATABASE_URL && deno run -A supabase/tests/privacy.mjs; unset POOPPAL_DATABASE_URL
+	(export POOPPAL_DATABASE_CERT=~/Downloads/prod-ca-2021.crt; read -rs POOPPAL_DATABASE_URL; export POOPPAL_DATABASE_URL; deno run -A supabase/tests/privacy.mjs)
 	```
 
-	The last line must be `ALL PASSED`. The checks add test people and undo everything at the end. They refuse to run on a project that has users.
+	The first line must name your database, and the last line must be `ALL PASSED`. The checks add test people and undo everything at the end. They refuse to run on a project that has users.
 
 The script shows which project it will change, and asks before each step. It connects the project, sends the settings and the database, sets the secrets, deploys the functions, and checks that they answer. It never shows a secret. You can run it again at any time, for example after you change a function.
 

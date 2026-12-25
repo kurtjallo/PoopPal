@@ -27,9 +27,14 @@ export async function openDatabase() {
 export async function openSupabase(address) {
 	// The usual error for a bad address repeats it, and it holds the password.
 	if (!URL.canParse(address)) throw new Error('POOPPAL_DATABASE_URL is not an address. Special characters in the password must be percent-encoded.');
+	const url = new URL(address);
+	url.search = ''; // options such as sslmode could turn off the check of the server
+	const certificate = Deno.env.get('POOPPAL_DATABASE_CERT');
+	const isLocal = url.hostname === '127.0.0.1';
+	if (!isLocal && !certificate) throw new Error('POOPPAL_DATABASE_CERT is missing. It is the path of the certificate from the Supabase dashboard.');
 	const { default: pg } = await import('npm:pg@8.16.3');
-	const isLocal = new URL(address).hostname === '127.0.0.1';
-	const client = new pg.Client({ connectionString: address, ssl: isLocal ? false : { rejectUnauthorized: false } });
+	// The certificate proves that this is the real server, before it gets the password.
+	const client = new pg.Client({ connectionString: url.href, ssl: isLocal ? false : { ca: Deno.readTextFileSync(certificate) } });
 	await client.connect();
 	await client.query('begin');
 	// The checks count rows in whole tables, and they lock tables that the app uses.
