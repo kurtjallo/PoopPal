@@ -52,11 +52,9 @@ struct MonthGrid: View {
 
 	private func arrow(_ title: String, _ symbol: String, action: @escaping () -> Void) -> some View {
 		Button(title, systemImage: symbol, action: action)
-			.labelStyle(.iconOnly)
+			.labelStyle(.tapTargetIcon)
 			.font(.cardTitle)
 			.foregroundStyle(.action)
-			.frame(width: 44, height: 44)
-			.contentShape(.rect)
 	}
 
 	private func cell(_ day: LocalDay) -> some View {

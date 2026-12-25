@@ -24,6 +24,15 @@ nonisolated struct HistoryCalendar: Sendable {
 		day <= today
 	}
 
+	/// The chosen day, or today if you can no longer open it, for example after you delete its only log.
+	func shownDay(_ chosen: LocalDay?) -> LocalDay {
+		if let chosen, canOpen(chosen) { chosen } else { today }
+	}
+
+	func shownMonth(_ chosen: HistoryMonth?, for day: LocalDay) -> HistoryMonth {
+		min(chosen ?? HistoryMonth(containing: day), lastMonth)
+	}
+
 	var lastMonth: HistoryMonth {
 		HistoryMonth(containing: max(today, entriesByDay.keys.max() ?? today))
 	}

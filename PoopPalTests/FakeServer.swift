@@ -1,0 +1,104 @@
+import Foundation
+@testable import PoopPal
+
+/// Follows the rules of the real server: rows belong to one person, repeated uploads replace,
+/// and a deleted ID never comes back.
+final class FakeServer: AccountServer {
+	struct Person {
+		var profile: Profile?
+		var entries: [UUID: LogEntry] = [:]
+		var deleted: Set<UUID> = []
+	}
+
+	/// Everyone with an account. A new Apple login adds a person.
+	var people: [UUID: Person] = [:]
+	/// Apple's token decides who signs in.
+	var appleUsers: [String: UUID] = [:]
+	var signedInUser: UUID?
+	var pageSize = 2
+
+	var failure: ServerError?
+	var refusedEntries: Set<UUID> = []
+	/// These calls reach the server, but the answer gets lost.
+	var losesAnswers = false
+	var beforeUpload: (() async throws -> Void)?
+	var beforeDownload: (() throws -> Void)?
+
+	private(set) var uploads: [(owner: UUID, id: UUID)] = []
+	private(set) var notifications = 0
+	private(set) var appleCodes: [String?] = []
+
+	func signIn(with login: AppleLogin) async throws -> UUID {
+		if let failure { throw failure }
+		let user = appleUsers[login.idToken] ?? UUID()
+		appleUsers[login.idToken] = user
+		people[user] = people[user] ?? Person()
+		signedInUser = user
+		return user
+	}
+
+	func signOut() async { signedInUser = nil }
+
+	func profile(of owner: UUID) async throws -> Profile? {
+		try check(owner)
+		return people[owner]?.profile
+	}
+
+	func saveProfile(of owner: UUID, name: String, timeZone: String) async throws {
+		try check(owner)
+		people[owner]?.profile = Profile(name: name, timeZone: timeZone)
+	}
+
+	func saveTimeZone(_ timeZone: String, of owner: UUID) async throws {
+		try check(owner)
+		people[owner]?.profile?.timeZone = timeZone
+	}
+
+	func upload(_ entry: LogEntry, owner: UUID) async throws {
+		try check(owner)
+		try await beforeUpload?()
+		if refusedEntries.contains(entry.id) { throw ServerError.refused }
+		uploads.append((owner, entry.id))
+		if people[owner]?.deleted.contains(entry.id) == false { people[owner]?.entries[entry.id] = entry }
+		if losesAnswers { throw ServerError.noConnection }
+	}
+
+	func deleteEntry(_ id: LogEntry.ID, owner: UUID) async throws {
+		try check(owner)
+		people[owner]?.entries[id] = nil
+		people[owner]?.deleted.insert(id)
+	}
+
+	func notifyFriends() async { notifications += 1 }
+
+	func entries(of owner: UUID, after last: UUID?) async throws -> [DownloadedEntry] {
+		try check(owner)
+		try beforeDownload?()
+		return page(people[owner]!.entries.keys, after: last).map {
+			DownloadedEntry(id: $0, entry: people[owner]!.entries[$0])
+		}
+	}
+
+	func deletedEntries(of owner: UUID, after last: UUID?) async throws -> [LogEntry.ID] {
+		try check(owner)
+		return page(people[owner]!.deleted, after: last)
+	}
+
+	func deleteAccount(_ owner: UUID, appleCode: String?) async throws -> Bool {
+		try check(owner)
+		appleCodes.append(appleCode)
+		people[owner] = nil
+		if losesAnswers { throw ServerError.noConnection }
+		return appleCode != nil
+	}
+
+	private func check(_ owner: UUID) throws {
+		if let failure { throw failure }
+		guard signedInUser == owner else { throw ServerError.signedOut }
+	}
+
+	private func page(_ ids: some Sequence<UUID>, after last: UUID?) -> [UUID] {
+		let sorted = ids.sorted { $0.uuidString < $1.uuidString }
+		return Array(sorted.filter { last == nil || $0.uuidString > last!.uuidString }.prefix(pageSize))
+	}
+}

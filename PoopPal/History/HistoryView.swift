@@ -13,12 +13,12 @@ struct HistoryView: View {
 	var body: some View {
 		TimelineView(.everyMinute) { _ in
 			let calendar = HistoryCalendar(entries: store.entries, now: .now, timeZone: timeZone)
-			let day = chosenDay ?? calendar.today
+			let day = calendar.shownDay(chosenDay)
 			ScrollView {
 				VStack(alignment: .leading, spacing: 20) {
 					MonthGrid(
 						calendar: calendar,
-						month: Binding(get: { chosenMonth ?? HistoryMonth(containing: day) }, set: { chosenMonth = $0 }),
+						month: Binding(get: { calendar.shownMonth(chosenMonth, for: day) }, set: { chosenMonth = $0 }),
 						selected: Binding(get: { day }, set: { chosenDay = $0 == calendar.today ? nil : $0 })
 					)
 					MonthLegend()
@@ -82,10 +82,8 @@ private struct DayLogs: View {
 						.buttonStyle(.pictureCard())
 						.accessibilityHint("Edits this log")
 					Button("Delete", systemImage: "trash") { delete(entry) }
-						.labelStyle(.iconOnly)
+						.labelStyle(.tapTargetIcon)
 						.foregroundStyle(.mutedText)
-						.frame(width: 44, height: 44)
-						.contentShape(.rect)
 						.accessibilityLabel("Delete the log from \(entry.occurredAt.relativeText)")
 				}
 			}

@@ -1,0 +1,6 @@
+// The server that holds accounts. Empty means that the app works without accounts.
+// Put your own values in Config/Local.xcconfig, which Git ignores. See README.md.
+SUPABASE_URL =
+SUPABASE_PUBLISHABLE_KEY =
+
+#include? "Local.xcconfig"

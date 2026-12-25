@@ -45,6 +45,19 @@ struct HistoryCalendarTests {
 		#expect(calendar.lastMonth == HistoryMonth(containing: day("2027-01-15")))
 	}
 
+	@Test func `after the only log on a future day is deleted, today and its month show again`() {
+		let newYear = day("2027-01-01")
+		let january = HistoryMonth(containing: newYear)
+		let now = at("2027-01-01T02:00:00Z")
+		let before = HistoryCalendar(entries: [log("2027-01-01T00:00:00Z", in: tokyo)], now: now, timeZone: losAngeles)
+		#expect(before.shownDay(newYear) == newYear)
+		#expect(before.shownMonth(january, for: newYear) == january)
+
+		let after = HistoryCalendar(entries: [], now: now, timeZone: losAngeles)
+		#expect(after.shownDay(newYear) == after.today)
+		#expect(after.shownMonth(january, for: after.today) == HistoryMonth(containing: day("2026-12-31")))
+	}
+
 	@Test func `an empty log ends at this month`() {
 		let calendar = HistoryCalendar(entries: [], now: at("2026-12-24T12:00:00Z"), timeZone: .gmt)
 		#expect(calendar.lastMonth == HistoryMonth(containing: day("2026-12-01")))

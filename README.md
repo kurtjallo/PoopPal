@@ -16,12 +16,28 @@ To run the tests from a terminal:
 xcodebuild test -project PoopPal.xcodeproj -scheme PoopPal -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
+### Accounts are optional
+
+A new copy of the project has no server. The app then works without accounts, and Settings says that they are not available yet.
+
+To use a server, follow [the server guide](supabase/README.md). Then create `Config/Local.xcconfig`, which Git ignores:
+
+```
+SUPABASE_URL = https:/$()/<project-ref>.supabase.co
+SUPABASE_PUBLISHABLE_KEY = <publishable-key>
+```
+
+Keep the `$()`. Without it, Xcode reads `//` as the start of a comment. To run on a real iPhone, you need a paid Apple Developer account, because Sign in with Apple requires one.
+
+To test the app's calls against a real database, start Docker, and then run `deno run -A supabase/tests/web-api.mjs`.
+
 ## Find your way around
 
 | Path | Contents |
 |---|---|
 | `PoopPal/` | The app |
 | `PoopPalTests/` | The tests |
+| `Config/` | Server address, Apple permissions, and `Info.plist` |
 | `docs/system-design.md` | How the app works, and why |
 | `supabase/` | The database, server functions, and [setup steps](supabase/README.md) |
 

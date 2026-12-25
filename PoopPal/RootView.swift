@@ -38,12 +38,7 @@ struct RootView: View {
 		case .today: TodayView()
 		case .patterns: PatternsView()
 		case .history: HistoryView()
-		case .settings:
-			ContentUnavailableView(
-				"Coming soon",
-				systemImage: tab.symbol,
-				description: Text("\(tab.title) is not built yet.")
-			)
+		case .settings: SettingsView()
 		}
 	}
 }
