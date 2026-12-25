@@ -36,6 +36,7 @@ struct DeleteAccountView: View {
 				}
 			}
 		}
+		.tint(.action)
 		.interactiveDismissDisabled(isBusy)
 		.alert("That did not work", isPresented: Binding { errorText != nil } set: { if !$0 { errorText = nil } }) {
 		} message: {

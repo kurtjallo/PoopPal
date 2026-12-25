@@ -25,6 +25,7 @@ struct SignInView: View {
 				}
 			}
 		}
+		.tint(.action)
 		.interactiveDismissDisabled(isBusy || account.question != nil)
 		.alert("That did not work", isPresented: Binding { errorText != nil } set: { if !$0 { errorText = nil } }) {
 		} message: {
@@ -136,7 +137,11 @@ private struct NameStep: View {
 			} footer: {
 				Text("Friends you add will see this name. Use 1 to \(DisplayName.maxLength) characters.")
 			}
-			Button("Continue", action: save).disabled(DisplayName.clean(name) == nil)
+			Button("Continue", action: save)
+				.buttonStyle(.main)
+				.disabled(DisplayName.clean(name) == nil)
+				.listRowInsets(EdgeInsets())
+				.listRowBackground(Color.clear)
 		}
 		.navigationTitle("What is your name?")
 	}

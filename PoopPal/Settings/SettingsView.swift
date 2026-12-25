@@ -22,6 +22,7 @@ struct SettingsView: View {
 				NavigationLink("Privacy") { PrivacyView() }
 			}
 		}
+		.tint(.action)
 	}
 }
 

@@ -28,7 +28,7 @@ nonisolated struct LogExport: Transferable {
 			time(entry.occurredAt, in: .gmt),
 			poop == nil ? "check-in" : "poop",
 			poop.map { String($0.shape.rawValue) } ?? "",
-			poop?.shape.exportName ?? "",
+			poop?.shape.title.lowercased() ?? "",
 			poop?.size.rawValue ?? "",
 			poop?.color.rawValue ?? "",
 			poop?.colorCause?.rawValue ?? "",
@@ -39,19 +39,5 @@ nonisolated struct LogExport: Transferable {
 	private func time(_ date: Date, in timeZone: TimeZone) -> String {
 		let style = Date.ISO8601FormatStyle(dateTimeSeparator: .space, timeZone: timeZone)
 		return date.formatted(style.year().month().day().time(includingFractionalSeconds: false))
-	}
-}
-
-private nonisolated extension StoolShape {
-	var exportName: String {
-		switch self {
-		case .pebbles: "pebbles"
-		case .lumpyLog: "lumpy log"
-		case .crackedLog: "cracked log"
-		case .smoothSnake: "smooth snake"
-		case .softBlobs: "soft blobs"
-		case .mushy: "mushy"
-		case .liquid: "liquid"
-		}
 	}
 }
