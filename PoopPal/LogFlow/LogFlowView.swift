@@ -60,7 +60,8 @@ private struct LogFlowScreen: View {
 				close: { dismiss() }
 			)
 			ZStack {
-				content.transition(.opacity)
+				// The old screen goes at once. If it faded out on top, it would catch a quick next tap.
+				content.transition(.asymmetric(insertion: .opacity, removal: .identity))
 			}
 			.frame(maxWidth: .infinity, maxHeight: .infinity)
 		}
@@ -86,7 +87,7 @@ private struct LogFlowScreen: View {
 		case .size:
 			SizeQuestion(shape: flow.shape ?? .smoothSnake, selected: flow.size) { flow.choose($0) }
 		case .color:
-			ColorQuestion(shape: flow.shape ?? .smoothSnake, selected: flow.color) { flow.choose($0, save: onSave) }
+			StoolColorQuestion(shape: flow.shape ?? .smoothSnake, selected: flow.color) { flow.choose($0, save: onSave) }
 		case .checkIn:
 			CheckInQuestion(symptoms: flow.entry?.symptoms ?? []) { flow.checkIn($0, save: onSave) }
 		case .notSaved(let entry):

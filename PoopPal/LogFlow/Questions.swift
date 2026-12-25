@@ -64,7 +64,7 @@ struct SizeQuestion: View {
 	}
 }
 
-struct ColorQuestion: View {
+struct StoolColorQuestion: View {
 	let shape: StoolShape
 	let selected: StoolColor?
 	let choose: (StoolColor) -> Void
