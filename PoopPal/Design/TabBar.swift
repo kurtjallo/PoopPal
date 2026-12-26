@@ -1,14 +1,15 @@
 import SwiftUI
 
-/// The four tabs. The system tab bar cannot show icons in several colors.
+/// The tabs. The system tab bar cannot show icons in several colors.
 struct TabBar: View {
+	let tabs: [AppTab]
 	let selection: AppTab
 	/// Also called for the open tab, which then goes back to its first page.
 	let select: (AppTab) -> Void
 
 	var body: some View {
 		HStack(spacing: 0) {
-			ForEach(AppTab.allCases) { tab in
+			ForEach(tabs) { tab in
 				Button { select(tab) } label: { label(tab).accessibilityHidden(true) }
 					.buttonStyle(.plain)
 					.accessibilityLabel(tab.title)
@@ -114,5 +115,5 @@ private struct TabIcon: View {
 }
 
 #Preview {
-	TabBar(selection: .home) { _ in }
+	TabBar(tabs: AppTab.allCases, selection: .home) { _ in }
 }

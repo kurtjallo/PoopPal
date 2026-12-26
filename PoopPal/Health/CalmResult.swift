@@ -6,6 +6,7 @@ struct CalmResult: View {
 	let question: ColorQuestion?
 	let onAnswer: (ColorAnswer) -> Void
 
+	@Environment(\.ageGroup) private var ageGroup
 	@AccessibilityFocusState private var titleFocused: Bool
 	@Environment(\.scrollToTop) private var scrollToTop
 	@State private var seen: LogResult?
@@ -16,9 +17,13 @@ struct CalmResult: View {
 				.font(.heading)
 				.accessibilityAddTraits(.isHeader)
 				.accessibilityFocused($titleFocused)
-			ForEach(advice) { AdviceCard(advice: $0) }
-			if let question {
-				ColorQuestionView(question: question, onAnswer: onAnswer)
+			if ageGroup == .teen {
+				TellAnAdultCard()
+			} else {
+				ForEach(advice) { AdviceCard(advice: $0) }
+				if let question {
+					ColorQuestionView(question: question, onAnswer: onAnswer)
+				}
 			}
 		}
 		// A change under a sheet counts when the sheet is gone. Before that, VoiceOver cannot leave the sheet.

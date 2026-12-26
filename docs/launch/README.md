@@ -41,8 +41,8 @@ The website and the app changes can run at the same time.
 
 ## Stage 4: Test on your own iPhones
 
-- [ ] **Upload the first build.** Use Xcode 26 or later, because [Apple refuses older ones](https://developer.apple.com/news/upcoming-requirements/). Apple's age check needs 26.2 or later. The version is `1.0`. Raise `CURRENT_PROJECT_VERSION` for every upload.
-- [ ] **Run tests 1 to 7** in [testing.md](testing.md). Fix what fails, and repeat.
+- [ ] **Upload the first build.** Use Xcode 26.2 or later. An older one leaves out Apple's age check. The version is `1.0`. Raise `CURRENT_PROJECT_VERSION` for every upload.
+- [ ] **Run tests 1 to 8** in [testing.md](testing.md). Fix what fails, and repeat.
 
 ## Stage 5: TestFlight
 

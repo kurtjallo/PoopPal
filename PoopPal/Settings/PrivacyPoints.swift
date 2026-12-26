@@ -57,6 +57,8 @@ struct PrivacyPolicyLink: View {
 }
 
 struct PrivacyView: View {
+	@Environment(\.ageGroup) private var ageGroup
+
 	var body: some View {
 		CardPage {
 			MascotView(mood: .privacy)
@@ -66,7 +68,7 @@ struct PrivacyView: View {
 					.font(.reading)
 					.cardRow()
 			}
-			PrivacyPoints(title: "If you back up your log")
+			if ageGroup == .adult { PrivacyPoints(title: "If you back up your log") }
 		}
 		.pageBar("Privacy", color: .blue)
 	}

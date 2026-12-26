@@ -19,7 +19,7 @@ Write the date, the build number, the iPhone model, the iOS version, and **pass*
 
 | | Do this | Expect |
 |---|---|---|
-| 1 | A: open the app. Tap **Yes, I am 18 or over** | The Home tab, with "Did you poop today?" |
+| 1 | A: open the app. Tap **18 or over** | The Home tab, with "Did you poop today?" |
 | 2 | A: tap **Yes, log it!**. Choose **Smooth snake**, **Medium**, **Brown**. Tap **Done** | "1 time today!", with the time below |
 | 3 | A: tap **Log symptoms only**. Choose **Mild pain**. Tap **Save check-in**, then **Done** | Back on Home. The count is still 1 |
 | 4 | A: open **Settings**. Tap **Back up your log** | A screen that says "Nothing is sent until you continue." |
@@ -151,13 +151,25 @@ Then repeat the first four with the largest text size, with dark mode, and with 
 1. After a few logs without an account, make an iCloud backup of phone A. Restore it to phone B, and open the app. The log must be **empty** there.
 2. Open the app on any iPad, and visit every tab. App Review may test there.
 
+## 8. The age check
+
+This needs iOS 26.2 or later, and a build from Xcode 26.2 or later. Apple's [Sandbox](https://developer.apple.com/documentation/storekit/testing-age-assurance-in-sandbox) lets a test account stand in for a place with such a law.
+
+| | Choose this in the Sandbox | Expect after **18 or over** |
+|---|---|---|
+| 1 | An adult in Texas | The app opens, and does not ask again |
+| 2 | Someone from 13 to 17 in Texas | The app opens without the Friends tab, and Settings offers no backup |
+| 3 | Someone under 13 in Texas | "PoopPal is for people who are 13 or over" |
+| 4 | A person who does not share the age range | "Your age range was not shared". The app stays closed |
+| 5 | No place with such a law | The app opens, and iOS asks nothing |
+
 # TestFlight plan
 
 [Apple's overview](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview/): up to 100 people from your own team, up to 10,000 others, and 90 days for each build. The first build for outside testers goes through a review. Guideline 2.2 forbids payment for testers.
 
 | Stage | Who | How long | Ends when |
 |---|---|---|---|
-| 1 | You, on two iPhones | 2 to 3 days | Tests 1 to 7 pass |
+| 1 | You, on two iPhones | 2 to 3 days | Tests 1 to 8 pass |
 | 2 | 5 to 10 adults you know, in pairs of friends | 2 weeks | No crash and no lost log for 7 days, and every pair has used sharing |
 | 3 | 20 to 50 adults, with different iPhones and iOS versions. Include VoiceOver users | 2 weeks | No open problem that loses data, shares too much, or shows a wrong health message |
 
@@ -168,7 +180,7 @@ These numbers are our suggestion, not an Apple rule.
 Text for **What to Test**:
 
 ```text
-Thank you for testing. You must be 18 or over.
+Thank you for testing. This test is for people who are 18 or over.
 
 Please use the app every day for two weeks:
 1. Log each poop. Try it once without an account.

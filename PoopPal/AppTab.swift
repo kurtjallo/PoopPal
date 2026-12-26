@@ -3,6 +3,11 @@ enum AppTab: CaseIterable, Identifiable {
 
 	var id: Self { self }
 
+	/// Friends are for adults.
+	static func shown(for group: AgeGroup) -> [AppTab] {
+		group == .adult ? allCases : allCases.filter { $0 != .friends }
+	}
+
 	var title: String {
 		switch self {
 		case .home: "Home"

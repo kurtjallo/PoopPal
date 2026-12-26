@@ -207,7 +207,9 @@ The limits are exact:
 
 Red and black trigger a follow-up question first, because beets, iron pills, and Pepto-Bismol can cause them. The question replaces the warning until the user answers it. An "I don't know" answer counts as a possible warning. The app saves it as `unknown`, not as a symptom and not as a harmless cause. If the user changes the color, the old answer is removed.
 
-A doctor must review the conditions and wording before launch. The sources describe adults, so version 1 is for ages 18 and over.
+The app asks once how old the person is. Under 13, it does not open. From 13 to 17, it works as a build without a server: the log stays on the phone, and there are no friends. One card that says to tell an adult replaces the health messages, because their sources describe adults. Where Apple says that a law asks for it, `AgeCheck` also gets the age range from Apple, and the younger answer counts. It stays on the phone. Until Apple confirmed an age, the app checks again at each start. Nothing goes to the server before that check is done (`ServerWork` in `PoopPalApp.swift`).
+
+A doctor must review the conditions and wording before launch. The sources describe adults, so only adults see the messages.
 
 ## Screens
 

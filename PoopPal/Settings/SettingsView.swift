@@ -7,6 +7,8 @@ struct SettingsView: View {
 	@Environment(Account.self) private var account: Account?
 	@Environment(Friends.self) private var friends: Friends?
 	@Environment(Notifications.self) private var notifications: Notifications?
+	@Environment(\.ageGroup) private var ageGroup
+	@Environment(\.askAgeAgain) private var askAgeAgain
 	@State private var isDeleting = false
 
 	var body: some View {
@@ -36,6 +38,9 @@ struct SettingsView: View {
 						}
 						.buttonStyle(.row)
 					}
+				}
+				if ageGroup == .teen {
+					Button("I am 18 or over now", action: askAgeAgain).buttonStyle(.quiet(.action))
 				}
 				// The sheet stays open after the account is gone, because it asks about the log on this phone.
 				if let account, account.phase == .signedIn || isDeleting {

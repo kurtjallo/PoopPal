@@ -23,7 +23,7 @@ How to read the marks:
 
 ### What the app does
 
-PoopPal is an iPhone app for people of 18 and over. They log each poop with a shape, size, color, and time, and they can add symptoms such as visible blood, severe pain, or confusion. Fixed rules on the phone may show what a public health source says, such as "NIDDK says adults with six or more loose stools a day should talk with a doctor right away". [The doctor packet](doctor-review.md) lists every message. The app does not store or upload these messages.
+PoopPal is an iPhone app for people of 13 and over. From 13 to 17, the log stays on the phone: there is no account, no friends, and no health messages from adult sources. They log each poop with a shape, size, color, and time, and they can add symptoms such as visible blood, severe pain, or confusion. Fixed rules on the phone may show what a public health source says, such as "NIDDK says adults with six or more loose stools a day should talk with a doctor right away". [The doctor packet](doctor-review.md) lists every message. The app does not store or upload these messages.
 
 Without an account, the log stays on the phone. With an account, a copy goes to our server, and people can add friends.
 
@@ -63,7 +63,7 @@ This list comes from the database file and the app's code.
 
 1. Before the first upload, one screen lists what is stored, what friends see, who could read it, and how to stop. Below it is: "If you continue, you agree that we store this data for you." Then come the buttons for Apple, Google, and email. A build can hide the last two.
 2. Before adding a friend, one screen says what each side will see. The default level is **Times**: how many poops today, the time of each, and the time of the last one.
-3. The first screen asks "Are you 18 or over?". The app does not check the answer.
+3. The first screen asks "How old are you?". Where Apple says that a law asks for it, the app also checks the age range with Apple. Elsewhere, the answer is not checked.
 
 The screen in step 1 now also lists the friend list, blocks, reports, and the IP address, and it names Supabase, Apple, and Google. No lawyer has read these words yet. See question 37.
 
@@ -73,7 +73,7 @@ These four block the launch. The rest can follow.
 
 1. **Where can we launch first?** Is there a smaller first list of countries or states that lowers the risk, for example without the EU and the UK?
 2. **Is the app a medical device** in the launch countries? See Part 5. Apple asks this before release.
-3. **Is "Are you 18 or over?" enough,** or must the app use Apple's age check? See Part 4.
+3. **Is "How old are you?" enough,** or must the app use Apple's age check? See Part 4.
 4. **Must a company submit the app?** Apple's guideline 5.1.1(ix) says that apps that "require sensitive user information should be submitted by a legal entity that provides the services, and not by an individual developer" ([Apple](https://developer.apple.com/app-store/review/guidelines/)). [Read] Does this apply, and does a company also protect the owner?
 
 ## Part 3: Health data and privacy laws
@@ -124,7 +124,7 @@ Questions:
 
 14. Is the consent "explicit" enough for Article 9? Should backup and friend sharing have separate consents?
 15. Do we need a representative in the EU (Article 27), an impact assessment (Article 35), and records (Article 30)?
-16. Which age applies, and is 18+ enough?
+16. Which age applies? Only people of 18 and over can send data to the server.
 17. What must we have in place if the data is stored outside the EU?
 18. Is the owner a "trader" under the Digital Services Act? If yes, Apple shows an address, phone number, and email in the EU store ([Apple](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/)). [Read]
 
@@ -148,9 +148,9 @@ Questions:
 
 ## Part 4: Age
 
-The app is for adults because its medical sources describe adults. It asks one question and checks nothing.
+The app is for people of 13 and over. Accounts, friends, and health messages are for adults, because the medical sources describe adults. The app asks one question. Where Apple says that a law asks for it, the app also gets the age range from Apple, and the younger answer counts. It does not open for someone under 13 or for someone who does not share it. If Apple gives no answer, the person's own answer counts, and the app checks again at each start.
 
-Apple says: "If my app is rated 18+, do I still need to implement the Declared Age Range API? **Yes.** In regions where legally required, you need to check the age of the people using your app" ([Apple, seen December 24, 2026](https://developer.apple.com/support/age-assurance/)). [Read] **The app does not use this API today.** Apple says that the tools need Xcode 26.2 or later.
+Apple says: "If my app is rated 18+, do I still need to implement the Declared Age Range API? **Yes.** In regions where legally required, you need to check the age of the people using your app" ([Apple, seen December 24, 2026](https://developer.apple.com/support/age-assurance/)). [Read] The app uses this API since POOP-027. Apple says that the tools need Xcode 26.2 or later.
 
 | Place | Status on December 24, 2026 | Source |
 |---|---|---|
@@ -163,9 +163,9 @@ Apple says: "If my app is rated 18+, do I still need to implement the Declared A
 
 23. In which launch places must the app ask Apple for the age before it opens?
 24. What must the app do if Apple reports a minor, or if the person refuses to share an age?
-25. If an adult-only rule causes trouble, could a lower age work with other health messages? The doctor would then need to review them again.
+25. Is a log that never leaves the phone enough protection for people from 13 to 17?
 26. Is a list of launch places without these laws a sensible first step?
-27. What must we do with data if we learn that a user is under 18?
+27. What must we do with data if we learn that a person with an account is under 18?
 
 ## Part 5: The medical device line
 

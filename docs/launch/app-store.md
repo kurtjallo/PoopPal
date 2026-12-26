@@ -21,7 +21,7 @@ Risk 3 in [app-review-risks.md](app-review-risks.md) names four apps with the sa
 
 <!-- limit 30 characters -->
 ```text
-Private poop log for adults
+Your private poop log
 ```
 
 ### Promotional text (170 characters at most)
@@ -44,7 +44,7 @@ These repeat no word from the subtitle, and they name no other app, company, or 
 
 <!-- limit 4000 characters -->
 ```text
-PoopPal is a private poop log for adults.
+PoopPal is a private poop log.
 
 LOG IN A FEW TAPS
 Choose a shape, a size, and a color from simple pictures. Add symptoms if you want to. You can also save symptoms without a poop, change a log, or add one for an earlier day.
@@ -66,7 +66,7 @@ Export your whole log as a spreadsheet file. Delete your account and its server 
 
 If you create an account, your log is stored on our server. It is not end-to-end encrypted, so our team and our hosting company could technically read it. If you do not want that, use the app without an account.
 
-For people who are 18 or over.
+For people who are 13 or over. Health information, accounts, and friends are for people who are 18 or over.
 ```
 
 If the release has no accounts, remove every line about accounts, backup, and friends. Guideline 2.3.1 forbids text about features that the app does not offer.
@@ -131,7 +131,7 @@ If one answer changes, change `PoopPal/PrivacyInfo.xcprivacy` too.
 
 | Entry | Why | Proof |
 |---|---|---|
-| User defaults, reason `CA92.1` (data that only this app can read) | The answer to "18 or over", the notification choice, and which account you asked to delete, until the server confirms it | `@AppStorage` in `AdultGate.swift`, `UserDefaults` in `Notifications.swift` and `Account.swift` |
+| User defaults, reason `CA92.1` (data that only this app can read) | The age group ("18 or over" or "13 to 17"), what Apple said last about the age, the notification choice, and which account you asked to delete, until the server confirms it | `@AppStorage` in `AgeGate.swift`, `UserDefaults` in `Notifications.swift` and `Account.swift` |
 
 How this was checked on December 25, 2026, after the redesign, with a Release build for iPhone. Repeat it when a package or the storage code changes:
 
@@ -155,7 +155,7 @@ Proof: the app uses HTTPS through `URLSession`, and SHA-256 from Apple's CryptoK
 | Question | Answer | Why |
 |---|---|---|
 | Parental Controls | No | The app has none |
-| Age Assurance | No | The app only asks "Are you 18 or over?". It confirms nothing. This changes if the app adds the Declared Age Range API |
+| Age Assurance | Yes | Where a law asks for it, the app checks the age with Apple's Declared Age Range API (`AgeCheck.swift`). Elsewhere it only asks "How old are you?" |
 | Unrestricted Web Access | No | Links open in Safari |
 | User-Generated Content | No. **OWNER** | Apple means "broad distribution". Here, only accepted friends see a name and poop times |
 | Social Media | No | No feed |
@@ -170,9 +170,9 @@ Proof: the app uses HTTPS through `URLSession`, and SHA-256 from Apple's CryptoK
 | Sexuality, Nudity, Violence, Weapons | None | |
 | Gambling, Contests, Loot Boxes | None | |
 
-By Apple's table, these answers give **13+**. Then choose **Override to Higher Age Rating: 18+**, because the app does not open for people under 18. **OWNER and LAWYER.**
+By Apple's table, these answers give **13+**. That is also the lowest age that the app accepts, so do not choose a higher one.
 
-What 18+ changes: since February 24, 2026, Apple blocks 18+ apps in Australia, Brazil, and Singapore until it has confirmed that the person is an adult ([Apple's news](https://developer.apple.com/news/?id=f5zj08ey)). An 18+ rating does **not** replace the age checks in the code that some laws require ([Apple's answer](https://developer.apple.com/support/age-assurance/)).
+The age rating does **not** replace the age checks in the code that some laws require ([Apple's answer](https://developer.apple.com/support/age-assurance/)). The app has that check. It sends no age anywhere, so the App Privacy answers do not change.
 
 ## Regulated medical device
 
@@ -187,10 +187,10 @@ Set **Sign-in required** to off, because the main features work without an accou
 <!-- limit 4000 bytes -->
 ```text
 WHAT THE APP IS
-A private poop log for adults (18+). People log for themselves, see their own patterns, and can read what health sources say. Each person can choose what each friend sees. No purchases, no ads, no tracking, no AI. The main features need no account.
+A private poop log for people who are 13 or over. People log for themselves and see their own patterns. Adults can also read what health sources say, back up the log, and choose what each friend sees. From 13 to 17, the log stays on the phone, and there are no friends and no health messages. No purchases, no ads, no tracking, no AI. The main features need no account.
 
 START
-1. Tap "Yes, I am 18 or over".
+1. Tap "18 or over". Where a law asks for it, iOS then shares the age range.
 2. On the Home tab, tap "Yes, log it!". Choose a shape, a size, and a color. Then tap "Done".
 3. The Tracker tab has a calendar. To add older logs, choose a day and tap "Add a poop". The card below the calendar shows your usual rhythm after 10 poops on at least 4 days. Tap the card to see the charts.
 

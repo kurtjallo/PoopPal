@@ -5,6 +5,7 @@ struct HomeView: View {
 
 	@Environment(EntryStore.self) private var store
 	@Environment(LoggedEveryPoopAnswer.self) private var loggedEveryPoop
+	@Environment(\.ageGroup) private var ageGroup
 	@Environment(\.timeZone) private var timeZone
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 	@State private var request: LogRequest?
@@ -46,9 +47,10 @@ struct HomeView: View {
 	}
 
 	@ViewBuilder private func page(_ card: TodayCard, health: HealthCheck, today: LocalDay) -> some View {
+		let isCalm = ageGroup == .adult ? !health.allowsMascot : health.needsAnAdult
 		let actions = CardActions(
 			card: card,
-			isCalm: !health.allowsMascot,
+			isCalm: isCalm,
 			open: {
 				guard let current = $0.current(in: store.entries) else { return }
 				coveredCard = card
@@ -56,7 +58,7 @@ struct HomeView: View {
 			},
 			notYet: { store.setNotYet(today) }
 		)
-		if health.allowsMascot {
+		if !isCalm {
 			HeaderPage(color: card.color, hasTiles: true) { space in
 				MascotHeader(mood: card.mood, words: card.words + (card.fillsPage ? "" : "!"), height: card.fillsPage ? space.free : space.page * 0.52)
 			} content: {
@@ -67,9 +69,13 @@ struct HomeView: View {
 				TabTitle(title: AppTab.home.title, color: .cocoa).accessibilityFocused($titleFocused)
 			} content: {
 				VStack(alignment: .leading, spacing: 28) {
-					ForEach(health.advice) { AdviceCard(advice: $0) }
-					if let question = health.questions.first {
-						openQuestion(question, today: today)
+					if ageGroup == .teen {
+						TellAnAdultCard()
+					} else {
+						ForEach(health.advice) { AdviceCard(advice: $0) }
+						if let question = health.questions.first {
+							openQuestion(question, today: today)
+						}
 					}
 					VStack(alignment: .leading, spacing: 14) {
 						Text(card.words).font(.heading).accessibilityAddTraits(.isHeader)

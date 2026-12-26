@@ -4,7 +4,7 @@ A private poop tracker for iPhone. You log a poop in a few taps, see your own pa
 
 ## Run the app
 
-1. Install Xcode 26 or later.
+1. Install Xcode 26 or later. A build for the App Store needs 26.2 or later.
 2. Open `PoopPal.xcodeproj`.
 3. Choose an iPhone simulator, and then press **Run**.
 
