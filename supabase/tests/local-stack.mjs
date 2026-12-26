@@ -45,7 +45,7 @@ const turnstileSecret = `0x${crypto.randomUUID()}`;
 const cliEnv = {
 	DO_NOT_TRACK: '1', SUPABASE_TELEMETRY_DISABLED: '1',
 	// What setup.sh fills in for the real project.
-	GOOGLE_SIGN_IN: 'true', GOOGLE_CLIENT_ID: googleClient,
+	APPLE_SIGN_IN: 'true', GOOGLE_SIGN_IN: 'true', GOOGLE_CLIENT_IDS: googleClient,
 	EMAIL_SIGN_IN: 'true', TURNSTILE_SECRET: turnstileSecret, SMTP_HOST: names.mail, SMTP_PORT: '1025', SMTP_USER: 'test', SMTP_PASSWORD: 'test', SMTP_SENDER: 'code@example.test',
 };
 const cliArgs = (...args) => ['--yes', cli, ...args, '--workdir', folder];

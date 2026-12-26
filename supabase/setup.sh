@@ -7,8 +7,9 @@ cd "$(dirname "$0")/.."
 export NPM_CONFIG_UPDATE_NOTIFIER=false
 
 values=supabase/.env.setup
-names="PROJECT_REF APPLE_TEAM_ID APPLE_SIGN_IN_KEY_ID APPLE_SIGN_IN_KEY_FILE APNS_KEY_ID APNS_KEY_FILE"
-optional="GOOGLE_CLIENT_ID SMTP_HOST SMTP_PORT SMTP_USER SMTP_SENDER SMTP_PASSWORD_FILE TURNSTILE_SITE_KEY TURNSTILE_SECRET_FILE"
+names="PROJECT_REF"
+apple="APPLE_TEAM_ID APPLE_SIGN_IN_KEY_ID APPLE_SIGN_IN_KEY_FILE APNS_KEY_ID APNS_KEY_FILE"
+optional="GOOGLE_CLIENT_ID GOOGLE_WEB_CLIENT_ID SMTP_HOST SMTP_PORT SMTP_USER SMTP_SENDER SMTP_PASSWORD_FILE TURNSTILE_SITE_KEY TURNSTILE_SECRET_FILE"
 app_settings=Config/Local.xcconfig
 
 supabase() { npx --yes supabase@3.8.0 "$@"; }
@@ -40,6 +41,8 @@ if [ ! -f "$values" ]; then
 			# Git ignores this file. It holds no secret, only where to find the files with the keys and the password.
 			# The 20 letters in the address of your project in the Supabase dashboard
 			PROJECT_REF=
+
+			# The iPhone app needs all five. Leave them empty if you only use the web app, because they need a paid Apple account.
 			# Apple Developer portal > Membership
 			APPLE_TEAM_ID=
 			# The key for Sign in with Apple, and the path of its .p8 file
@@ -52,6 +55,8 @@ if [ ! -f "$values" ]; then
 			# Optional: Google. Without this, nobody can sign in with Google.
 			# The ID of the Google client for iOS. It ends with .apps.googleusercontent.com
 			GOOGLE_CLIENT_ID=
+			# The ID of the Google client for the web app. It ends the same way
+			GOOGLE_WEB_CLIENT_ID=
 
 			# Optional: email and password. Without all seven, nobody can sign in with an email.
 			# Your email service shows these. The sender is the address that people see.
@@ -71,7 +76,7 @@ if [ ! -f "$values" ]; then
 fi
 
 # Reads the file as text, so nothing in it can run.
-for name in $names $optional; do
+for name in $names $apple $optional; do
 	value=$(sed -n "s/^[[:space:]]*$name=//p" "$values" | tail -1 | tr -d '\r' | sed -e 's/[[:space:]]*$//' -e 's/^"\(.*\)"$/\1/')
 	case "$value" in "~/"*) value="$HOME/${value#"~/"}" ;; esac
 	printf -v "$name" '%s' "$value"
@@ -102,15 +107,17 @@ check_secret() { # name of the file
 	fi
 }
 check PROJECT_REF '^[a-z]{20}$' '20 small letters'
-check APPLE_TEAM_ID '^[A-Z0-9]{10}$' '10 capital letters and digits'
-check APPLE_SIGN_IN_KEY_ID '^[A-Z0-9]{10}$' '10 capital letters and digits'
-check_key APPLE_SIGN_IN_KEY_FILE APPLE_SIGN_IN_KEY_ID
-check APNS_KEY_ID '^[A-Z0-9]{10}$' '10 capital letters and digits'
-check_key APNS_KEY_FILE APNS_KEY_ID
-
-if [ -n "$GOOGLE_CLIENT_ID" ]; then
-	check GOOGLE_CLIENT_ID '^[A-Za-z0-9-]+\.apps\.googleusercontent\.com$' 'the ID of a Google client'
+if [ -n "$APPLE_TEAM_ID$APPLE_SIGN_IN_KEY_ID$APPLE_SIGN_IN_KEY_FILE$APNS_KEY_ID$APNS_KEY_FILE" ]; then
+	check APPLE_TEAM_ID '^[A-Z0-9]{10}$' '10 capital letters and digits'
+	check APPLE_SIGN_IN_KEY_ID '^[A-Z0-9]{10}$' '10 capital letters and digits'
+	check_key APPLE_SIGN_IN_KEY_FILE APPLE_SIGN_IN_KEY_ID
+	check APNS_KEY_ID '^[A-Z0-9]{10}$' '10 capital letters and digits'
+	check_key APNS_KEY_FILE APNS_KEY_ID
 fi
+
+for name in GOOGLE_CLIENT_ID GOOGLE_WEB_CLIENT_ID; do
+	if [ -n "${!name}" ]; then check "$name" '^[A-Za-z0-9-]+\.apps\.googleusercontent\.com$' 'the ID of a Google client'; fi
+done
 TURNSTILE_SECRET=""
 if [ -n "$SMTP_HOST$SMTP_PORT$SMTP_USER$SMTP_SENDER$SMTP_PASSWORD_FILE$TURNSTILE_SITE_KEY$TURNSTILE_SECRET_FILE" ]; then
 	check SMTP_HOST '^[A-Za-z0-9.-]+$' 'a server name, without https://'
@@ -133,9 +140,12 @@ grep -q "PRODUCT_BUNDLE_IDENTIFIER = $bundle_id;" PoopPal.xcodeproj/project.pbxp
 [ ${#problems[@]} -eq 0 ] || stop "Fix this in $values first. Nothing was changed." "${problems[@]}"
 
 # config.toml reads these. A choice without values is off.
-export GOOGLE_CLIENT_ID GOOGLE_SIGN_IN=false EMAIL_SIGN_IN=false
+export APPLE_SIGN_IN=false GOOGLE_SIGN_IN=false EMAIL_SIGN_IN=false
+if [ -n "$APPLE_TEAM_ID" ]; then APPLE_SIGN_IN=true; fi
+# The server accepts a login that Google made for one of these clients.
+export GOOGLE_CLIENT_IDS="$GOOGLE_CLIENT_ID${GOOGLE_CLIENT_ID:+${GOOGLE_WEB_CLIENT_ID:+,}}$GOOGLE_WEB_CLIENT_ID"
 export SMTP_HOST SMTP_USER SMTP_SENDER SMTP_PASSWORD="" SMTP_PORT="${SMTP_PORT:-587}" TURNSTILE_SECRET
-if [ -n "$GOOGLE_CLIENT_ID" ]; then GOOGLE_SIGN_IN=true; fi
+if [ -n "$GOOGLE_CLIENT_IDS" ]; then GOOGLE_SIGN_IN=true; fi
 if [ -n "$SMTP_HOST" ]; then
 	EMAIL_SIGN_IN=true
 	SMTP_PASSWORD=$(tr -d '\r\n' <"$SMTP_PASSWORD_FILE")
@@ -163,10 +173,15 @@ publishable_key=$(json 'd.keys.find(k => k.type === "publishable")?.api_key' <<<
 echo
 echo "This script changes the Supabase project: $project"
 echo "App: $bundle_id"
-if $GOOGLE_SIGN_IN; then
-	echo "Google sign-in: on"
+if $APPLE_SIGN_IN; then
+	echo "Apple sign-in and notifications: on"
 else
-	echo "Google sign-in: off, because GOOGLE_CLIENT_ID is empty in $values"
+	echo "Apple sign-in and notifications: off, because the Apple values are empty in $values. Only the web app works."
+fi
+if $GOOGLE_SIGN_IN; then
+	echo "Google sign-in: on, for ${GOOGLE_CLIENT_ID:+the iPhone app}${GOOGLE_CLIENT_ID:+${GOOGLE_WEB_CLIENT_ID:+ and }}${GOOGLE_WEB_CLIENT_ID:+the web app}"
+else
+	echo "Google sign-in: off, because both Google values are empty in $values"
 fi
 if $EMAIL_SIGN_IN; then
 	echo "Email sign-in: on. $SMTP_HOST sends the codes, after Cloudflare checked for robots."
@@ -201,8 +216,10 @@ if ask "Apply the migrations listed above, if any, to $project?"; then supabase 
 
 echo
 echo "Step 3 of 5: secrets"
-echo "APPLE_TEAM_ID, APPLE_BUNDLE_ID, APPLE_SIGN_IN_KEY_ID, APPLE_SIGN_IN_KEY, APNS_KEY_ID, APNS_KEY"
-if ask "Set these 6 secrets for the functions of $project? Old values are replaced."; then
+if ! $APPLE_SIGN_IN; then
+	echo "The functions need no secrets without Apple."
+elif echo "APPLE_TEAM_ID, APPLE_BUNDLE_ID, APPLE_SIGN_IN_KEY_ID, APPLE_SIGN_IN_KEY, APNS_KEY_ID, APNS_KEY" &&
+	ask "Set these 6 secrets for the functions of $project? Old values are replaced."; then
 	# A file, because other programs on this computer can see the arguments of a command.
 	secrets=$(mktemp)
 	trap 'rm -f "$secrets"' EXIT
@@ -265,7 +282,7 @@ fi
 
 app_lines() {
 	printf 'SUPABASE_URL = https:/$()/%s.supabase.co\nSUPABASE_PUBLISHABLE_KEY = %s\n' "$PROJECT_REF" "$publishable_key"
-	if $GOOGLE_SIGN_IN; then echo "GOOGLE_CLIENT_ID = $GOOGLE_CLIENT_ID"; fi
+	if [ -n "$GOOGLE_CLIENT_ID" ]; then echo "GOOGLE_CLIENT_ID = $GOOGLE_CLIENT_ID"; fi
 	if $EMAIL_SIGN_IN; then printf 'EMAIL_SIGN_IN = YES\nTURNSTILE_SITE_KEY = %s\n' "$TURNSTILE_SITE_KEY"; fi
 }
 echo
@@ -280,6 +297,10 @@ if $EMAIL_SIGN_IN && ! grep -qE '^[[:space:]]*INVITE_DOMAIN[[:space:]]*=[[:space
 	echo "The app still hides the email choice, because the check for robots needs the domain of your website."
 	echo "Add this line to $app_settings, without https://: INVITE_DOMAIN = <domain>"
 fi
+echo
+echo "The web app needs these lines in settings.txt of the website:"
+printf 'SUPABASE_URL = https://%s.supabase.co\nSUPABASE_KEY = %s\nGOOGLE_WEB_CLIENT_ID = %s\n' "$PROJECT_REF" "$publishable_key" "$GOOGLE_WEB_CLIENT_ID"
+printf 'EMAIL_SIGN_IN = %s\nTURNSTILE_SITE_KEY = %s\n' "$($EMAIL_SIGN_IN && echo on || echo off)" "$TURNSTILE_SITE_KEY"
 echo
 if [ -n "$skipped" ]; then
 	echo "You skipped: $skipped"

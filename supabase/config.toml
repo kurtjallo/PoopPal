@@ -21,7 +21,7 @@ jwt_expiry = 3600
 enable_refresh_token_rotation = true
 refresh_token_reuse_interval = 10
 
-# setup.sh fills in each env() value. Email sign-in and Google stay off if it has no values for them.
+# setup.sh fills in each env() value. Email sign-in, Google, and Apple stay off if it has no values for them.
 [auth.email]
 enabled = "env(EMAIL_SIGN_IN)"
 enable_confirmations = true
@@ -80,13 +80,13 @@ enable_confirmations = true
 
 # The app signs in with Apple on the phone, so Supabase needs the bundle ID and no secret.
 [auth.external.apple]
-enabled = true
+enabled = "env(APPLE_SIGN_IN)"
 client_id = "com.kurtjallo.PoopPal"
 
-# The app signs in with Google on the phone too. It uses an iOS client, which has no secret.
+# The app signs in with Google on the phone too, and the web app in the browser. Each has its own client, without a secret.
 [auth.external.google]
 enabled = "env(GOOGLE_SIGN_IN)"
-client_id = "env(GOOGLE_CLIENT_ID)"
+client_id = "env(GOOGLE_CLIENT_IDS)"
 skip_nonce_check = false
 
 [functions.delete-account]
