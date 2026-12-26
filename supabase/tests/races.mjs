@@ -76,6 +76,11 @@ error = await overlap([b, `select accept_invite('${await newInvite()}')`], [a, `
 ok('an accept during a block: not friends', error === undefined && await links() === 0, { error, links: await links() });
 await reset();
 
+await alone(b, `select accept_invite('${await newInvite()}')`);
+error = await overlap([a, `select remove_friend('${b}')`], [b, `select accept_invite('${await newInvite()}')`]);
+ok('an accept during a removal: not friends', error === 'invite_not_valid' && await links() === 0, { error, links: await links() });
+await reset();
+
 const c = await person();
 const code = await newInvite();
 error = await overlap([b, `select accept_invite('${code}')`], [c, `select accept_invite('${code}')`]);

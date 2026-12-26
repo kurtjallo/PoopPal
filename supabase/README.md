@@ -66,7 +66,7 @@ This cannot weaken the real server. `config.toml` and the functions have no test
 
 ## Set up the real server
 
-You need a paid Apple Developer account and [Node.js](https://nodejs.org) 20 or later.
+You need [Node.js](https://nodejs.org) 20 or later. The iPhone app also needs a paid Apple Developer account. For the web app alone, skip steps 1, 2, and 4, and leave the five Apple values empty. `setup.sh` then leaves Apple sign-in and notifications off.
 
 1. In the Apple Developer portal, open the app's identifier. Turn on **Sign in with Apple** and **Push Notifications**.
 2. Under **Keys**, create one key for Sign in with Apple and one for APNs. The APNs key must work for both Sandbox and Production. Apple lets you download each `.p8` file only once. Keep both files out of Git.
@@ -98,6 +98,7 @@ Both are optional. Without their values, `setup.sh` leaves that choice off, and 
 2. Under **Audience**, choose **External**, and publish the app. Until then, only test users can sign in. The app asks only for the name, email, and picture, so [Google does not need to review its data access](https://support.google.com/cloud/answer/13464323).
 3. Under **Clients**, create a client of the type **iOS** with the bundle ID `com.kurtjallo.PoopPal`. It has no secret.
 4. Put its client ID in `GOOGLE_CLIENT_ID` in `supabase/.env.setup`.
+5. For the web app, create a second client of the type **Web application**. Under **Authorized redirect URIs**, add `https://<domain>/app/`, with the slash at the end. Put its client ID in `GOOGLE_WEB_CLIENT_ID`. Google also shows a secret for this client. The web app does not use it, so do not save it anywhere.
 
 **Email and password**
 
@@ -137,7 +138,7 @@ The app gets the project URL and the **publishable** key. Both are safe to inclu
 
 Supabase gives the functions [`SUPABASE_URL` and `SUPABASE_SECRET_KEYS`](https://supabase.com/docs/guides/functions/secrets#default-secrets). Do not set them yourself.
 
-`config.toml` reads the Google and email values from the script. If you use the CLI without the script, it stops until you set them, for example with `export EMAIL_SIGN_IN=false GOOGLE_SIGN_IN=false SMTP_PORT=587`. Also add `--remote` to `supabase db push`. Without it, the command changes only a database on your computer.
+`config.toml` reads the Apple, Google, and email choices from the script. If you use the CLI without the script, it stops until you set them, for example with `export APPLE_SIGN_IN=false EMAIL_SIGN_IN=false GOOGLE_SIGN_IN=false SMTP_PORT=587`. Also add `--remote` to `supabase db push`. Without it, the command changes only a database on your computer.
 
 ### What account deletion removes
 

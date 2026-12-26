@@ -4,7 +4,7 @@ import { PGlite } from 'npm:@electric-sql/pglite@0.6.4';
 export async function migrate(exec) {
 	await exec(`
 		create role anon; create role authenticated; create role service_role bypassrls;
-		create schema auth; create table auth.users (id uuid primary key, encrypted_password text, email_confirmed_at timestamptz, email_change text);
+		create schema auth; create table auth.users (id uuid primary key, encrypted_password text, email_confirmed_at timestamptz, email_change text, raw_user_meta_data jsonb);
 		create table auth.audit_log_entries (id uuid, payload json);
 		create function auth.uid() returns uuid language sql stable as
 			$$ select (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')::uuid $$;
