@@ -24,7 +24,9 @@ jobs:
           done
           xcrun simctl list
           exit 1
-      - run: xcodebuild test -project PoopPal.xcodeproj -scheme PoopPal -destination 'platform=iOS Simulator,name=iPhone 17' CODE_SIGNING_ALLOWED=NO
+      # One test after another. Together, they all wait for the main thread, for 20 seconds each,
+      # and then a test that gives the screen half a second fails by chance.
+      - run: xcodebuild test -project PoopPal.xcodeproj -scheme PoopPal -destination 'platform=iOS Simulator,name=iPhone 17' -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO
   database:
     runs-on: ubuntu-latest
     timeout-minutes: 5

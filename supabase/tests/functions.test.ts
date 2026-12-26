@@ -261,6 +261,17 @@ test("a failed push leaves the saved log and the token alone", async ({ logs }) 
 	equal(logs, ["APNs did not answer for 1 pushes"]);
 });
 
+test("notify-friends stays quiet when the project has no Apple keys", async ({ logs, calls }) => {
+	await as(ALEX, poop(entry, hoursAgo(0)));
+	Deno.env.delete("APNS_KEY");
+	try {
+		equal((await call(notifyFriends, ALEX)).status, 204);
+	} finally {
+		Deno.env.set("APNS_KEY", p8);
+	}
+	equal([logs, calls.length], [[], 0]);
+});
+
 test("notify-friends refuses a wrong login", async ({ calls }) => {
 	await register(1);
 	await as(ALEX, poop(entry, hoursAgo(0)));

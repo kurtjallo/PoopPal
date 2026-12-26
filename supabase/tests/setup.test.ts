@@ -16,8 +16,11 @@ const optional = {
 	SMTP_USER: "resend",
 	SMTP_SENDER: "code@example.com",
 	SMTP_PASSWORD_FILE: "smtp password",
+	TURNSTILE_SITE_KEY: "0x4AAA-site",
+	TURNSTILE_SECRET_FILE: "turnstile secret",
 };
 const smtpPassword = 'p4ss $(touch ran) "word"';
+const turnstileSecret = "0x4AAA-secret";
 const lines = (values: Record<string, string>) => Object.entries(values).map((pair) => pair.join("=")).join("\n");
 
 // Writes down each call. `secrets set` also keeps the file that it gets.
@@ -30,8 +33,9 @@ case "$1 $2" in
 	"projects list") echo '{"projects":[{"ref":"${ref}","name":"My project","region":"eu-west-1"}]}' ;;
 	"projects api-keys") cat keys.json ;;
 	"db query") cat history.json ;;
-	"config push") env | grep -E '^(GOOGLE|EMAIL|SMTP)_' | sort >sent-settings ;;
+	"config push") env | grep -E '^(APPLE_SIGN_IN|(GOOGLE|EMAIL|SMTP)_[A-Z_]*|TURNSTILE_SECRET)=' | sort >sent-settings ;;
 	"config diff") [ -f up-to-date ] || exit 2 ;;
+	"secrets list") cat secrets.json ;;
 	"secrets set") cp "$5" sent-secrets; echo "$5" >secrets-path ;;
 esac`;
 const fakeCurl = `#!/bin/bash
@@ -77,6 +81,7 @@ function test(name: string, run: (world: {
 			write("apns.p8", apnsKey);
 			write("supabase/.env.setup", lines(complete));
 			write("history.json", '[{"newest":null,"left_over":0}]');
+			write("secrets.json", '{"secrets":[{"name":"SUPABASE_URL","value":"x"}]}');
 			write("keys.json", JSON.stringify({
 				keys: [
 					{ type: "publishable", name: "default", api_key: "sb_publishable_1" },
@@ -97,6 +102,7 @@ function test(name: string, run: (world: {
 				const text = new TextDecoder().decode(stdout) + new TextDecoder().decode(stderr);
 				check(!text.includes(smtpPassword), "it showed the SMTP password");
 				check(!read("calls")!.includes(smtpPassword), "the SMTP password was an argument of a command");
+				check(!(text + read("calls")).includes(turnstileSecret), "it showed the secret of the check for robots");
 				for (const key of [signInKey, apnsKey]) {
 					check(!key.split("\n").slice(1, -1).some((line) => text.includes(line)), "it showed a secret key");
 				}
@@ -117,7 +123,7 @@ test("makes a form for the values the first time", async ({ remove, read, setup 
 	check(first.code === 1 && first.calls[0] === "" && first.text.includes("Fill in supabase/.env.setup"), first.text);
 	const { code, text, calls } = await setup("yyyyyy");
 	check(code === 1 && calls[0] === "", text);
-	for (const name of Object.keys(complete)) check(text.includes(`${name} is empty`), `${name} is not in: ${text}`);
+	check(text.includes("PROJECT_REF is empty") && !text.includes("APPLE_TEAM_ID is empty"), text);
 	check(read("Config/Local.xcconfig") === null, "it wrote app settings");
 });
 
@@ -164,28 +170,35 @@ test("says at the end which steps were skipped", async ({ setup }) => {
 test("leaves Google and email off without their values, and says so", async ({ read, setup }) => {
 	const { code, text } = await setup("yyyyyy");
 	check(code === 0, text);
-	check(text.includes("Google sign-in: off, because GOOGLE_CLIENT_ID is empty"), text);
-	check(text.includes("Email sign-in: off, because the SMTP values are empty"), text);
+	check(text.includes("Google sign-in: off, because both Google values are empty"), text);
+	check(text.includes("Email sign-in: off, because the SMTP and Turnstile values are empty"), text);
 	check(read("sent-settings") === [
-		"EMAIL_SIGN_IN=false", "GOOGLE_CLIENT_ID=", "GOOGLE_SIGN_IN=false",
-		"SMTP_HOST=", "SMTP_PASSWORD=", "SMTP_PORT=587", "SMTP_SENDER=", "SMTP_USER=", "",
+		"APPLE_SIGN_IN=true", "EMAIL_SIGN_IN=false", "GOOGLE_CLIENT_IDS=", "GOOGLE_SIGN_IN=false",
+		"SMTP_HOST=", "SMTP_PASSWORD=", "SMTP_PORT=587", "SMTP_SENDER=", "SMTP_USER=", "TURNSTILE_SECRET=", "",
 	].join("\n"), read("sent-settings")!);
 	check(!/GOOGLE|EMAIL/.test(read("Config/Local.xcconfig")!), "the app would show a choice that does not work");
 });
 
 test("turns on Google and email with their values", async ({ write, read, setup }) => {
 	write("smtp password", `${smtpPassword}\r\n`);
+	write("turnstile secret", `${turnstileSecret}\r\n`);
 	write("supabase/.env.setup", lines({ ...complete, ...optional }));
 	const { code, text } = await setup("yyyyyy");
-	check(code === 0 && text.includes("Google sign-in: on") && text.includes("Email sign-in: on. smtp.example.com"), text);
+	check(code === 0 && text.includes("Google sign-in: on, for the iPhone app\n") && text.includes("Email sign-in: on. smtp.example.com"), text);
 	check(read("sent-settings") === [
-		"EMAIL_SIGN_IN=true", `GOOGLE_CLIENT_ID=${optional.GOOGLE_CLIENT_ID}`, "GOOGLE_SIGN_IN=true",
+		"APPLE_SIGN_IN=true", "EMAIL_SIGN_IN=true", `GOOGLE_CLIENT_IDS=${optional.GOOGLE_CLIENT_ID}`, "GOOGLE_SIGN_IN=true",
 		"SMTP_HOST=smtp.example.com", `SMTP_PASSWORD=${smtpPassword}`, "SMTP_PORT=465",
-		"SMTP_SENDER=code@example.com", "SMTP_USER=resend", "",
+		"SMTP_SENDER=code@example.com", "SMTP_USER=resend", `TURNSTILE_SECRET=${turnstileSecret}`, "",
 	].join("\n"), read("sent-settings")!);
 	check(read("ran") === null, "it ran the SMTP password");
 	const app = read("Config/Local.xcconfig")!;
-	check(app.endsWith(`GOOGLE_CLIENT_ID = ${optional.GOOGLE_CLIENT_ID}\nEMAIL_SIGN_IN = YES\n`), app);
+	check(app.endsWith(`GOOGLE_CLIENT_ID = ${optional.GOOGLE_CLIENT_ID}\nEMAIL_SIGN_IN = YES\nTURNSTILE_SITE_KEY = 0x4AAA-site\n`), app);
+	const isHidden = "The app still hides the email choice";
+	check(text.includes(isHidden), "it does not say that the domain is missing");
+	write("Config/Local.xcconfig", "INVITE_DOMAIN =\n");
+	check((await setup("yyyyy")).text.includes(isHidden), "an empty domain counts as set");
+	write("Config/Local.xcconfig", "INVITE_DOMAIN = example.com\n");
+	check(!(await setup("yyyyy")).text.includes(isHidden), "it says that a domain is missing, but it is there");
 });
 
 test("can turn on only one of the two", async ({ write, read, setup }) => {
@@ -193,6 +206,44 @@ test("can turn on only one of the two", async ({ write, read, setup }) => {
 	const { code, text } = await setup("yyyyyy");
 	check(code === 0 && text.includes("Google sign-in: on") && text.includes("Email sign-in: off"), text);
 	check(read("sent-settings")!.includes("EMAIL_SIGN_IN=false") && read("sent-settings")!.includes("GOOGLE_SIGN_IN=true"), text);
+});
+
+test("sets up the web app without an Apple account", async ({ write, read, setup }) => {
+	const web = "456-web.apps.googleusercontent.com";
+	write("supabase/.env.setup", lines({ PROJECT_REF: ref, GOOGLE_WEB_CLIENT_ID: web }));
+	const { code, text, calls } = await setup("yyyyy");
+	check(code === 0 && text.includes("Apple sign-in and notifications: off") && text.includes("Google sign-in: on, for the web app\n"), text);
+	check(!text.includes("You skipped") && text.includes("notify-friends works."), text);
+	check(!calls.some((call) => call.startsWith("secrets set")), "it sent secrets that do not exist");
+	const sent = read("sent-settings")!;
+	check(sent.includes("APPLE_SIGN_IN=false") && sent.includes(`GOOGLE_CLIENT_IDS=${web}\n`), sent);
+	check(!read("Config/Local.xcconfig")!.includes("GOOGLE"), "the iPhone app got the client of the web app");
+	check(text.includes("settings.txt in the PoopPal-website repository"), text);
+	check(text.includes(`SUPABASE_URL = https://${ref}.supabase.co\nSUPABASE_KEY = sb_publishable_1\nGOOGLE_WEB_CLIENT_ID = ${web}\nEMAIL_SIGN_IN = off\n`), text);
+
+	write("supabase/.env.setup", lines({ ...complete, GOOGLE_CLIENT_ID: optional.GOOGLE_CLIENT_ID, GOOGLE_WEB_CLIENT_ID: web }));
+	const both = await setup("yyyyyy");
+	check(both.text.includes("Google sign-in: on, for the iPhone app and the web app\n"), both.text);
+	check(read("sent-settings")!.includes(`GOOGLE_CLIENT_IDS=${optional.GOOGLE_CLIENT_ID},${web}\n`), read("sent-settings")!);
+});
+
+test("removes the Apple keys from the server when Apple is off again, but only after a yes", async ({ write, setup }) => {
+	write("supabase/.env.setup", lines({ PROJECT_REF: ref }));
+	write("secrets.json", '{"secrets":[{"name":"APPLE_TEAM_ID","value":"x"},{"name":"APNS_KEY","value":"y"}]}');
+	const unset = `secrets unset APPLE_TEAM_ID APPLE_BUNDLE_ID APPLE_SIGN_IN_KEY_ID APPLE_SIGN_IN_KEY APNS_KEY_ID APNS_KEY --remote=${ref} --yes`;
+	const yes = await setup("yyyyyy");
+	check(yes.code === 0 && yes.calls.includes(unset), yes.text + yes.calls.join("\n"));
+	const no = await setup("yyynyy");
+	check(!no.calls.some((call) => call.startsWith("secrets unset")) && no.text.includes("Notifications stay on"), no.text);
+	write("secrets.json", '{"secrets":[]}');
+	const none = await setup("yyyyy");
+	check(!none.calls.some((call) => call.startsWith("secrets unset")) && none.text.includes("The functions need no secrets"), none.text);
+});
+
+test("refuses only a part of the Apple values", async ({ write, setup }) => {
+	write("supabase/.env.setup", lines({ PROJECT_REF: ref, APPLE_TEAM_ID: "TEAM123456" }));
+	const { code, text, calls } = await setup("yyyyyy");
+	check(code === 1 && calls[0] === "" && text.includes("APPLE_SIGN_IN_KEY_FILE is empty") && text.includes("APNS_KEY_ID is empty"), text);
 });
 
 test("names each wrong value for Google and email", async ({ write, setup }) => {
@@ -207,6 +258,28 @@ test("names each wrong value for Google and email", async ({ write, setup }) => 
 	write("supabase/.env.setup", lines({ ...complete, ...optional }));
 	const empty = await setup("yyyyyy");
 	check(empty.code === 1 && empty.text.includes("SMTP_PASSWORD_FILE points to an empty file"), empty.text);
+});
+
+test("never turns on email without the check for robots", async ({ write, setup }) => {
+	write("smtp password", smtpPassword);
+	write("turnstile secret", turnstileSecret);
+	const { TURNSTILE_SITE_KEY: site, TURNSTILE_SECRET_FILE: file, ...smtp } = optional;
+	const wrong = [
+		[{}, "TURNSTILE_SITE_KEY is empty"],
+		[{ TURNSTILE_SITE_KEY: site }, "TURNSTILE_SECRET_FILE is empty"],
+		[{ TURNSTILE_SITE_KEY: site, TURNSTILE_SECRET_FILE: "missing" }, "TURNSTILE_SECRET_FILE points to a file that does not exist"],
+		// Cloudflare's own keys for tests accept every robot.
+		[{ TURNSTILE_SITE_KEY: "1x00000000000000000000AA", TURNSTILE_SECRET_FILE: file }, "TURNSTILE_SITE_KEY must be"],
+		[{ TURNSTILE_SITE_KEY: site, TURNSTILE_SECRET_FILE: "test secret" }, "TURNSTILE_SECRET_FILE must hold"],
+		[{ TURNSTILE_SITE_KEY: site, TURNSTILE_SECRET_FILE: "site key" }, "TURNSTILE_SECRET_FILE must hold"],
+	] as const;
+	write("test secret", "1x0000000000000000000000000000000AA");
+	write("site key", site);
+	for (const [values, problem] of wrong) {
+		write("supabase/.env.setup", lines({ ...complete, ...smtp, ...values }));
+		const { code, text, calls } = await setup("yyyyyy");
+		check(code === 1 && calls[0] === "" && text.includes(problem), `${problem} is not in: ${text}`);
+	}
 });
 
 test("knows every env() value in config.toml", async ({ read }) => {

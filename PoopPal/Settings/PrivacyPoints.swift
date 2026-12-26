@@ -33,7 +33,7 @@ struct PrivacyPoints: View {
 			)
 			PointRow(
 				title: "Who helps you sign in",
-				text: "If you use Apple or Google, that company knows that you use this app. If you use an email and password, another company delivers our emails with your codes, and it sees your email address."
+				text: "If you use Apple or Google, that company knows that you use this app. If you use an email and password, another company delivers our emails with your codes, and it sees your email address. A company called Cloudflare first checks that you are not a robot. It gets your IP address and technical details about your phone, but not your email address or your log."
 			)
 			PointRow(
 				title: "How to stop",

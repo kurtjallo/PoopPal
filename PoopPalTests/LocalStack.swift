@@ -93,7 +93,7 @@ nonisolated final class SavedLogin: AuthLocalStorage {
 	func remove(key: String) { values.withLock { $0[key] = nil } }
 }
 
-/// Talks to `local-stack.mjs` and its fake Apple.
+/// Talks to `local-stack.mjs` and its fake Apple, Google, and Cloudflare.
 struct LocalStack {
 	struct Failure: Error { let message: String }
 
@@ -173,9 +173,16 @@ struct LocalStack {
 		return .google(try #require(login))
 	}
 
+	/// What Cloudflare gives a phone that passed the check for robots. The server accepts it once.
+	func robotToken() async throws -> String { String(decoding: try await ask("APPLE", "/robot-token"), as: UTF8.self) }
+
+	func login(_ person: Person, password: String) async throws -> Login {
+		.email(person.email, .password(password, robotToken: try await robotToken()))
+	}
+
 	/// Makes an account with an email and password, as a person does.
 	func signUp(_ phone: Phone, as person: Person, password: String) async throws {
-		try await phone.account.signUp(email: person.email, password: password)
+		try await phone.account.signUp(email: person.email, password: password, robotToken: robotToken())
 		let code = try await code(for: person)
 		try await phone.account.signIn(with: .email(person.email, .code(code, newPassword: password, .newAccount)))
 		try await phone.account.answerName(person.name)

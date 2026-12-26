@@ -7,8 +7,10 @@ SUPABASE_PUBLISHABLE_KEY =
 // Set them only after supabase/setup.sh turned the same choice on. See supabase/README.md.
 // The ID of the Google client for iOS. It ends with .apps.googleusercontent.com, and it is not a secret.
 GOOGLE_CLIENT_ID =
-// YES shows the choice of an email and a password.
+// YES shows the choice of an email and a password. It also needs TURNSTILE_SITE_KEY and INVITE_DOMAIN, or the choice stays hidden.
 EMAIL_SIGN_IN =
+// The site key of the check for robots (Cloudflare Turnstile). It is not a secret.
+TURNSTILE_SITE_KEY =
 
 // The website, without https://. It is for invite links, and for the privacy policy and support links in Settings.
 // Empty means that invite links open the app directly, and that Settings hides the two links.

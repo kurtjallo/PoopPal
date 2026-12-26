@@ -47,6 +47,9 @@ async function handle(request: Request): Promise<Response> {
 	const user = await callerId(request);
 	if (!user) return Response.json({ error: "not_signed_in" }, { status: 401 });
 
+	// Without an Apple account there is no iPhone app, so there is nobody to tell.
+	if (!Deno.env.get("APNS_KEY")) return new Response(null, { status: 204 });
+
 	// Read the settings first, so a missing key does not use up the only chance to send.
 	const authorization = `bearer ${await apnsToken()}`;
 	const topic = env("APPLE_BUNDLE_ID");

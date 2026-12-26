@@ -19,6 +19,12 @@ if [[ $(plutil -extract SupabaseURL raw "$app/Info.plist" 2>/dev/null) != https:
 	echo "WRONG    SupabaseURL must start with https://"
 	failed=1
 fi
+# The server sends no email without the check for robots. Only the keys that Cloudflare gives for tests do not start with 0x.
+if [ "$(plutil -extract EmailSignIn raw "$app/Info.plist" 2>/dev/null)" = YES ] &&
+	[[ $(plutil -extract TurnstileSiteKey raw "$app/Info.plist" 2>/dev/null) != 0x* ]]; then
+	echo "MISSING  TurnstileSiteKey of a real widget. Email sign-in is on, and it cannot work without the check for robots"
+	failed=1
+fi
 # An older Xcode leaves out the age check, and without the permission Apple never answers it.
 sdk=$(plutil -extract DTPlatformVersion raw "$app/Info.plist" 2>/dev/null)
 if [ "$(printf '%s\n' 26.2 "${sdk:-0}" | sort -V | head -1)" != 26.2 ]; then

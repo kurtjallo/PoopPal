@@ -32,5 +32,7 @@
 	<string>$(SUPABASE_URL)</string>
 	<key>SupabasePublishableKey</key>
 	<string>$(SUPABASE_PUBLISHABLE_KEY)</string>
+	<key>TurnstileSiteKey</key>
+	<string>$(TURNSTILE_SITE_KEY)</string>
 </dict>
 </plist>

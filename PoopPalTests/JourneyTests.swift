@@ -29,7 +29,7 @@ extension LocalStackTests {
 
 		/// Every later sign-in. It must ask nothing.
 		private func signIn(_ phone: Phone, with kind: LoginKind) async throws {
-			let login = kind == .email ? Login.email(alex.email, .password(password)) : try await stack.login(alex, from: kind)
+			let login = try await kind == .email ? stack.login(alex, password: password) : stack.login(alex, from: kind)
 			try await phone.account.signIn(with: login)
 			await phone.account.waitForSync()
 			try #require(phone.account.phase == .signedIn)
@@ -102,7 +102,7 @@ extension LocalStackTests {
 			await other.sync()
 			try await phone.account.signOut(erasingLog: false)
 
-			try await phone.account.sendCode(to: alex.email, for: .forgottenPassword)
+			try await phone.account.sendCode(to: alex.email, for: .forgottenPassword, robotToken: stack.robotToken())
 			let code = try await stack.code(for: alex, email: 2)
 			let new = "new \(password)"
 			try await phone.account.signIn(with: .email(alex.email, .code(code, newPassword: new, .forgottenPassword)))
@@ -116,7 +116,7 @@ extension LocalStackTests {
 			#expect(other.account.phase == .signedOut)
 			#expect(other.store.entries == [kept])
 			await #expect(throws: ServerError.wrongEmailOrPassword) { try await signIn(other, with: .email) }
-			try await other.account.signIn(with: .email(alex.email, .password(new)))
+			try await other.account.signIn(with: stack.login(alex, password: new))
 			#expect(other.account.phase == .signedIn)
 
 			// The phone that changed the password stays signed in.
@@ -141,14 +141,14 @@ extension LocalStackTests {
 
 		@Test func `an unconfirmed email account cannot get into a later Google login`() async throws {
 			let (thief, phone) = try (stack.phone(), stack.phone())
-			try await thief.account.signUp(email: alex.email, password: password)
+			try await thief.account.signUp(email: alex.email, password: password, robotToken: stack.robotToken())
 			_ = try await stack.code(for: alex)
 			let log = entry()
 			try phone.store.save(log)
 			try await start(phone, with: .google)
 
 			await #expect(throws: ServerError.wrongEmailOrPassword) {
-				try await thief.account.signIn(with: .email(alex.email, .password(password)))
+				try await thief.account.signIn(with: stack.login(alex, password: password))
 			}
 			#expect(thief.server.signedInUser == nil)
 			#expect(await phone.server.loginKinds() == [.google])
@@ -158,9 +158,9 @@ extension LocalStackTests {
 		@Test func `a sign-up with the email of a Google account changes nothing there`() async throws {
 			let (phone, thief) = try (stack.phone(), stack.phone())
 			try await start(phone, with: .google)
-			try await thief.account.signUp(email: alex.email, password: password)
+			try await thief.account.signUp(email: alex.email, password: password, robotToken: stack.robotToken())
 			await #expect(throws: ServerError.wrongEmailOrPassword) {
-				try await thief.account.signIn(with: .email(alex.email, .password(password)))
+				try await thief.account.signIn(with: stack.login(alex, password: password))
 			}
 			#expect(try await stack.emails(for: alex).isEmpty)
 			#expect(await phone.server.loginKinds() == [.google])

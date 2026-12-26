@@ -62,7 +62,7 @@ final class FakeServer: AccountServer {
 		if let failure { throw failure }
 		switch login {
 		case .apple(let token), .google(let token): return start(token.idToken, login.kind)
-		case .email(let email, .password(let password)):
+		case .email(let email, .password(let password, _)):
 			guard passwords[email] == password else { throw ServerError.wrongEmailOrPassword }
 			guard users[email] != nil else { throw ServerError.emailNotConfirmed }
 			return start(email, .email)
@@ -87,7 +87,7 @@ final class FakeServer: AccountServer {
 		return user
 	}
 
-	func signUp(email: String, password: String) async throws {
+	func signUp(email: String, password: String, robotToken: String) async throws {
 		if let failure { throw failure }
 		if users[email] != nil { return }
 		// Like the real server, a second sign-up does not change the password.
@@ -95,7 +95,7 @@ final class FakeServer: AccountServer {
 		codes[email] = newCode()
 	}
 
-	func sendCode(to email: String, for purpose: CodePurpose) async throws {
+	func sendCode(to email: String, for purpose: CodePurpose, robotToken: String) async throws {
 		if let failure { throw failure }
 		let isConfirmed = users[email] != nil
 		if purpose == .newAccount ? !isConfirmed && passwords[email] != nil : isConfirmed { codes[email] = newCode() }

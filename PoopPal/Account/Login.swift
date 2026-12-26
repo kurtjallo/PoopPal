@@ -46,7 +46,8 @@ nonisolated struct TokenLogin: Equatable, Sendable {
 }
 
 nonisolated enum EmailProof: Equatable, Sendable {
-	case password(String)
+	/// The server checks for robots here too, so nobody can try many passwords. `RobotCheck` makes the token.
+	case password(String, robotToken: String)
 	/// The password is saved only after the code proved whose email it is.
 	case code(String, newPassword: String, CodePurpose)
 }
@@ -71,12 +72,14 @@ nonisolated enum NewPassword {
 /// Apple is always there. This build hides a choice that has no setting in `Config/PoopPal.xcconfig`.
 nonisolated struct SignInChoices {
 	let googleClientID: String?
-	let hasEmail: Bool
+	/// Nil hides the choice of an email. The server sends no email without the check for robots.
+	let robotCheckPage: RobotCheckPage?
+	var hasEmail: Bool { robotCheckPage != nil }
 
 	init(_ settings: [String: Any]) {
 		let id = settings["GoogleClientID"] as? String ?? ""
 		googleClientID = id.wholeMatch(of: /[A-Za-z0-9-]+\.apps\.googleusercontent\.com/) == nil ? nil : id
-		hasEmail = settings["EmailSignIn"] as? String == "YES"
+		robotCheckPage = settings["EmailSignIn"] as? String == "YES" ? RobotCheckPage(settings) : nil
 	}
 
 	static let ours = SignInChoices(Bundle.main.infoDictionary ?? [:])
