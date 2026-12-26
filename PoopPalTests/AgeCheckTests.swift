@@ -36,8 +36,16 @@ struct AgeCheckTests {
 		#expect(AgeCheck.notShared.said(before: nil) == .refused)
 	}
 
+	@Test(.timeLimit(.minutes(1))) func `a call that never answers does not keep anyone waiting`() async {
+		let never: Int? = await AgeCheck.answer(within: .milliseconds(50)) {
+			await withCheckedContinuation { (_: CheckedContinuation<Int?, Never>) in }
+		}
+		#expect(never == nil)
+		#expect(await AgeCheck.answer(within: .seconds(30)) { 7 } == 7)
+	}
+
 	/// The simulator has no Apple Account in a place with such a law.
-	@Test func `nobody is asked where no law needs it`() async {
+	@Test(.timeLimit(.minutes(1))) func `nobody is asked where no law needs it`() async {
 		#expect([.notNeeded, .noAnswer].contains(await AgeCheck.ask()))
 	}
 

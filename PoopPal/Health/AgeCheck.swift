@@ -54,7 +54,8 @@ nonisolated enum AgeCheck: Equatable {
 
 	@MainActor static func ask() async -> AgeCheck {
 		guard #available(iOS 26.2, *) else { return .notNeeded }
-		guard let isRequired = await isRequired() else { return .noAnswer }
+		// Apple's call can wait forever, for example on a phone without an Apple Account.
+		guard let isRequired = await answer(within: .seconds(3), of: isRequired) else { return .noAnswer }
 		guard isRequired else { return .notNeeded }
 		let window = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
 		guard let page = window?.rootViewController else { return .noAnswer }
@@ -69,8 +70,23 @@ nonisolated enum AgeCheck: Equatable {
 		}
 	}
 
+	/// Nil if `work` takes longer. It does not wait for work that ignores being cancelled.
+	static func answer<Value: Sendable>(within limit: Duration, of work: @escaping @Sendable () async -> Value?) async -> Value? {
+		let (answers, answer) = AsyncStream.makeStream(of: Value?.self)
+		let working = Task { answer.yield(await work()) }
+		let waiting = Task {
+			try? await Task.sleep(for: limit)
+			answer.yield(nil)
+		}
+		defer {
+			working.cancel()
+			waiting.cancel()
+		}
+		return await answers.first { _ in true } ?? nil
+	}
+
 	/// Nil if Apple gave no answer.
-	@available(iOS 26.2, *) private static func isRequired() async -> Bool? {
+	@available(iOS 26.2, *) @Sendable private static func isRequired() async -> Bool? {
 		// Xcode 26.2 brought this call. `docs/launch/check-app.sh` refuses a build from an older one.
 		#if compiler(>=6.2.3)
 		try? await AgeRangeService.shared.isEligibleForAgeFeatures
