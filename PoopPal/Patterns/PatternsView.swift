@@ -25,9 +25,6 @@ private struct PatternsContent: View {
 	var body: some View {
 		if hasPoops {
 			CardPage {
-				Text(summary.headline)
-					.font(.screenTitle)
-					.accessibilityAddTraits(.isHeader)
 				FrequencySection(summary: summary).chartCard()
 				// Every poop has a shape, a size, and a color, so all three lists are empty together.
 				if !summary.shapes.isEmpty {

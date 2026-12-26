@@ -11,6 +11,7 @@ struct HomeView: View {
 	/// What the page showed when the log screen opened. It stays until that screen is gone, so you see the change.
 	@State private var coveredCard: TodayCard?
 	@State private var failure: FailedChange?
+	@AccessibilityFocusState private var titleFocused: Bool
 
 	var body: some View {
 		// Ticks at midnight too, so a new day starts while the screen is open.
@@ -56,7 +57,7 @@ struct HomeView: View {
 			}
 		} else {
 			HeaderPage(color: .calm) { _ in
-				TabTitle(title: AppTab.home.title, color: .cocoa)
+				TabTitle(title: AppTab.home.title, color: .cocoa).accessibilityFocused($titleFocused)
 			} content: {
 				VStack(alignment: .leading, spacing: 28) {
 					ForEach(health.advice) { AdviceCard(advice: $0) }
@@ -71,6 +72,9 @@ struct HomeView: View {
 				.padding(.horizontal, 22)
 				.padding(.bottom, 18)
 			}
+			// Starts at the top again when a card or the question changes.
+			.id(health)
+			.onChange(of: health) { titleFocused = true }
 		}
 	}
 

@@ -3,7 +3,7 @@ import Testing
 import UIKit
 @testable import PoopPal
 
-struct ContrastTests {
+@MainActor struct ContrastTests {
 	@Test(arguments: [UIUserInterfaceStyle.light, .dark])
 	func `text is readable on every background`(style: UIUserInterfaceStyle) {
 		for background in [UIColor.screen, .card, .actionSoft, .sunSoft, .adviceSoft] {
@@ -36,6 +36,34 @@ struct ContrastTests {
 	@Test func `button text is large and bold at the smallest text size`() {
 		let smallest = UITraitCollection(preferredContentSizeCategory: .extraSmall)
 		#expect(UIFont.preferredFont(forTextStyle: .title3, compatibleWith: smallest).pointSize >= 14)
+	}
+
+	@Test(arguments: [UIUserInterfaceStyle.light, .dark])
+	func `the numbers next to the chart are readable`(style: UIUserInterfaceStyle) throws {
+		let entries = [LogEntry(kind: .poop(Poop(shape: .smoothSnake, size: .medium, color: .brown)), occurredAt: .now)]
+		let summary = PatternsSummary(entries: entries, now: .now, timeZone: .current)
+		let chart = FrequencyChart(periods: summary.days, title: "", lastDay: "")
+			.frame(width: 300)
+			.background(.card)
+			.environment(\.colorScheme, style == .dark ? .dark : .light)
+		let renderer = ImageRenderer(content: chart)
+		renderer.scale = 3
+		let image = try #require(renderer.cgImage)
+		// Only the numbers are at the right edge.
+		let numbers = try #require(image.cropping(to: CGRect(x: image.width - 24, y: 0, width: 24, height: image.height)))
+		var pixels = [UInt8](repeating: 0, count: numbers.width * numbers.height * 4)
+		let context = try #require(CGContext(
+			data: &pixels, width: numbers.width, height: numbers.height, bitsPerComponent: 8, bytesPerRow: numbers.width * 4,
+			space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+		))
+		context.draw(numbers, in: CGRect(x: 0, y: 0, width: numbers.width, height: numbers.height))
+		let strongest = stride(from: 0, to: pixels.count, by: 4).map { index in
+			let color = UIColor(
+				red: Double(pixels[index]) / 255, green: Double(pixels[index + 1]) / 255, blue: Double(pixels[index + 2]) / 255, alpha: 1
+			)
+			return contrast(color, .card, style)
+		}.max()
+		#expect(try #require(strongest) >= 4.5)
 	}
 
 	private func contrast(_ a: UIColor, _ b: UIColor, _ style: UIUserInterfaceStyle) -> Double {

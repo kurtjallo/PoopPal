@@ -9,6 +9,7 @@ struct FrequencySection: View {
 
 	let summary: PatternsSummary
 	@State private var span = Span.days
+	@Environment(\.dynamicTypeSize) private var textSize
 
 	private var periods: [PatternsSummary.Period] {
 		span == .days ? summary.days : summary.weeks
@@ -19,20 +20,37 @@ struct FrequencySection: View {
 			Text("How often you go")
 				.font(.heading)
 				.accessibilityAddTraits(.isHeader)
-			Picker("Time shown", selection: $span) {
-				ForEach(Span.allCases, id: \.self) { Text($0.rawValue) }
+			if textSize.isAccessibilitySize {
+				// The words in a segmented control stay small.
+				VStack(alignment: .leading, spacing: 8) {
+					ForEach(Span.allCases, id: \.self) { choice in
+						Button { span = choice } label: {
+							Label(choice.rawValue, systemImage: choice == span ? "checkmark.circle.fill" : "circle")
+								.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+								.contentShape(.rect)
+						}
+						.buttonStyle(.plain)
+						.foregroundStyle(choice == span ? .action : .cocoa)
+						.accessibilityAddTraits(choice == span ? .isSelected : [])
+					}
+				}
+			} else {
+				Picker("Time shown", selection: $span) {
+					ForEach(Span.allCases, id: \.self) { Text($0.rawValue) }
+				}
+				.pickerStyle(.segmented)
+				.controlSize(.large)
 			}
-			.pickerStyle(.segmented)
-			.controlSize(.large)
 			FrequencyChart(periods: periods, title: span == .days ? "Poops per day" : "Poops per week", lastDay: summary.lastDayText)
 		}
 	}
 }
 
-private struct FrequencyChart: View {
+struct FrequencyChart: View {
 	let periods: [PatternsSummary.Period]
 	let title: String
 	let lastDay: String
+	@Environment(\.dynamicTypeSize) private var textSize
 
 	private var top: Int { max(2, periods.compactMap(\.poops).max() ?? 0) }
 	private var emptyPeriods: Int { periods.prefix { $0.poops == nil }.count }
@@ -42,6 +60,8 @@ private struct FrequencyChart: View {
 			Text(title).foregroundStyle(.mutedText)
 			chart
 				.frame(height: 180)
+				// Half of the top number is above the chart.
+				.padding(.top, textSize.isAccessibilitySize ? 24 : 0)
 				.accessibilityElement(children: .ignore)
 				.accessibilityLabel(title)
 				.accessibilityValue(descriptor.spokenSummary)
@@ -104,7 +124,7 @@ private struct FrequencyChart: View {
 		.chartYAxis {
 			AxisMarks(values: [0, top]) {
 				AxisGridLine()
-				AxisValueLabel()
+				AxisValueLabel().foregroundStyle(.mutedText)
 			}
 		}
 	}

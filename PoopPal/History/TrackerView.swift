@@ -95,6 +95,7 @@ private struct DayLogs: View {
 	let canAdd: Bool
 	let open: (LogRequest) -> Void
 	let delete: (LogEntry) -> Void
+	@ScaledMetric(relativeTo: .title3) private var trashSize = 17.0
 
 	var body: some View {
 		VStack(alignment: .leading, spacing: 14) {
@@ -112,7 +113,7 @@ private struct DayLogs: View {
 				.overlay(alignment: .trailing) {
 					Button("Delete", systemImage: "trash.fill") { delete(entry) }
 						.labelStyle(.tapTargetIcon)
-						.font(.system(size: 17, weight: .bold))
+						.font(.system(size: min(trashSize, 30), weight: .bold))
 						.foregroundStyle(.mutedText)
 						.accessibilityLabel("Delete the log from \(entry.occurredAt.relativeText)")
 						.padding(.trailing, 8)

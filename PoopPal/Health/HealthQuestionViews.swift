@@ -66,6 +66,8 @@ struct AnswerButton: View {
 		Button(action: action) {
 			VStack(alignment: .leading, spacing: 4) {
 				Text(title)
+					// At the largest size, "supplements" would break in the middle.
+					.dynamicTypeSize(...DynamicTypeSize.accessibility4)
 				if let detail {
 					Text(detail)
 						.font(.supporting)
