@@ -7,6 +7,7 @@ Supabase runs the database, the login, and two server functions.
 | `migrations/` | The database. This is the only copy of the schema |
 | `functions/delete-account/` | Cancels the Apple login, then deletes the account |
 | `functions/notify-friends/` | Sends notifications through Apple (APNs) |
+| `functions/_shared/web.ts` | Lets the web app call both functions from its own address |
 | `tests/` | Privacy checks, function tests, and a test of the app against a complete Supabase |
 | `templates/` | The emails with the codes |
 | `setup.sh` | Sets up the real project |

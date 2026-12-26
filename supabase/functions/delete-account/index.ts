@@ -1,6 +1,7 @@
 import { env } from "../_shared/env.ts";
 import { nowInSeconds, signAppleToken } from "../_shared/jwt.ts";
 import { callerId, deleteUser } from "../_shared/supabase.ts";
+import { forWeb } from "../_shared/web.ts";
 
 async function callApple(path: string, fields: Record<string, string>): Promise<Response> {
 	const clientId = env("APPLE_BUNDLE_ID");
@@ -56,4 +57,4 @@ async function handle(request: Request): Promise<Response> {
 	return Response.json({ apple_revoked: appleRevoked });
 }
 
-export default { fetch: handle };
+export default { fetch: forWeb(handle) };
