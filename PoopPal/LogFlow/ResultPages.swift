@@ -1,5 +1,10 @@
 import SwiftUI
 
+extension EnvironmentValues {
+	/// Shows the top of the page after a log. Nil while a sheet covers the page.
+	@Entry var scrollToTop: (() -> Void)?
+}
+
 struct DonePage: View {
 	private enum Editor: Identifiable {
 		case time, symptoms
@@ -14,12 +19,14 @@ struct DonePage: View {
 	let close: () -> Void
 
 	@State private var editor: Editor?
+	@State private var isCovered = false
+	@ScaledMetric(relativeTo: .title3) private var pencilSize = 18.0
 	@Environment(\.dynamicTypeSize) private var textSize
 
 	var body: some View {
 		Group {
 			if let calmContent = followUp($entry) {
-				CenteredPage {
+				CenteredPage(isCovered: isCovered) {
 					calmContent
 					entryCard(.card)
 				} buttons: {
@@ -39,7 +46,8 @@ struct DonePage: View {
 				}
 			}
 		}
-		.sheet(item: $editor) { editor in
+		.onChange(of: editor?.id) { if editor != nil { isCovered = true } }
+		.sheet(item: $editor, onDismiss: { isCovered = false }) { editor in
 			switch editor {
 			case .time:
 				EditorSheet(title: "When was it?") {
@@ -78,7 +86,7 @@ struct DonePage: View {
 				.multilineTextAlignment(.leading)
 				.frame(maxWidth: .infinity, alignment: .leading)
 				Image(systemName: "pencil")
-					.font(.system(size: 18, weight: .black))
+					.font(.system(size: min(pencilSize, 30), weight: .black))
 					.foregroundStyle(.action)
 			}
 			.padding(.horizontal, 14)
@@ -231,8 +239,11 @@ private struct EditorSheet<Content: View>: View {
 
 /// Centers short content and keeps the buttons low. Scrolls when large text does not fit.
 private struct CenteredPage<Content: View, Buttons: View>: View {
+	var isCovered = false
 	@ViewBuilder let content: Content
 	@ViewBuilder let buttons: Buttons
+
+	@State private var position = ScrollPosition(edge: .top)
 
 	var body: some View {
 		GeometryReader { space in
@@ -247,7 +258,9 @@ private struct CenteredPage<Content: View, Buttons: View>: View {
 				.padding(.horizontal, 22)
 				.padding(.vertical, 12)
 				.frame(maxWidth: .infinity, minHeight: space.size.height)
+				.environment(\.scrollToTop, isCovered ? nil : { position.scrollTo(edge: .top) })
 			}
+			.scrollPosition($position)
 			.scrollBounceBehavior(.basedOnSize)
 		}
 	}

@@ -7,6 +7,8 @@ struct CalmResult: View {
 	let onAnswer: (ColorAnswer) -> Void
 
 	@AccessibilityFocusState private var titleFocused: Bool
+	@Environment(\.scrollToTop) private var scrollToTop
+	@State private var seen: LogResult?
 
 	var body: some View {
 		VStack(spacing: 24) {
@@ -19,8 +21,12 @@ struct CalmResult: View {
 				ColorQuestionView(question: question, onAnswer: onAnswer)
 			}
 		}
-		.onAppear { titleFocused = true }
-		.onChange(of: question) { titleFocused = true }
+		// A change under a sheet counts when the sheet is gone. Before that, VoiceOver cannot leave the sheet.
+		.onChange(of: scrollToTop == nil ? seen : .calm(advice: advice, question: question), initial: true) { _, new in
+			seen = new
+			scrollToTop?()
+			titleFocused = true
+		}
 	}
 }
 
