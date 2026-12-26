@@ -52,13 +52,13 @@ The last line says whether the checks passed. The script then removes its contai
 
 [`LocalStackTests.swift`](../PoopPalTests/LocalStackTests.swift) holds the checks of the app: consent, backup, a second phone, Google, email and password, expired logins, a lost connection, friends, account deletion, and notifications. [`JourneyTests.swift`](../PoopPalTests/JourneyTests.swift) goes the whole way for Apple, Google, and email: sign up, log, sign out, a second phone, and delete.
 
-[`attacks.mjs`](tests/attacks.mjs) tries to break in, at the same time: forged, expired, and stolen tokens, another person's rows, wrong Google logins, and wrong or old codes. It also checks that no server log holds a token, a code, or a password.
+[`attacks.mjs`](tests/attacks.mjs) tries to break in, at the same time: forged, expired, and stolen tokens, another person's rows, wrong Google logins, and wrong or old codes. It also asks for emails without a right token from the check for robots, and checks that none is sent. Last, it checks that no server log holds a token, a code, or a password.
 
 This Supabase signs tokens with a key pair (ES256), as new projects do.
 
-### How it signs in without Apple and Google
+### How it works without Apple, Google, and Cloudflare
 
-Only Apple and Google are fake. The script starts a small server that answers as `appleid.apple.com`, as `accounts.google.com`, and as Apple's notification service, but only inside the private network of the test containers. The two containers that call them are told to trust it. Emails go to a mailbox in the test, and never leave your computer. The test does not cover Google's own page. `SignInTests.swift` covers how the app handles its answers.
+Only these three are fake. The script starts a small server that answers as `appleid.apple.com`, as `accounts.google.com`, as Apple's notification service, and as Cloudflare's check for robots (`challenges.cloudflare.com`), but only inside the private network of the test containers. The two containers that call them are told to trust it. The check for robots is on, as on the real server, and the fake Cloudflare accepts each token once. Emails go to a mailbox in the test, and never leave your computer. The test does not cover Google's own page. `SignInTests.swift` covers how the app handles its answers.
 
 The test reads the key that signs the tokens of this local Supabase, to make an expired token. The real key never leaves Supabase.
 
@@ -105,10 +105,27 @@ Both are optional. Without their values, `setup.sh` leaves that choice off, and 
 2. Add your domain there, and the DNS records that it shows (SPF, DKIM, and DMARC). Without them, codes land in the spam folder.
 3. Save the SMTP password in a file outside this repository. Put the path in `SMTP_PASSWORD_FILE`, and fill in the four other `SMTP_` values.
 4. Name the service in the privacy policy and in `PrivacyPoints.swift` before people use it.
+5. Create the check for robots. In the [Cloudflare dashboard](https://dash.cloudflare.com), open **Turnstile**, and add a widget. Choose the mode **Managed**, and add the domain of the website (`INVITE_DOMAIN`) as its hostname. Leave **pre-clearance** off. It is free, and the domain does not have to be on Cloudflare.
+6. Put the site key in `TURNSTILE_SITE_KEY`. Save the secret key in a file outside this repository, and put the path in `TURNSTILE_SECRET_FILE`.
 
 Then run `supabase/setup.sh` again, and send the settings. Last, put the same choices in `Config/Local.xcconfig` for the app. `setup.sh` shows the lines.
 
-The server sends at most 100 emails an hour, for everyone together. Someone can use them up with false sign-ups, and then nobody gets a code for the rest of that hour. Raise `email_sent` in `config.toml` before many people sign up. It sends one email each minute to the same person.
+If the app always says "We could not check that you are a person", the domain in `INVITE_DOMAIN` is probably missing in the widget.
+
+#### How the emails are protected
+
+The server sends at most 600 emails an hour, for everyone together (`email_sent` in `config.toml`). After that, nobody gets a code for the rest of that hour. It sends one email each minute to the same person.
+
+Each call that sends an email to someone who is not signed in needs a token from the check for robots: a sign-up, a new code, a forgotten password, and a login by email, which the app never uses. A sign-in with a password needs one too. Each token works once. Apple, Google, typing a code, and renewing a login need none. This comes from the source of the login service: `verifyCaptcha` in [`api.go`](https://github.com/supabase/auth/blob/v2.200.0/internal/api/api.go) and [`middleware.go`](https://github.com/supabase/auth/blob/v2.200.0/internal/api/middleware.go).
+
+One way around the check is left, and Supabase has no setting for it. Someone who is signed in, for example with Google, can still make the login service send emails:
+
+- They ask to change their email. The database refuses the change, but the login service sends its emails before that. The limit is 30 calls at once and then 30 in 5 minutes for each IP address (`sign_in_sign_ups`), so at most 390 in an hour.
+- They ask for a code to confirm a change (`/reauthenticate`), once each minute, so 60 in an hour.
+
+That is why the number is 600. One account on one connection can use 450, and at least 150 an hour stay for others. A new account needs one or two. Someone with more accounts or connections can still use up all of them. The logs of Supabase can show which account it is, and you can delete it in the dashboard.
+
+Choose a plan of the email service that allows 600 emails an hour, and turn on its warning about high use. If its own limit is lower, that limit decides. A refused change of an email counts as one here, but it sends two emails. Raise the number when real people see "There were too many tries" at a sign-up.
 
 Test both once with your own accounts. If you turn a choice off later, the people who used it cannot sign in anymore, and Apple does not bring their account back if they hid their email.
 

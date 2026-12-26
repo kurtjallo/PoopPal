@@ -8,7 +8,7 @@ export NPM_CONFIG_UPDATE_NOTIFIER=false
 
 values=supabase/.env.setup
 names="PROJECT_REF APPLE_TEAM_ID APPLE_SIGN_IN_KEY_ID APPLE_SIGN_IN_KEY_FILE APNS_KEY_ID APNS_KEY_FILE"
-optional="GOOGLE_CLIENT_ID SMTP_HOST SMTP_PORT SMTP_USER SMTP_SENDER SMTP_PASSWORD_FILE"
+optional="GOOGLE_CLIENT_ID SMTP_HOST SMTP_PORT SMTP_USER SMTP_SENDER SMTP_PASSWORD_FILE TURNSTILE_SITE_KEY TURNSTILE_SECRET_FILE"
 app_settings=Config/Local.xcconfig
 
 supabase() { npx --yes supabase@3.8.0 "$@"; }
@@ -53,7 +53,7 @@ if [ ! -f "$values" ]; then
 			# The ID of the Google client for iOS. It ends with .apps.googleusercontent.com
 			GOOGLE_CLIENT_ID=
 
-			# Optional: email and password. Without all five, nobody can sign in with an email.
+			# Optional: email and password. Without all seven, nobody can sign in with an email.
 			# Your email service shows these. The sender is the address that people see.
 			SMTP_HOST=
 			SMTP_PORT=
@@ -61,6 +61,10 @@ if [ ! -f "$values" ]; then
 			SMTP_SENDER=
 			# The path of a file that holds only the password
 			SMTP_PASSWORD_FILE=
+			# The check for robots. Cloudflare dashboard > Turnstile > your widget shows both keys.
+			TURNSTILE_SITE_KEY=
+			# The path of a file that holds only the secret key
+			TURNSTILE_SECRET_FILE=
 		TEMPLATE
 	)
 	stop "Fill in $values, and then run this script again. Nothing was changed."
@@ -88,6 +92,15 @@ check_key() { # name of the file, name of the key ID
 		problems+=("- $1 is the key ${BASH_REMATCH[1]}, but $2 is ${!2:-empty}")
 	fi
 }
+check_secret() { # name of the file
+	if [ -z "${!1}" ]; then
+		problems+=("- $1 is empty")
+	elif [ ! -f "${!1}" ]; then
+		problems+=("- $1 points to a file that does not exist")
+	elif [ -z "$(tr -d '[:space:]' <"${!1}")" ]; then
+		problems+=("- $1 points to an empty file")
+	fi
+}
 check PROJECT_REF '^[a-z]{20}$' '20 small letters'
 check APPLE_TEAM_ID '^[A-Z0-9]{10}$' '10 capital letters and digits'
 check APPLE_SIGN_IN_KEY_ID '^[A-Z0-9]{10}$' '10 capital letters and digits'
@@ -98,17 +111,19 @@ check_key APNS_KEY_FILE APNS_KEY_ID
 if [ -n "$GOOGLE_CLIENT_ID" ]; then
 	check GOOGLE_CLIENT_ID '^[A-Za-z0-9-]+\.apps\.googleusercontent\.com$' 'the ID of a Google client'
 fi
-if [ -n "$SMTP_HOST$SMTP_PORT$SMTP_USER$SMTP_SENDER$SMTP_PASSWORD_FILE" ]; then
+TURNSTILE_SECRET=""
+if [ -n "$SMTP_HOST$SMTP_PORT$SMTP_USER$SMTP_SENDER$SMTP_PASSWORD_FILE$TURNSTILE_SITE_KEY$TURNSTILE_SECRET_FILE" ]; then
 	check SMTP_HOST '^[A-Za-z0-9.-]+$' 'a server name, without https://'
 	check SMTP_PORT '^[0-9]{1,5}$' 'a number, for example 587'
 	check SMTP_USER '^[^[:space:]]+$' 'one word'
 	check SMTP_SENDER '^[^[:space:]@]+@[^[:space:]@]+$' 'an email address'
-	if [ -z "$SMTP_PASSWORD_FILE" ]; then
-		problems+=("- SMTP_PASSWORD_FILE is empty")
-	elif [ ! -f "$SMTP_PASSWORD_FILE" ]; then
-		problems+=("- SMTP_PASSWORD_FILE points to a file that does not exist")
-	elif [ -z "$(tr -d '[:space:]' <"$SMTP_PASSWORD_FILE")" ]; then
-		problems+=("- SMTP_PASSWORD_FILE points to an empty file")
+	check_secret SMTP_PASSWORD_FILE
+	# The keys that Cloudflare gives for tests start with 1x, 2x, or 3x. They let every robot in, or nobody.
+	check TURNSTILE_SITE_KEY '^0x[A-Za-z0-9_-]+$' 'the site key of a real widget, which starts with 0x'
+	check_secret TURNSTILE_SECRET_FILE
+	if [ -f "$TURNSTILE_SECRET_FILE" ]; then TURNSTILE_SECRET=$(tr -d '[:space:]' <"$TURNSTILE_SECRET_FILE"); fi
+	if [ -n "$TURNSTILE_SECRET" ] && [[ $TURNSTILE_SECRET != 0x* || $TURNSTILE_SECRET == "$TURNSTILE_SITE_KEY" ]]; then
+		problems+=("- TURNSTILE_SECRET_FILE must hold the secret key of a real widget, which starts with 0x. It is not the site key")
 	fi
 fi
 
@@ -119,7 +134,7 @@ grep -q "PRODUCT_BUNDLE_IDENTIFIER = $bundle_id;" PoopPal.xcodeproj/project.pbxp
 
 # config.toml reads these. A choice without values is off.
 export GOOGLE_CLIENT_ID GOOGLE_SIGN_IN=false EMAIL_SIGN_IN=false
-export SMTP_HOST SMTP_USER SMTP_SENDER SMTP_PASSWORD="" SMTP_PORT="${SMTP_PORT:-587}"
+export SMTP_HOST SMTP_USER SMTP_SENDER SMTP_PASSWORD="" SMTP_PORT="${SMTP_PORT:-587}" TURNSTILE_SECRET
 if [ -n "$GOOGLE_CLIENT_ID" ]; then GOOGLE_SIGN_IN=true; fi
 if [ -n "$SMTP_HOST" ]; then
 	EMAIL_SIGN_IN=true
@@ -154,9 +169,9 @@ else
 	echo "Google sign-in: off, because GOOGLE_CLIENT_ID is empty in $values"
 fi
 if $EMAIL_SIGN_IN; then
-	echo "Email sign-in: on. $SMTP_HOST sends the codes."
+	echo "Email sign-in: on. $SMTP_HOST sends the codes, after Cloudflare checked for robots."
 else
-	echo "Email sign-in: off, because the SMTP values are empty in $values"
+	echo "Email sign-in: off, because the SMTP and Turnstile values are empty in $values"
 fi
 ask "Is this the right project? Yes links this folder to it." || exit 0
 supabase link --project-ref "$PROJECT_REF"
@@ -172,7 +187,7 @@ status=0
 supabase config diff "$remote" --exit-code || status=$?
 case $status in
 	0)
-		echo "The settings look the same. But this check cannot see a new SMTP password or a new text of an email."
+		echo "The settings look the same. But this check cannot see a new password or secret, or a new text of an email."
 		if ask "Send the settings to $project again?"; then supabase config push "$remote" --yes; fi
 		;;
 	2) if ask "Send these settings to $project?"; then supabase config push "$remote" --yes; else skip settings; fi ;;
@@ -251,7 +266,7 @@ fi
 app_lines() {
 	printf 'SUPABASE_URL = https:/$()/%s.supabase.co\nSUPABASE_PUBLISHABLE_KEY = %s\n' "$PROJECT_REF" "$publishable_key"
 	if $GOOGLE_SIGN_IN; then echo "GOOGLE_CLIENT_ID = $GOOGLE_CLIENT_ID"; fi
-	if $EMAIL_SIGN_IN; then echo "EMAIL_SIGN_IN = YES"; fi
+	if $EMAIL_SIGN_IN; then printf 'EMAIL_SIGN_IN = YES\nTURNSTILE_SITE_KEY = %s\n' "$TURNSTILE_SITE_KEY"; fi
 }
 echo
 if [ -f "$app_settings" ]; then

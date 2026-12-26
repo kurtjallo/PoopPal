@@ -1,4 +1,4 @@
-// Stands in for Apple's login and notification servers, and for the keys of Google's login. Runs in a container that only the local test stack can reach.
+// Stands in for Apple's login and notification servers, for the keys of Google's login, and for Cloudflare's check for robots. Runs in a container that only the local test stack can reach.
 // It checks each signature with the test key, as Apple would with yours.
 const read = (name) => Deno.readTextFileSync(new URL(name, import.meta.url));
 const bytes = (text) => Uint8Array.from(atob(text), (char) => char.charCodeAt(0));
@@ -67,6 +67,23 @@ async function googleTokens(form) {
 	return Response.json({ id_token: idToken, access_token: accessToken, expires_in: 3599, token_type: 'Bearer', scope: 'openid' });
 }
 
+// Cloudflare's check for robots, with the rules that it writes down: a token works once, and only with the secret.
+const robotTokens = new Set();
+
+function newRobotToken() {
+	const token = crypto.randomUUID();
+	robotTokens.add(token);
+	return new Response(token);
+}
+
+async function verifyRobotToken(form) {
+	const token = form.get('response');
+	if (token === 'cloudflare-is-down') return new Response('error', { status: 500 });
+	if (form.get('secret') !== Deno.env.get('TURNSTILE_SECRET')) return Response.json({ success: false, 'error-codes': ['invalid-input-secret'] });
+	const success = robotTokens.delete(token);
+	return Response.json({ success, 'error-codes': success ? [] : ['timeout-or-duplicate'] });
+}
+
 async function signedClaims(token) {
 	const [header, claims, signature] = token.split('.');
 	const ok = await crypto.subtle.verify(ec, appKey, decode(signature), text(`${header}.${claims}`));
@@ -101,8 +118,12 @@ async function push(request, host, path) {
 	return Response.json({ reason: pushAnswer === 410 ? 'Unregistered' : 'ServiceUnavailable' }, { status: pushAnswer });
 }
 
-Deno.serve({ port: 443, cert: read('server.crt'), key: read('server.key') }, (request) => {
+Deno.serve({ port: 443, cert: read('server.crt'), key: read('server.key') }, async (request) => {
 	const { hostname, pathname } = new URL(request.url);
+	if (hostname === 'challenges.cloudflare.com') {
+		if (pathname !== '/turnstile/v0/siteverify') return new Response(null, { status: 404 });
+		return verifyRobotToken(new URLSearchParams(await request.text()));
+	}
 	return ['appleid.apple.com', 'accounts.google.com'].includes(hostname) ? signIn(request, `https://${hostname}`, pathname) : push(request, hostname, pathname);
 });
 
@@ -114,6 +135,8 @@ Deno.serve({ port: 8080 }, async (request) => {
 	switch (pathname) {
 		case '/login':
 			return Response.json(await login(body));
+		case '/robot-token':
+			return newRobotToken();
 		case '/google/page':
 			return googlePage(body);
 		case '/behave':

@@ -41,6 +41,13 @@ pass = "env(SMTP_PASSWORD)"
 admin_email = "env(SMTP_SENDER)"
 sender_name = "PoopPal"
 
+# A check for robots (Cloudflare Turnstile) before each email call, so false sign-ups cannot use up the emails.
+# The login service does not ask for it when someone signs in with Apple or Google.
+[auth.captcha]
+enabled = "env(EMAIL_SIGN_IN)"
+provider = "turnstile"
+secret = "env(TURNSTILE_SECRET)"
+
 # The app asks for a code, so these emails have no link.
 [auth.email.template.confirmation]
 subject = "Your PoopPal code"
@@ -60,7 +67,10 @@ subject = "You can ignore this email"
 content_path = "./supabase/templates/unused.html"
 
 [auth.rate_limit]
-email_sent = 100 # each hour, for the whole project
+# Each hour, for the whole project. The check for robots does not cover someone who is signed in, and one such person
+# can cause up to 450. So it must be more than that. The README explains the number.
+email_sent = 600
+sign_in_sign_ups = 30 # in 5 minutes, for each IP address. It also limits changes of an account, so email_sent depends on it
 token_verifications = 30 # codes in 5 minutes, for each IP address
 
 # Phone numbers are not used. But unless both kinds of confirmation are on, a sign-up says if an email has an account.

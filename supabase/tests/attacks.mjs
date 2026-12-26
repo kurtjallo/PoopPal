@@ -1,5 +1,5 @@
-// Attacks the login of a complete Supabase: stolen, forged, and old tokens, and wrong codes.
-// `local-stack.mjs` starts everything and runs this. Nothing here is fake except Google's keys.
+// Attacks the login of a complete Supabase: stolen, forged, and old tokens, wrong codes, and robots.
+// `local-stack.mjs` starts everything and runs this. Nothing here is fake except Google's keys and Cloudflare's answers.
 const setting = (name) => Deno.env.get(`LOCAL_STACK_${name}`);
 const [api, key, fake, control] = ['API', 'KEY', 'APPLE', 'CONTROL'].map(setting);
 
@@ -31,6 +31,12 @@ async function ask(path, body = '') {
 	return text;
 }
 const sql = (query) => ask('/sql', query);
+
+/** What Cloudflare gives a phone that passed the check for robots. It works once. */
+const robotToken = async () => (await fetch(`${fake}/robot-token`, { method: 'POST', body: '{}' })).text();
+/** Calls the login service as the app does. The attacks on the check itself bring their own token. */
+const callWithCheck = async (path, body, token) =>
+	call(`/auth/v1/${path}`, { body: { ...body, gotrue_meta_security: { captcha_token: token ?? await robotToken() } } });
 
 // MARK: People
 
@@ -262,17 +268,19 @@ async function wrongGoogleTokens() {
 	}));
 }
 
-async function code(person, number) {
+/** Waits until this many emails came, and returns all of them, the oldest first. */
+async function emailsTo(person, number) {
 	for (let i = 0; i < 50; i++) {
 		const emails = JSON.parse(await ask('/emails', person.email));
-		if (emails.length >= number) {
-			const found = emails[number - 1].match(/>(\d{10})</)[1];
-			secrets.add(`"${found}"`);
-			return found;
-		}
+		if (emails.length >= number) return emails;
 		await wait(0.2);
 	}
 	throw new Error('No email came');
+}
+async function code(person, number) {
+	const found = (await emailsTo(person, number))[number - 1].match(/>(\d{10})</)[1];
+	secrets.add(`"${found}"`);
+	return found;
 }
 const verify = async (person, token, type = 'signup') => {
 	const result = await call('/auth/v1/verify', { body: { email: person.email, token, type } });
@@ -285,7 +293,7 @@ async function wrongCodes() {
 	const [person, other] = [newPerson('Alex'), newPerson('Bo')];
 	const password = `password ${crypto.randomUUID()}`;
 	secrets.add(password);
-	await Promise.all([person, other].map(({ email }) => call('/auth/v1/signup', { body: { email, password } })));
+	await Promise.all([person, other].map(({ email }) => callWithCheck('signup', { email, password })));
 	const [mine, theirs] = await Promise.all([code(person, 1), code(other, 1)]);
 	const wrong = [...'0123456789'].map((digit) => digit.repeat(10)).find((text) => text !== mine && text !== theirs);
 	ok('a wrong code does not work', refused(await verify(person, wrong)));
@@ -294,7 +302,7 @@ async function wrongCodes() {
 
 	await sql(`update auth.users set confirmation_sent_at = confirmation_sent_at - interval '16 minutes' where email = '${person.email}'`);
 	ok('a code does not work after 15 minutes', refused(await verify(person, mine)));
-	await call('/auth/v1/resend', { body: { email: person.email, type: 'signup' } });
+	await callWithCheck('resend', { email: person.email, type: 'signup' });
 	const newest = await code(person, 2);
 	if (newest !== mine) ok('an old code does not work after a new one', refused(await verify(person, mine)));
 	ok('nobody is confirmed yet', await sql(`select count(*) from auth.users where email_confirmed_at is not null and email in ('${person.email}', '${other.email}')`) === '0');
@@ -308,11 +316,11 @@ async function resetEndsOtherLogins() {
 	const person = newPerson('Alex');
 	const [old, changed] = [`old ${crypto.randomUUID()}`, `new ${crypto.randomUUID()}`];
 	secrets.add(old).add(changed);
-	await call('/auth/v1/signup', { body: { email: person.email, password: old } });
+	await callWithCheck('signup', { email: person.email, password: old });
 	const phone = (await verify(person, await code(person, 1))).answer;
-	const withPassword = (password) => call('/auth/v1/token?grant_type=password', { body: { email: person.email, password } });
+	const withPassword = (password) => callWithCheck('token?grant_type=password', { email: person.email, password });
 	const other = keep((await withPassword(old)).answer);
-	await call('/auth/v1/recover', { body: { email: person.email } });
+	await callWithCheck('recover', { email: person.email });
 	const reset = (await verify(person, await code(person, 2), 'recovery')).answer;
 	const saved = await call('/auth/v1/user', { method: 'PUT', token: reset.access_token, body: { password: changed } });
 	ok('a reset saves the new password', saved.status === 200, saved);
@@ -330,8 +338,8 @@ async function strangerSignedUpFirst() {
 	const person = newPerson('Alex');
 	const theirs = `theirs ${crypto.randomUUID()}`;
 	secrets.add(theirs);
-	const stranger = () => call('/auth/v1/token?grant_type=password', { body: { email: person.email, password: theirs } });
-	await call('/auth/v1/signup', { body: { email: person.email, password: theirs } });
+	const stranger = () => callWithCheck('token?grant_type=password', { email: person.email, password: theirs });
+	await callWithCheck('signup', { email: person.email, password: theirs });
 	const confirmed = await verify(person, await code(person, 1));
 	ok('control: the code confirms the email', confirmed.status === 200, confirmed);
 	ok("a stranger's password does not work after your code", (await stranger()).status === 400);
@@ -345,6 +353,8 @@ async function changedEmail() {
 	const [stranger, person] = [await newAccount('Bo'), newPerson('Alex')];
 	const change = await call('/auth/v1/user', { method: 'PUT', token: stranger.token, body: { email: person.email } });
 	ok('an account cannot move to another email', change.status >= 400, change);
+	// The known limit, in supabase/README.md. The number in config.toml leaves room for it. If this ever fails, both must change.
+	ok('limit: a signed-in person can cause an email without the check for robots', (await emailsTo(person, 1)).length === 1);
 	ok('nothing waits for a confirmation', await sql(`select count(*) from auth.users where email_change = '${person.email}'`) === '0');
 	const mine = await google(person);
 	ok('the owner of the email gets an own account', !!mine.answer.user && mine.answer.user.id !== stranger.id, mine);
@@ -353,13 +363,57 @@ async function changedEmail() {
 /** The app never asks for these emails, but anyone can. */
 async function unusedEmails() {
 	const person = await newAccount('Alex');
-	await call('/auth/v1/otp', { body: { email: person.email, create_user: false } });
-	let sent = [];
-	for (let i = 0; i < 25 && !sent.length; i++) {
-		await wait(0.2);
-		sent = JSON.parse(await ask('/emails', person.email));
-	}
+	await callWithCheck('otp', { email: person.email, create_user: false });
+	const sent = await emailsTo(person, 1);
 	ok('an email that the app does not use has no link and no code', sent.length === 1 && !/href|http|\d{6}/.test(sent[0]), sent);
+}
+
+// MARK: Robots
+
+/**
+ * Each way to get an email, first with a wrong token and then with a right one. The emails arrive in order.
+ * So if only the last one is there, the others were never sent.
+ */
+async function robots() {
+	const password = `robot ${crypto.randomUUID()}`;
+	secrets.add(password);
+	const used = await robotToken();
+	const first = await callWithCheck('recover', { email: newPerson('Alex').email }, used);
+	ok('control: a right token works once', first.status === 200, first);
+	const wrong = { 'no token': undefined, 'an empty token': '', 'a wrong token': 'wrong', 'a used token': used };
+
+	/** Tries `path` with each wrong token, and then with a right one, which must send email number `number`. */
+	async function attack(name, path, body, number) {
+		for (const [what, token] of Object.entries(wrong)) {
+			const security = token === undefined ? {} : { gotrue_meta_security: { captcha_token: token } };
+			const answer = await call(`/auth/v1/${path}`, { body: { ...body, ...security } });
+			ok(`${name} with ${what} is refused`, answer.status === 400 && answer.answer.error_code === 'captcha_failed', answer);
+		}
+		const down = await callWithCheck(path, body, 'cloudflare-is-down');
+		ok(`${name} is refused while Cloudflare is down`, down.status === 500, down);
+		const right = await callWithCheck(path, body);
+		const emails = await emailsTo(body, number);
+		ok(`${name} sends an email only with a right token`, right.status === 200 && emails.length === number, [right, emails.length]);
+	}
+
+	const [stranger, owner, other] = [newPerson('Alex'), await newAccount('Bo'), await newAccount('Cy')];
+	const users = () => sql(`select count(*) from auth.users where email = '${stranger.email}'`);
+	const refused = await call('/auth/v1/signup', { body: { email: stranger.email, password } });
+	ok('a refused sign-up makes no account', refused.status === 400 && await users() === '0', refused);
+	await attack('a sign-up', 'signup', { email: stranger.email, password }, 1);
+	await sql(`update auth.users set confirmation_sent_at = confirmation_sent_at - interval '1 minute' where email = '${stranger.email}'`);
+	await attack('a new code', 'resend', { email: stranger.email, type: 'signup' }, 2);
+	await attack('a forgotten password', 'recover', { email: owner.email }, 1);
+	await attack('a login by email, which the app never uses,', 'otp', { email: other.email, create_user: false }, 1);
+
+	const signIn = await call('/auth/v1/token?grant_type=password', { body: { email: stranger.email, password } });
+	ok('nobody can try passwords without a token', signIn.status === 400 && signIn.answer.error_code === 'captcha_failed', signIn);
+	const nonce = crypto.randomUUID();
+	const person = { ...newPerson('Alex'), provider: 'apple', audience: 'com.kurtjallo.PoopPal', nonce: await hash(nonce) };
+	const { idToken } = await (await fetch(`${fake}/login`, { method: 'POST', body: JSON.stringify(person) })).json();
+	const apple = await call('/auth/v1/token?grant_type=id_token', { body: { provider: 'apple', id_token: idToken, nonce } });
+	ok('Apple needs no token', apple.status === 200 && !!keep(apple.answer).access_token, apple);
+	ok('Google needs no token', !!owner.token);
 }
 
 async function newPasswordWithStolenToken() {
@@ -373,7 +427,7 @@ async function newPasswordWithStolenToken() {
 }
 
 await Promise.all([
-	strangerSignedUpFirst(), changedEmail(), unusedEmails(), newPasswordWithStolenToken(),
+	robots(), strangerSignedUpFirst(), changedEmail(), unusedEmails(), newPasswordWithStolenToken(),
 	forgedTokens(), otherPerson(), endedTokens(), usedRefreshTokens(), lostAnswer(), wrongGoogleTokens(), wrongCodes(), resetEndsOtherLogins(),
 ]);
 const loud = await ask('/logs-with', JSON.stringify([...secrets]));

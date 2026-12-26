@@ -16,8 +16,11 @@ const optional = {
 	SMTP_USER: "resend",
 	SMTP_SENDER: "code@example.com",
 	SMTP_PASSWORD_FILE: "smtp password",
+	TURNSTILE_SITE_KEY: "0x4AAA-site",
+	TURNSTILE_SECRET_FILE: "turnstile secret",
 };
 const smtpPassword = 'p4ss $(touch ran) "word"';
+const turnstileSecret = "0x4AAA-secret";
 const lines = (values: Record<string, string>) => Object.entries(values).map((pair) => pair.join("=")).join("\n");
 
 // Writes down each call. `secrets set` also keeps the file that it gets.
@@ -30,7 +33,7 @@ case "$1 $2" in
 	"projects list") echo '{"projects":[{"ref":"${ref}","name":"My project","region":"eu-west-1"}]}' ;;
 	"projects api-keys") cat keys.json ;;
 	"db query") cat history.json ;;
-	"config push") env | grep -E '^(GOOGLE|EMAIL|SMTP)_' | sort >sent-settings ;;
+	"config push") env | grep -E '^(GOOGLE|EMAIL|SMTP)_|^TURNSTILE_SECRET=' | sort >sent-settings ;;
 	"config diff") [ -f up-to-date ] || exit 2 ;;
 	"secrets set") cp "$5" sent-secrets; echo "$5" >secrets-path ;;
 esac`;
@@ -97,6 +100,7 @@ function test(name: string, run: (world: {
 				const text = new TextDecoder().decode(stdout) + new TextDecoder().decode(stderr);
 				check(!text.includes(smtpPassword), "it showed the SMTP password");
 				check(!read("calls")!.includes(smtpPassword), "the SMTP password was an argument of a command");
+				check(!(text + read("calls")).includes(turnstileSecret), "it showed the secret of the check for robots");
 				for (const key of [signInKey, apnsKey]) {
 					check(!key.split("\n").slice(1, -1).some((line) => text.includes(line)), "it showed a secret key");
 				}
@@ -165,27 +169,28 @@ test("leaves Google and email off without their values, and says so", async ({ r
 	const { code, text } = await setup("yyyyyy");
 	check(code === 0, text);
 	check(text.includes("Google sign-in: off, because GOOGLE_CLIENT_ID is empty"), text);
-	check(text.includes("Email sign-in: off, because the SMTP values are empty"), text);
+	check(text.includes("Email sign-in: off, because the SMTP and Turnstile values are empty"), text);
 	check(read("sent-settings") === [
 		"EMAIL_SIGN_IN=false", "GOOGLE_CLIENT_ID=", "GOOGLE_SIGN_IN=false",
-		"SMTP_HOST=", "SMTP_PASSWORD=", "SMTP_PORT=587", "SMTP_SENDER=", "SMTP_USER=", "",
+		"SMTP_HOST=", "SMTP_PASSWORD=", "SMTP_PORT=587", "SMTP_SENDER=", "SMTP_USER=", "TURNSTILE_SECRET=", "",
 	].join("\n"), read("sent-settings")!);
 	check(!/GOOGLE|EMAIL/.test(read("Config/Local.xcconfig")!), "the app would show a choice that does not work");
 });
 
 test("turns on Google and email with their values", async ({ write, read, setup }) => {
 	write("smtp password", `${smtpPassword}\r\n`);
+	write("turnstile secret", `${turnstileSecret}\r\n`);
 	write("supabase/.env.setup", lines({ ...complete, ...optional }));
 	const { code, text } = await setup("yyyyyy");
 	check(code === 0 && text.includes("Google sign-in: on") && text.includes("Email sign-in: on. smtp.example.com"), text);
 	check(read("sent-settings") === [
 		"EMAIL_SIGN_IN=true", `GOOGLE_CLIENT_ID=${optional.GOOGLE_CLIENT_ID}`, "GOOGLE_SIGN_IN=true",
 		"SMTP_HOST=smtp.example.com", `SMTP_PASSWORD=${smtpPassword}`, "SMTP_PORT=465",
-		"SMTP_SENDER=code@example.com", "SMTP_USER=resend", "",
+		"SMTP_SENDER=code@example.com", "SMTP_USER=resend", `TURNSTILE_SECRET=${turnstileSecret}`, "",
 	].join("\n"), read("sent-settings")!);
 	check(read("ran") === null, "it ran the SMTP password");
 	const app = read("Config/Local.xcconfig")!;
-	check(app.endsWith(`GOOGLE_CLIENT_ID = ${optional.GOOGLE_CLIENT_ID}\nEMAIL_SIGN_IN = YES\n`), app);
+	check(app.endsWith(`GOOGLE_CLIENT_ID = ${optional.GOOGLE_CLIENT_ID}\nEMAIL_SIGN_IN = YES\nTURNSTILE_SITE_KEY = 0x4AAA-site\n`), app);
 });
 
 test("can turn on only one of the two", async ({ write, read, setup }) => {
@@ -207,6 +212,28 @@ test("names each wrong value for Google and email", async ({ write, setup }) => 
 	write("supabase/.env.setup", lines({ ...complete, ...optional }));
 	const empty = await setup("yyyyyy");
 	check(empty.code === 1 && empty.text.includes("SMTP_PASSWORD_FILE points to an empty file"), empty.text);
+});
+
+test("never turns on email without the check for robots", async ({ write, setup }) => {
+	write("smtp password", smtpPassword);
+	write("turnstile secret", turnstileSecret);
+	const { TURNSTILE_SITE_KEY: site, TURNSTILE_SECRET_FILE: file, ...smtp } = optional;
+	const wrong = [
+		[{}, "TURNSTILE_SITE_KEY is empty"],
+		[{ TURNSTILE_SITE_KEY: site }, "TURNSTILE_SECRET_FILE is empty"],
+		[{ TURNSTILE_SITE_KEY: site, TURNSTILE_SECRET_FILE: "missing" }, "TURNSTILE_SECRET_FILE points to a file that does not exist"],
+		// Cloudflare's own keys for tests accept every robot.
+		[{ TURNSTILE_SITE_KEY: "1x00000000000000000000AA", TURNSTILE_SECRET_FILE: file }, "TURNSTILE_SITE_KEY must be"],
+		[{ TURNSTILE_SITE_KEY: site, TURNSTILE_SECRET_FILE: "test secret" }, "TURNSTILE_SECRET_FILE must hold"],
+		[{ TURNSTILE_SITE_KEY: site, TURNSTILE_SECRET_FILE: "site key" }, "TURNSTILE_SECRET_FILE must hold"],
+	] as const;
+	write("test secret", "1x0000000000000000000000000000000AA");
+	write("site key", site);
+	for (const [values, problem] of wrong) {
+		write("supabase/.env.setup", lines({ ...complete, ...smtp, ...values }));
+		const { code, text, calls } = await setup("yyyyyy");
+		check(code === 1 && calls[0] === "" && text.includes(problem), `${problem} is not in: ${text}`);
+	}
 });
 
 test("knows every env() value in config.toml", async ({ read }) => {

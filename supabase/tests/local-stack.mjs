@@ -1,5 +1,5 @@
 // Runs the app's own code against a complete Supabase on this computer: the real database, web API,
-// login service, and edge runtime. Only Apple and Google are fake, and the emails stay here. See supabase/README.md.
+// login service, and edge runtime. Only Apple, Google, and Cloudflare are fake, and the emails stay here. See supabase/README.md.
 // Needs Docker, Node, Deno, and Xcode. From the root of the repository:
 //   deno run -A supabase/tests/local-stack.mjs [simulator name]
 const simulator = Deno.args[0] ?? 'iPhone 17';
@@ -41,11 +41,12 @@ async function must(command, args, options) {
 	return result.out.trim();
 }
 const googleClient = '123-test.apps.googleusercontent.com';
+const turnstileSecret = `0x${crypto.randomUUID()}`;
 const cliEnv = {
 	DO_NOT_TRACK: '1', SUPABASE_TELEMETRY_DISABLED: '1',
 	// What setup.sh fills in for the real project.
 	GOOGLE_SIGN_IN: 'true', GOOGLE_CLIENT_ID: googleClient,
-	EMAIL_SIGN_IN: 'true', SMTP_HOST: names.mail, SMTP_PORT: '1025', SMTP_USER: 'test', SMTP_PASSWORD: 'test', SMTP_SENDER: 'code@example.test',
+	EMAIL_SIGN_IN: 'true', TURNSTILE_SECRET: turnstileSecret, SMTP_HOST: names.mail, SMTP_PORT: '1025', SMTP_USER: 'test', SMTP_PASSWORD: 'test', SMTP_SENDER: 'code@example.test',
 };
 const cliArgs = (...args) => ['--yes', cli, ...args, '--workdir', folder];
 const openssl = (...args) => must('openssl', args);
@@ -89,7 +90,7 @@ async function prepareFiles(apiPort, dbPort, mailPort) {
 	const apple = `${folder}/apple`;
 	Deno.mkdirSync(apple);
 	Deno.copyFileSync(new URL('tests/local/fake-apple.js', supabase), `${apple}/fake-apple.js`);
-	Deno.writeTextFileSync(`${apple}/server.ext`, 'subjectAltName=DNS:appleid.apple.com,DNS:api.push.apple.com,DNS:api.sandbox.push.apple.com,DNS:accounts.google.com');
+	Deno.writeTextFileSync(`${apple}/server.ext`, 'subjectAltName=DNS:appleid.apple.com,DNS:api.push.apple.com,DNS:api.sandbox.push.apple.com,DNS:accounts.google.com,DNS:challenges.cloudflare.com');
 	await openssl('req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-subj', '/CN=PoopPal local test', '-keyout', `${folder}/ca.key`, '-out', `${folder}/ca.crt`);
 	await openssl('req', '-newkey', 'rsa:2048', '-nodes', '-subj', '/CN=appleid.apple.com', '-keyout', `${apple}/server.key`, '-out', `${folder}/server.csr`);
 	await openssl('x509', '-req', '-days', '2', '-in', `${folder}/server.csr`, '-CA', `${folder}/ca.crt`, '-CAkey', `${folder}/ca.key`, '-CAcreateserial', '-extfile', `${apple}/server.ext`, '-out', `${apple}/server.crt`);
@@ -110,13 +111,14 @@ async function prepareFiles(apiPort, dbPort, mailPort) {
 }
 
 /**
- * Puts a fake Apple and Google on the private network of this stack, and makes the two containers that call them trust it.
+ * Puts a fake Apple, Google, and Cloudflare on the private network of this stack, and makes the two containers that call them trust it.
  * The functions and settings do not change, so nothing here can reach a real project.
  */
 async function startApple() {
 	await must('docker', [
 		'run', '-d', '--name', names.apple, '--network', `supabase_network_${id}`, '-p', '127.0.0.1::8080',
-		'--network-alias', 'appleid.apple.com', '--network-alias', 'api.push.apple.com', '--network-alias', 'api.sandbox.push.apple.com', '--network-alias', 'accounts.google.com', '-e', `GOOGLE_CLIENT_ID=${googleClient}`,
+		'--network-alias', 'appleid.apple.com', '--network-alias', 'api.push.apple.com', '--network-alias', 'api.sandbox.push.apple.com', '--network-alias', 'accounts.google.com', '--network-alias', 'challenges.cloudflare.com',
+		'-e', `GOOGLE_CLIENT_ID=${googleClient}`, '-e', `TURNSTILE_SECRET=${turnstileSecret}`,
 		'-v', `${folder}/apple:/apple:ro`, 'denoland/deno:alpine-2.9.8', 'run', '-A', '/apple/fake-apple.js',
 	]);
 	for (const name of [names.auth, names.functions]) {
