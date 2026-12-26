@@ -11,7 +11,7 @@ private func inviteCode(in link: URL) throws -> String {
 	return code
 }
 
-/// The app's own code against a complete Supabase. Only Apple and Google are fake.
+/// The app's own code against a complete Supabase. Only Apple, Google, and Cloudflare are fake.
 /// `supabase/tests/local-stack.mjs` starts everything and runs this suite.
 @Suite(.enabled(if: LocalStack.isRunning, "Run supabase/tests/local-stack.mjs"), .serialized)
 struct LocalStackTests {
@@ -94,13 +94,13 @@ struct LocalStackTests {
 	@Test func `an email account works only after the code, and then on every phone`() async throws {
 		let phone = try stack.phone()
 		let password = "correct horse"
-		try await phone.account.signUp(email: alex.email, password: password)
+		try await phone.account.signUp(email: alex.email, password: password, robotToken: stack.robotToken())
 		let code = try await stack.code(for: alex)
 		await #expect(throws: ServerError.emailNotConfirmed) {
-			try await phone.account.signIn(with: .email(alex.email, .password(password)))
+			try await phone.account.signIn(with: stack.login(alex, password: password))
 		}
 		// Too early for another email. The app does not say so, because that would show that the email has an account.
-		try await phone.account.sendCode(to: alex.email, for: .newAccount)
+		try await phone.account.sendCode(to: alex.email, for: .newAccount, robotToken: stack.robotToken())
 		#expect(try await stack.emails(for: alex).count == 1)
 		let wrong = code == "1234567890" ? "0987654321" : "1234567890"
 		await #expect(throws: ServerError.wrongCode) {
@@ -110,7 +110,7 @@ struct LocalStackTests {
 
 		// A minute later, a new code replaces the old one.
 		try await stack.letAMinutePass(for: alex)
-		try await phone.account.sendCode(to: alex.email, for: .newAccount)
+		try await phone.account.sendCode(to: alex.email, for: .newAccount, robotToken: stack.robotToken())
 		let newCode = try await stack.code(for: alex, email: 2)
 		try await phone.account.signIn(with: .email(alex.email, .code(newCode, newPassword: password, .newAccount)))
 		#expect(phone.account.question == .name(suggestion: ""))
@@ -121,30 +121,53 @@ struct LocalStackTests {
 
 		let second = try stack.phone()
 		await #expect(throws: ServerError.wrongEmailOrPassword) {
-			try await second.account.signIn(with: .email(alex.email, .password("wrong horse")))
+			try await second.account.signIn(with: stack.login(alex, password: "wrong horse"))
 		}
 		await #expect(throws: ServerError.wrongCode) {
 			try await second.account.signIn(with: .email(alex.email, .code(newCode, newPassword: "stolen horse", .newAccount)))
 		}
-		try await second.account.signIn(with: .email(alex.email, .password(password)))
+		try await second.account.signIn(with: stack.login(alex, password: password))
 		#expect(second.account.phase == .signedIn)
 		#expect(second.owner == phone.owner)
 	}
 
-	@Test func `a person who signed up with your email first gets no working password`() async throws {
+	@Test func `without a new token from the check for robots, the server sends nothing`() async throws {
 		let phone = try stack.phone()
-		try await phone.account.signUp(email: alex.email, password: "their password")
+		let used = try await stack.robotToken()
+		try await phone.account.signUp(email: alex.email, password: "correct horse", robotToken: used)
 		_ = try await stack.code(for: alex)
 		try await stack.letAMinutePass(for: alex)
-		try await phone.account.signUp(email: alex.email, password: "my password")
+		for token in ["", "wrong", used] {
+			await #expect(throws: ServerError.robotCheckFailed) {
+				try await phone.account.signUp(email: bo.email, password: "correct horse", robotToken: token)
+			}
+			for purpose in [CodePurpose.newAccount, .forgottenPassword] {
+				await #expect(throws: ServerError.robotCheckFailed) {
+					try await phone.account.sendCode(to: alex.email, for: purpose, robotToken: token)
+				}
+			}
+			await #expect(throws: ServerError.robotCheckFailed) {
+				try await phone.account.signIn(with: .email(alex.email, .password("correct horse", robotToken: token)))
+			}
+		}
+		#expect(try await stack.emails(for: alex).count == 1)
+		#expect(try await stack.emails(for: bo).isEmpty)
+	}
+
+	@Test func `a person who signed up with your email first gets no working password`() async throws {
+		let phone = try stack.phone()
+		try await phone.account.signUp(email: alex.email, password: "their password", robotToken: stack.robotToken())
+		_ = try await stack.code(for: alex)
+		try await stack.letAMinutePass(for: alex)
+		try await phone.account.signUp(email: alex.email, password: "my password", robotToken: stack.robotToken())
 		let code = try await stack.code(for: alex, email: 2)
 		try await phone.account.signIn(with: .email(alex.email, .code(code, newPassword: "my password", .newAccount)))
 
 		let other = try stack.phone()
 		await #expect(throws: ServerError.wrongEmailOrPassword) {
-			try await other.account.signIn(with: .email(alex.email, .password("their password")))
+			try await other.account.signIn(with: stack.login(alex, password: "their password"))
 		}
-		try await other.account.signIn(with: .email(alex.email, .password("my password")))
+		try await other.account.signIn(with: stack.login(alex, password: "my password"))
 	}
 
 	@Test func `the server does not say if an email has an account`() async throws {
@@ -152,11 +175,11 @@ struct LocalStackTests {
 		try await stack.signUp(phone, as: alex, password: "correct horse")
 		let other = try stack.phone()
 		// The app would hide this error, so the test asks the login service itself.
-		try await other.server.client.auth.signUp(email: alex.email, password: "wrong horse")
-		try await other.account.sendCode(to: bo.email, for: .forgottenPassword)
-		try await other.account.sendCode(to: bo.email, for: .newAccount)
+		try await other.server.client.auth.signUp(email: alex.email, password: "wrong horse", captchaToken: stack.robotToken())
+		try await other.account.sendCode(to: bo.email, for: .forgottenPassword, robotToken: stack.robotToken())
+		try await other.account.sendCode(to: bo.email, for: .newAccount, robotToken: stack.robotToken())
 		await #expect(throws: ServerError.wrongEmailOrPassword) {
-			try await other.account.signIn(with: .email(bo.email, .password("correct horse")))
+			try await other.account.signIn(with: stack.login(bo, password: "correct horse"))
 		}
 		#expect(try await stack.emails(for: alex).count == 1)
 		#expect(try await stack.emails(for: bo).isEmpty)
@@ -170,7 +193,7 @@ struct LocalStackTests {
 		await phone.sync()
 		try await phone.account.signOut(erasingLog: false)
 
-		try await phone.account.sendCode(to: alex.email, for: .forgottenPassword)
+		try await phone.account.sendCode(to: alex.email, for: .forgottenPassword, robotToken: stack.robotToken())
 		let code = try await stack.code(for: alex, email: 2)
 		// The app closes after the code, and before the new password is saved.
 		let halfway = try stack.phone(store: phone.store)
@@ -183,7 +206,7 @@ struct LocalStackTests {
 		#expect(restarted.server.signedInUser == nil)
 
 		try await stack.letAMinutePass(for: alex)
-		try await phone.account.sendCode(to: alex.email, for: .forgottenPassword)
+		try await phone.account.sendCode(to: alex.email, for: .forgottenPassword, robotToken: stack.robotToken())
 		let newCode = try await stack.code(for: alex, email: 3)
 		try await phone.account.signIn(with: .email(alex.email, .code(newCode, newPassword: "new password", .forgottenPassword)))
 		#expect(phone.account.phase == .signedIn)
@@ -191,9 +214,9 @@ struct LocalStackTests {
 
 		let second = try stack.phone()
 		await #expect(throws: ServerError.wrongEmailOrPassword) {
-			try await second.account.signIn(with: .email(alex.email, .password("old password")))
+			try await second.account.signIn(with: stack.login(alex, password: "old password"))
 		}
-		try await second.account.signIn(with: .email(alex.email, .password("new password")))
+		try await second.account.signIn(with: stack.login(alex, password: "new password"))
 		#expect(second.account.phase == .signedIn)
 	}
 
@@ -210,7 +233,7 @@ struct LocalStackTests {
 
 		// A code that nobody used yet.
 		try await stack.letAMinutePass(for: alex)
-		try await phone.server.sendCode(to: alex.email, for: .forgottenPassword)
+		try await phone.server.sendCode(to: alex.email, for: .forgottenPassword, robotToken: stack.robotToken())
 		let traces = [owner.uuidString, alex.name, alex.email, alex.googleID]
 		#expect(try await stack.tables(with: traces).contains("auth.one_time_tokens"))
 		try await stack.appleBehaves()

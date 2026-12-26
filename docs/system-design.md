@@ -46,6 +46,7 @@ You can also save a **check-in**, which has symptoms but no poop. A constipated 
 | Server | Supabase, which provides Postgres and login | Backs up logs and answers friends' requests |
 | Login | Apple, Google, or an email and password | Gives the user an account. Supabase checks each login |
 | Email service | Any service with SMTP. The owner chooses it | Sends the codes for an email account |
+| Check for robots | Cloudflare Turnstile | Runs before each email, so false sign-ups cannot use up the emails |
 | Website | A few static pages on Cloudflare Pages | Invite links, privacy policy, and support |
 
 Why not Apple's CloudKit: it stores data in iCloud. App Review Guideline 5.1.3 says that apps "may not store personal health information in iCloud".
@@ -82,7 +83,7 @@ If Alex has not logged anything, Bo sees "Nothing logged yet". The app does not 
 
 You can track without an account. Apple requires this when the main feature does not need one, and its rules do not count inviting friends as a main feature.
 
-You need an account to add a friend or to back up your log. Before the first upload, one screen says what the app will store and asks for consent. It names every kind of data, Supabase, Apple, and Google. The privacy checks compare that screen with the database.
+You need an account to add a friend or to back up your log. Before the first upload, one screen says what the app will store and asks for consent. It names every kind of data, Supabase, Apple, Google, and Cloudflare. The privacy checks compare that screen with the database.
 
 There are three ways to sign in. Everything after the sign-in is the same for all of them.
 
@@ -90,7 +91,9 @@ There are three ways to sign in. Everything after the sign-in is the same for al
 - **Google** opens in the secure sign-in window of the iPhone, without Google's kit. The app checks that the answer belongs to this sign-in, passes Google's signed token to Supabase, and keeps no Google token.
 - **Email and password** use a 10-digit code that the person types. It works for 15 minutes. A new account works only after the code. A stranger can sign up with your email first, but the database forgets their password in the same step in which the code proves that the email is yours. The app then saves your password. If the connection is lost in between, the account has no password, and **Forgot password** sets one.
 
-A build without a Google client ID or without `EMAIL_SIGN_IN` hides that choice. The app does not say whether an email already has an account. The server hides it from a normal sign-up, but not from someone who talks to it directly: it gives other answers, or answers at another speed. Supabase has no setting for this.
+Before each call that can send an email, and before a sign-in with a password, the app gets a token from **Cloudflare Turnstile**, a check for robots. The server refuses the call without it. `RobotCheck.swift` runs the check in a small web view that keeps nothing afterward. Most people see nothing. If Cloudflare is not sure, a box to tap appears. A token works once, so each call gets a new one, and the app stops waiting after 30 seconds, or 2 minutes with the box. Apple and Google need no check. [The server guide](../supabase/README.md#how-the-emails-are-protected) lists the calls and one gap that is left.
+
+A build without a Google client ID, or without `EMAIL_SIGN_IN` and the key of the check, hides that choice. The app does not say whether an email already has an account. The server hides it from a normal sign-up, but not from someone who talks to it directly: it gives other answers, or answers at another speed. Supabase has no setting for this.
 
 Supabase joins logins with the same confirmed email into one account. So the database refuses to change the email of an account. Otherwise, a stranger could move their own account to your email, and your first Google login would open it. A hidden email from Apple is different, so that person gets a second, empty account with Google. To prevent this, the phone remembers the kind of the last sign-in, and the app shows it on the sign-in page and before it offers to delete a log.
 

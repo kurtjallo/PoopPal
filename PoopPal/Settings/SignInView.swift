@@ -12,6 +12,7 @@ struct SignInView: View {
 	@State private var nextCodeAt = Date.distantPast
 	@State private var isBusy = false
 	@State private var errorText: String?
+	@State private var robotCheck = RobotCheck()
 
 	var body: some View {
 		NavigationStack {
@@ -34,7 +35,7 @@ struct SignInView: View {
 				}
 			}
 			.disabled(isBusy)
-			.overlay { if isBusy { ProgressView().controlSize(.large) } }
+			.overlay { if isBusy { WaitingCover(check: robotCheck) } }
 			.toolbar {
 				ToolbarItem(placement: .cancellationAction) {
 					if let emailStep, account.question == nil {
@@ -106,6 +107,8 @@ struct SignInView: View {
 			do {
 				try await step()
 				if account.phase == .signedIn { dismiss() }
+			} catch is CancellationError {
+				// The person closed the check for robots.
 			} catch {
 				errorText = Self.words(for: error)
 			}
@@ -122,6 +125,7 @@ struct SignInView: View {
 		case .wrongCode: "This code is wrong or too old. Use the code from the newest email, or send a new one."
 		case .weakPassword: "This password is too easy to guess. Choose a different one."
 		case .passwordNotSaved: "The app could not confirm that your password was saved. Go back, tap \u{201C}Forgot password\u{201D}, and choose it again."
+		case .robotCheckFailed: "We could not check that you are a person. Check your connection, and then try again."
 		case .tooManyTries: "There were too many tries. Wait a few minutes, and then try again."
 		default: "Something went wrong. Your log is safe on this phone. Try again later."
 		}
@@ -138,7 +142,7 @@ private extension SignInView {
 		EmailActions(
 			signUp: { password in
 				run {
-					try await account.signUp(email: address, password: password)
+					try await account.signUp(email: address, password: password, robotToken: robotToken())
 					codeWasSent(next: .newAccountCode(password: password))
 				}
 			},
@@ -148,12 +152,18 @@ private extension SignInView {
 			},
 			sendCode: { purpose in
 				run {
-					try await account.sendCode(to: address, for: purpose)
+					try await account.sendCode(to: address, for: purpose, robotToken: robotToken())
 					codeWasSent(next: purpose == .forgottenPassword ? .newPassword : nil)
 				}
 			},
 			show: { emailStep = $0 }
 		)
+	}
+
+	func robotToken() async throws -> String {
+		// Without the page, this build has no email choice.
+		guard let page = choices.robotCheckPage else { throw ServerError.unavailable }
+		return try await robotCheck.token(from: page)
 	}
 
 	func startEmail() {
@@ -163,10 +173,10 @@ private extension SignInView {
 	func signInWithEmail(password: String) {
 		run {
 			do {
-				try await account.signIn(with: .email(address, .password(password)))
+				try await account.signIn(with: .email(address, .password(password, robotToken: robotToken())))
 				emailStep = nil
 			} catch ServerError.emailNotConfirmed {
-				try await account.sendCode(to: address, for: .newAccount)
+				try await account.sendCode(to: address, for: .newAccount, robotToken: robotToken())
 				codeWasSent(next: .newAccountCode(password: password))
 			}
 		}

@@ -43,8 +43,8 @@ struct SupabaseServer: AccountServer {
 			switch login {
 			case .apple(let token): return try await signIn(with: token, from: .apple)
 			case .google(let token): return try await signIn(with: token, from: .google)
-			case .email(let email, .password(let password)):
-				return try await client.auth.signIn(email: email, password: password).user.id
+			case .email(let email, .password(let password, let robotToken)):
+				return try await client.auth.signIn(email: email, password: password, captchaToken: robotToken).user.id
 			case .email(let email, .code(let code, let password, let purpose)):
 				let type: EmailOTPType = purpose == .newAccount ? .signup : .recovery
 				let user = try await client.auth.verifyOTP(email: email, token: code, type: type).user.id
@@ -74,10 +74,10 @@ struct SupabaseServer: AccountServer {
 		}
 	}
 
-	func signUp(email: String, password: String) async throws {
+	func signUp(email: String, password: String, robotToken: String) async throws {
 		try await translatingErrors {
 			do {
-				let answer = try await client.auth.signUp(email: email, password: password)
+				let answer = try await client.auth.signUp(email: email, password: password, captchaToken: robotToken)
 				// Only a server with wrong settings lets people in without a code.
 				if answer.session != nil {
 					await signOut()
@@ -89,12 +89,12 @@ struct SupabaseServer: AccountServer {
 		}
 	}
 
-	func sendCode(to email: String, for purpose: CodePurpose) async throws {
+	func sendCode(to email: String, for purpose: CodePurpose, robotToken: String) async throws {
 		try await translatingErrors {
 			do {
 				switch purpose {
-				case .newAccount: try await client.auth.resend(email: email, type: .signup)
-				case .forgottenPassword: try await client.auth.resetPasswordForEmail(email)
+				case .newAccount: try await client.auth.resend(email: email, type: .signup, captchaToken: robotToken)
+				case .forgottenPassword: try await client.auth.resetPasswordForEmail(email, captchaToken: robotToken)
 				}
 			} catch let error as AuthError where error.errorCode == .overEmailSendRateLimit {
 				// The server says this only about an email with an account.
@@ -246,6 +246,7 @@ struct SupabaseServer: AccountServer {
 		case .validationFailed, ErrorCode("email_address_invalid"): .badEmail
 		case .otpExpired: .wrongCode
 		case .weakPassword: .weakPassword
+		case .captchaFailed: .robotCheckFailed
 		case .overEmailSendRateLimit, .overRequestRateLimit: .tooManyTries
 		default: .unavailable
 		}

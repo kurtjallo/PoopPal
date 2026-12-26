@@ -8,7 +8,7 @@ The simulator and the automatic checks cannot cover these. Nobody has run these 
 - Two Apple Accounts of your own, with two-factor sign-in. Use no real log.
 - A Google Account, and an email address that you can read on the iPhone. Turn on both choices in the server guide first.
 - The server from [the server guide](../../supabase/README.md) and the website from [the website guide](../../website/README.md).
-- `Config/Local.xcconfig` with all five values: server address, key, `INVITE_DOMAIN`, `GOOGLE_CLIENT_ID`, and `EMAIL_SIGN_IN`.
+- `Config/Local.xcconfig` with all six values: server address, key, `INVITE_DOMAIN`, `GOOGLE_CLIENT_ID`, `EMAIL_SIGN_IN`, and `TURNSTILE_SITE_KEY`.
 - Your team in Xcode under **Signing & Capabilities**.
 
 Tests 1 to 4 and 6 work best with a TestFlight build. Test 5 needs a Mac and Xcode.
@@ -41,7 +41,7 @@ Then test the other two ways to sign in, on B. Sign out there first, and delete 
 | 15 | B: tap **Continue with Google** again, and sign in with a Google Account that has another email than A | Google's page names PoopPal, and not a supabase.co address. The app then asks for a name and suggests the one from Google |
 | 16 | B: open **Settings > your name** | **Signed in with Google** |
 | 17 | B: sign out, and delete the log on B. Tap **Back up your log > Continue with email**. Type your email, and tap the password field | The iPhone suggests a strong password |
-| 18 | B: tap **Create account** | An email with a 10-digit code and no link. The iPhone offers the code above the keyboard |
+| 18 | B: turn on Airplane Mode, and tap **Create account**. Then turn it off, and tap it again | First "There is no connection". Then an email with a 10-digit code and no link. The iPhone offers the code above the keyboard. If "Tap the box to continue" appears, tap the box |
 | 19 | B: type a wrong code first, and then the right one | First "This code is wrong or too old". Then the question about the name |
 | 20 | B: sign out. Continue with email again, and tap the password field | The iPhone offers the saved password |
 | 21 | B: tap **Forgot password**, and choose a new one with the code | You are signed in. The old password no longer works |

@@ -134,14 +134,14 @@ extension Account {
 	}
 
 	/// Sends a code by email. The code and the password then go to `signIn`.
-	func signUp(email: String, password: String) async throws {
+	func signUp(email: String, password: String, robotToken: String) async throws {
 		guard phase == .signedOut else { return }
-		try await server.signUp(email: email, password: password)
+		try await server.signUp(email: email, password: password, robotToken: robotToken)
 	}
 
-	func sendCode(to email: String, for purpose: CodePurpose) async throws {
+	func sendCode(to email: String, for purpose: CodePurpose, robotToken: String) async throws {
 		guard phase == .signedOut else { return }
-		try await server.sendCode(to: email, for: purpose)
+		try await server.sendCode(to: email, for: purpose, robotToken: robotToken)
 	}
 
 	/// Creates the profile. If this fails, the question stays, so the person can try again.

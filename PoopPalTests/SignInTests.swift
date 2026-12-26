@@ -27,7 +27,7 @@ struct SignInTests {
 
 	/// Signs up, and returns what the person types from the email.
 	private func newEmailLogin(_ account: Account, password: String = "password-1") async throws -> Login {
-		try await account.signUp(email: email, password: password)
+		try await account.signUp(email: email, password: password, robotToken: "r")
 		return .email(email, .code(try #require(server.codes[email]), newPassword: password, .newAccount))
 	}
 
@@ -129,7 +129,7 @@ struct SignInTests {
 		let account = app()
 		let login = try await newEmailLogin(account)
 		await #expect(throws: ServerError.emailNotConfirmed) {
-			try await account.signIn(with: .email(email, .password("password-1")))
+			try await account.signIn(with: .email(email, .password("password-1", robotToken: "r")))
 		}
 		await #expect(throws: ServerError.wrongCode) {
 			try await account.signIn(with: .email(email, .code("0000000000", newPassword: "password-1", .newAccount)))
@@ -141,21 +141,21 @@ struct SignInTests {
 
 		try await account.signOut(erasingLog: false)
 		await #expect(throws: ServerError.wrongEmailOrPassword) {
-			try await account.signIn(with: .email(email, .password("password-2")))
+			try await account.signIn(with: .email(email, .password("password-2", robotToken: "r")))
 		}
-		try await account.signIn(with: .email(email, .password("password-1")))
+		try await account.signIn(with: .email(email, .password("password-1", robotToken: "r")))
 		#expect(account.phase == .signedIn)
 	}
 
 	@Test func `a person who signed up with your email first gets no working password`() async throws {
-		try await app().signUp(email: email, password: "their-password")
+		try await app().signUp(email: email, password: "their-password", robotToken: "r")
 		let account = app()
 		try await account.signIn(with: newEmailLogin(account, password: "my-password"))
 		#expect(server.passwords[email] == "my-password")
 	}
 
 	@Test func `their password is gone even if yours was not saved, and a new code sets it`() async throws {
-		try await app().signUp(email: email, password: "their-password")
+		try await app().signUp(email: email, password: "their-password", robotToken: "r")
 		let account = app()
 		let login = try await newEmailLogin(account, password: "my-password")
 		server.beforePasswordIsSaved = { throw ServerError.passwordNotSaved }
@@ -164,7 +164,7 @@ struct SignInTests {
 		#expect(server.passwords[email] == nil)
 
 		server.beforePasswordIsSaved = nil
-		try await account.sendCode(to: email, for: .forgottenPassword)
+		try await account.sendCode(to: email, for: .forgottenPassword, robotToken: "r")
 		let code = try #require(server.codes[email])
 		try await account.signIn(with: .email(email, .code(code, newPassword: "my-password", .forgottenPassword)))
 		#expect(server.passwords[email] == "my-password")
@@ -175,8 +175,8 @@ struct SignInTests {
 		try await account.signIn(with: newEmailLogin(account))
 		try await finish(account)
 		try await account.signOut(erasingLog: false)
-		try await account.signUp(email: email, password: "password-2")
-		try await account.sendCode(to: "nobody@example.com", for: .forgottenPassword)
+		try await account.signUp(email: email, password: "password-2", robotToken: "r")
+		try await account.sendCode(to: "nobody@example.com", for: .forgottenPassword, robotToken: "r")
 		#expect(server.codes.isEmpty)
 		#expect(server.passwords[email] == "password-1")
 	}
@@ -187,7 +187,7 @@ struct SignInTests {
 		try await finish(account)
 		try await account.signOut(erasingLog: false)
 
-		try await account.sendCode(to: email, for: .forgottenPassword)
+		try await account.sendCode(to: email, for: .forgottenPassword, robotToken: "r")
 		let code = try #require(server.codes[email])
 		try await account.signIn(with: .email(email, .code(code, newPassword: "password-2", .forgottenPassword)))
 		#expect(account.phase == .signedIn)
@@ -200,7 +200,7 @@ struct SignInTests {
 		try await finish(account)
 		try await account.signOut(erasingLog: false)
 
-		try await account.sendCode(to: email, for: .forgottenPassword)
+		try await account.sendCode(to: email, for: .forgottenPassword, robotToken: "r")
 		let code = try #require(server.codes[email])
 		server.beforePasswordIsSaved = { throw ServerError.passwordNotSaved }
 		await #expect(throws: ServerError.passwordNotSaved) {
@@ -234,7 +234,7 @@ struct SignInTests {
 		try await finish(account)
 		try await account.signOut(erasingLog: false)
 
-		try await account.sendCode(to: email, for: .forgottenPassword)
+		try await account.sendCode(to: email, for: .forgottenPassword, robotToken: "r")
 		let code = try #require(server.codes[email])
 		server.beforePasswordIsSaved = { [server] in
 			#expect(server.signedInUser == store.owner)
@@ -248,7 +248,7 @@ struct SignInTests {
 
 		server.beforePasswordIsSaved = nil
 		let restarted = app()
-		try await restarted.signIn(with: .email(email, .password("password-1")))
+		try await restarted.signIn(with: .email(email, .password("password-1", robotToken: "r")))
 		#expect(restarted.phase == .signedIn)
 		#expect(app().phase == .signedIn)
 	}
@@ -269,7 +269,7 @@ struct SignInTests {
 		("invalid_credentials", .wrongEmailOrPassword), ("email_not_confirmed", .emailNotConfirmed),
 		("validation_failed", .badEmail), ("email_address_invalid", .badEmail), ("otp_expired", .wrongCode),
 		("over_email_send_rate_limit", .tooManyTries), ("over_request_rate_limit", .tooManyTries),
-		("weak_password", .weakPassword), ("unexpected_failure", .unavailable),
+		("captcha_failed", .robotCheckFailed), ("weak_password", .weakPassword), ("unexpected_failure", .unavailable),
 	] as [(String, ServerError)])
 	func `each answer of the login service has clear words, and never its own text`(code: String, expected: ServerError) {
 		let response = HTTPURLResponse(url: URL(string: "https://example.test")!, statusCode: 400, httpVersion: nil, headerFields: nil)!
@@ -281,7 +281,7 @@ struct SignInTests {
 
 	@Test func `each problem that a person can fix has its own words`() {
 		let problems: [ServerError] = [
-			.noConnection, .wrongEmailOrPassword, .badEmail, .wrongCode, .weakPassword, .passwordNotSaved, .tooManyTries, .unavailable,
+			.noConnection, .wrongEmailOrPassword, .badEmail, .wrongCode, .weakPassword, .passwordNotSaved, .robotCheckFailed, .tooManyTries, .unavailable,
 		]
 		#expect(Set(problems.map { SignInView.words(for: $0) }).count == problems.count)
 	}
@@ -296,9 +296,15 @@ struct SignInTests {
 		#expect(SignInChoices(["GoogleClientID": ""]).googleClientID == nil)
 		#expect(SignInChoices(["GoogleClientID": "nonsense"]).googleClientID == nil)
 		#expect(SignInChoices(["GoogleClientID": id]).googleClientID == id)
-		#expect(SignInChoices(["EmailSignIn": "YES"]).hasEmail)
+		// The server sends no email without the check for robots, and the check needs both a key and our domain.
+		#expect(!SignInChoices(["EmailSignIn": "YES"]).hasEmail)
+		#expect(!SignInChoices(["EmailSignIn": "YES", "TurnstileSiteKey": "", "InviteDomain": "pal.example"]).hasEmail)
+		#expect(!SignInChoices(["EmailSignIn": "YES", "TurnstileSiteKey": "0xkey", "InviteDomain": ""]).hasEmail)
+		#expect(!SignInChoices(["TurnstileSiteKey": "0xkey", "InviteDomain": "pal.example"]).hasEmail)
+		#expect(SignInChoices(["EmailSignIn": "YES", "TurnstileSiteKey": "0xkey", "InviteDomain": "pal.example"]).hasEmail)
 		#expect(Bundle.main.object(forInfoDictionaryKey: "GoogleClientID") is String)
 		#expect(Bundle.main.object(forInfoDictionaryKey: "EmailSignIn") is String)
+		#expect(Bundle.main.object(forInfoDictionaryKey: "TurnstileSiteKey") is String)
 	}
 }
 
