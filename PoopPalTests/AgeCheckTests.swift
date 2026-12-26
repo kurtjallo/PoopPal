@@ -12,15 +12,21 @@ struct AgeCheckTests {
 		(.age(from: nil), .teen, .tooYoung),
 		(.notShared, .adult, .notShared),
 		(.noAnswer, .adult, .open(.adult)),
-		(.noAnswer, .teen, .open(.teen)),
+		(.notNeeded, .teen, .open(.teen)),
 	] as [(AgeCheck, AgeGroup, AgeCheck.Result)])
 	func `the younger of the two answers counts`(check: AgeCheck, answer: AgeGroup, expected: AgeCheck.Result) {
-		#expect(check.result(for: answer) == expected)
+		#expect(check.result(for: answer, wasRefused: false) == expected)
+	}
+
+	@Test func `after a refusal, only Apple or a place without such a law opens the app`() {
+		#expect(AgeCheck.noAnswer.result(for: .adult, wasRefused: true) == .notShared)
+		#expect(AgeCheck.age(from: 18).result(for: .adult, wasRefused: true) == .open(.adult))
+		#expect(AgeCheck.notNeeded.result(for: .adult, wasRefused: true) == .open(.adult))
 	}
 
 	/// The simulator has no Apple Account in a place with such a law.
 	@Test func `nobody is asked where no law needs it`() async {
-		#expect(await AgeCheck.ask() == .noAnswer)
+		#expect([.notNeeded, .noAnswer].contains(await AgeCheck.ask()))
 	}
 
 	// MARK: From 13 to 17

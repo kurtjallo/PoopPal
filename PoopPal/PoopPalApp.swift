@@ -19,17 +19,12 @@ struct PoopPalApp: App {
 			Group {
 				switch storage {
 				case .success(let store):
-					AgeGate { RootView(invite: $invite) }
+					AgeGate { RootView(invite: $invite).modifier(ServerWork()) }
 						.environment(store)
 						.environment(account)
 						.environment(friends)
 						.environment(notifications)
 						.environment(delegate.inbox)
-						.onChange(of: store.changeCount) { account?.sync() }
-						.task(id: friends?.owner) {
-							await friends?.accountChanged()
-							await notifications?.refresh()
-						}
 				case .failure:
 					StorageErrorView(retry: openStorage)
 				case nil:
@@ -39,12 +34,6 @@ struct PoopPalApp: App {
 			.onChange(of: scenePhase, initial: true) {
 				// iOS can start the app in the background while the phone is locked and the log is unreadable.
 				if scenePhase != .background { openStorage() }
-			}
-			.task(id: scenePhase) {
-				guard scenePhase == .active else { return }
-				await account?.appOpened()
-				await friends?.refresh()
-				await notifications?.refresh()
 			}
 			.onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in cover.show() }
 			.onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in cover.hide() }
@@ -68,5 +57,32 @@ struct PoopPalApp: App {
 			delegate.inbox.onFailure = { notifications.registrationDidFail() }
 			self.notifications = notifications
 		}
+	}
+}
+
+/// Keeps the backup, the friends, and the notifications up to date. It is inside the age check,
+/// so it does nothing before that check, and nothing at all for someone from 13 to 17.
+private struct ServerWork: ViewModifier {
+	@Environment(EntryStore.self) private var store
+	@Environment(Account.self) private var account: Account?
+	@Environment(Friends.self) private var friends: Friends?
+	@Environment(Notifications.self) private var notifications: Notifications?
+	@Environment(\.mayUseServer) private var mayUseServer
+	@Environment(\.scenePhase) private var scenePhase
+
+	func body(content: Content) -> some View {
+		content
+			.onChange(of: store.changeCount) { if mayUseServer { account?.sync() } }
+			.task(id: mayUseServer ? friends?.owner : nil) {
+				guard mayUseServer else { return }
+				await friends?.accountChanged()
+				await notifications?.refresh()
+			}
+			.task(id: mayUseServer && scenePhase == .active) {
+				guard mayUseServer, scenePhase == .active else { return }
+				await account?.appOpened()
+				await friends?.refresh()
+				await notifications?.refresh()
+			}
 	}
 }
