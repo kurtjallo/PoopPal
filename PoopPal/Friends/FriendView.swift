@@ -67,13 +67,13 @@ private struct FriendDetails: View {
 		.confirmationDialog("Remove \(friend.name)?", isPresented: asking(.remove), titleVisibility: .visible) {
 			Button("Remove friend", role: .destructive) { leave("\(friend.name) was not removed.") { try await friends.remove(friend) } }
 		} message: {
-			Text("You both stop seeing each other's poops. \(friend.name) is not told. To be friends again, one of you needs a new invite.")
+			Text("You both stop seeing each other's poops. \(friend.name) is not told. To be friends again, one of you needs a new invite. Your other open invite links stop working.")
 		}
 		.confirmationDialog("Block \(friend.name)?", isPresented: asking(.block), titleVisibility: .visible) {
 			Button("Report first") { isReporting = true }
 			Button("Block", role: .destructive) { leave("\(friend.name) was not blocked.") { try await friends.block(friend) } }
 		} message: {
-			Text("You both stop seeing each other's poops, and you cannot add each other again. \(friend.name) is not told. After a block, you cannot report them here.")
+			Text("You both stop seeing each other's poops, and you cannot add each other again. \(friend.name) is not told. Your other open invite links stop working. After a block, you cannot report them here.")
 		}
 		.sheet(isPresented: $isReporting) { ReportView(friend: friend, friends: friends) }
 		.alert("That did not work", isPresented: Binding { errorText != nil } set: { if !$0 { errorText = nil } }) {
