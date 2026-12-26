@@ -111,7 +111,7 @@ struct SignInTests {
 		try await account.signIn(with: newEmailLogin(account))
 		try await finish(account)
 		server.tellsLoginKinds = false
-		server.beforeDownload = { [server] in server.tellsLoginKinds = true }
+		server.beforeDownload = { [weak server] in server?.tellsLoginKinds = true }
 		let ready = await account.prepareDeletion()
 		#expect(ready.hasWholeLog)
 		#expect(!ready.usesApple)
