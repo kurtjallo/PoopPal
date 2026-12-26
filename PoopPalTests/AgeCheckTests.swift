@@ -36,16 +36,17 @@ struct AgeCheckTests {
 		#expect(AgeCheck.notShared.said(before: nil) == .refused)
 	}
 
-	@Test func `a call that answers too late does not keep anyone waiting`() async {
-		let start = ContinuousClock.now
+	/// Compares no times, because a busy computer can stop for half a minute. Without the limit, this never ends.
+	@Test(.timeLimit(.minutes(5))) func `a call that answers too late does not keep anyone waiting`() async {
+		let (signal, end) = AsyncStream.makeStream(of: Never.self)
 		let late = await AgeCheck.answer(within: .milliseconds(50)) {
-			// Like Apple's call, this ignores being cancelled.
-			await Task.detached { try? await Task.sleep(for: .seconds(20)) }.value
+			// Like Apple's call, this ignores being cancelled. It ends only after the app went on.
+			await Task.detached { for await _ in signal {} }.value
 			return 7
 		}
 		#expect(late == nil)
-		#expect(ContinuousClock.now - start < .seconds(10))
-		#expect(await AgeCheck.answer(within: .seconds(30)) { 7 } == 7)
+		end.finish()
+		#expect(await AgeCheck.answer(within: .seconds(300)) { 7 } == 7)
 	}
 
 	/// The simulator has no Apple Account in a place with such a law.
