@@ -23,7 +23,8 @@ private struct PatternsContent: View {
 	}
 
 	var body: some View {
-		if hasPoops {
+		// A check-in can be on your period too, and the card then says what the comparison needs.
+		if hasPoops || summary.period != nil {
 			CardPage {
 				FrequencySection(summary: summary).chartCard()
 				if let period = summary.period { PeriodSection(comparison: period).chartCard() }
@@ -153,6 +154,12 @@ private func sampleEntry(_ index: Int) -> LogEntry {
 
 #Preview("About 200") {
 	PatternsContent(summary: PatternsSummary(entries: (0..<200).map(sampleEntry), now: .now, timeZone: .current))
+}
+
+#Preview("Period check-in only") {
+	PatternsContent(summary: PatternsSummary(
+		entries: [LogEntry(kind: .checkIn, occurredAt: .now, isOnPeriod: true)], now: .now, timeZone: .current
+	))
 }
 
 #Preview("Empty") {
