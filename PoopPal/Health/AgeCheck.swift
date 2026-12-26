@@ -13,22 +13,42 @@ nonisolated enum AgeCheck: Equatable {
 	/// No law asks for it here, so the person's own answer counts.
 	case notNeeded
 
+	/// What Apple said last. The app keeps it, so that a lost connection cannot undo it.
+	enum Said: String {
+		case adult, teen
+		/// The person was too young, or did not share the age range.
+		case refused
+	}
+
 	enum Result: Equatable {
 		case open(AgeGroup)
 		case tooYoung, notShared
 	}
 
 	/// If the two answers differ, the younger one counts.
-	/// - Parameter wasRefused: The last answer from Apple kept this person out.
-	func result(for answer: AgeGroup, wasRefused: Bool) -> Result {
+	func result(for answer: AgeGroup, before: Said?) -> Result {
 		switch self {
 		case .age(let lowest):
 			guard let lowest, lowest >= 13 else { return .tooYoung }
 			return .open(lowest >= 18 ? answer : .teen)
 		case .notShared: return .notShared
 		case .notNeeded: return .open(answer)
-		// Nobody must be locked out because Apple cannot be reached. But a lost connection must not undo a refusal.
-		case .noAnswer: return wasRefused ? .notShared : .open(answer)
+		case .noAnswer:
+			return switch before {
+			case .refused: .notShared
+			case .teen: .open(.teen)
+			// Nobody must be locked out because Apple cannot be reached.
+			case .adult, nil: .open(answer)
+			}
+		}
+	}
+
+	func said(before: Said?) -> Said? {
+		switch self {
+		case .age(let lowest): (lowest ?? 0) >= 18 ? .adult : (lowest ?? 0) >= 13 ? .teen : .refused
+		case .notShared: .refused
+		case .noAnswer: before
+		case .notNeeded: nil
 		}
 	}
 

@@ -18,8 +18,7 @@ extension EnvironmentValues {
 /// Until Apple confirmed the answer, the app checks again at each start, because a law can begin later, or a person can move.
 struct AgeGate<Content: View>: View {
 	@AppStorage("ageGroup") private var group: AgeGroup?
-	@AppStorage("ageIsFromApple") private var isFromApple = false
-	@AppStorage("ageWasRefused") private var wasRefused = false
+	@AppStorage("ageFromApple") private var appleSaid: AgeCheck.Said?
 	/// Why the app does not open.
 	@State private var refusal: AgeCheck.Result?
 	@State private var hasStarted = false
@@ -33,27 +32,21 @@ struct AgeGate<Content: View>: View {
 			// Apple's question needs a window. It also makes the app inactive for a moment, so this must run only once.
 			guard scenePhase == .active, !hasStarted else { return }
 			hasStarted = true
-			if let group, !isFromApple { Task { await check(group) } }
+			if let group, appleSaid == nil { Task { await check(group) } }
 		}
 	}
 
 	private func check(_ answer: AgeGroup) async {
 		let check = await AgeCheck.ask()
-		let result = check.result(for: answer, wasRefused: wasRefused)
-		if case .open(let actual) = result {
-			if case .age = check { isFromApple = true } else { isFromApple = false }
-			(wasRefused, refusal) = (false, nil)
-			group = actual
-		} else {
-			(wasRefused, refusal) = (true, result)
-			group = nil
-		}
+		let result = check.result(for: answer, before: appleSaid)
+		appleSaid = check.said(before: appleSaid)
+		if case .open(let actual) = result { (group, refusal) = (actual, nil) } else { (group, refusal) = (nil, result) }
 		isChecked = true
 	}
 
 	@ViewBuilder private var gate: some View {
 		switch group {
-		case .adult: content().environment(\.mayUseServer, isFromApple || isChecked)
+		case .adult: content().environment(\.mayUseServer, appleSaid == .adult || isChecked)
 		case .teen:
 			content()
 				.environment(\.ageGroup, .teen)

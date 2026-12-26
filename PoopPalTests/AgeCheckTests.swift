@@ -15,13 +15,25 @@ struct AgeCheckTests {
 		(.notNeeded, .teen, .open(.teen)),
 	] as [(AgeCheck, AgeGroup, AgeCheck.Result)])
 	func `the younger of the two answers counts`(check: AgeCheck, answer: AgeGroup, expected: AgeCheck.Result) {
-		#expect(check.result(for: answer, wasRefused: false) == expected)
+		#expect(check.result(for: answer, before: nil) == expected)
 	}
 
-	@Test func `after a refusal, only Apple or a place without such a law opens the app`() {
-		#expect(AgeCheck.noAnswer.result(for: .adult, wasRefused: true) == .notShared)
-		#expect(AgeCheck.age(from: 18).result(for: .adult, wasRefused: true) == .open(.adult))
-		#expect(AgeCheck.notNeeded.result(for: .adult, wasRefused: true) == .open(.adult))
+	@Test(arguments: [(.adult, .open(.adult)), (.teen, .open(.teen)), (.refused, .notShared), (nil, .open(.adult))] as [(AgeCheck.Said?, AgeCheck.Result)])
+	func `a lost connection does not undo what Apple said before`(before: AgeCheck.Said?, expected: AgeCheck.Result) {
+		#expect(AgeCheck.noAnswer.result(for: .adult, before: before) == expected)
+		#expect(AgeCheck.noAnswer.said(before: before) == before)
+	}
+
+	@Test func `a new answer, or a place without such a law, replaces it`() {
+		for before in [AgeCheck.Said.teen, .refused] {
+			#expect(AgeCheck.age(from: 18).result(for: .adult, before: before) == .open(.adult))
+			#expect(AgeCheck.age(from: 18).said(before: before) == .adult)
+			#expect(AgeCheck.notNeeded.result(for: .adult, before: before) == .open(.adult))
+			#expect(AgeCheck.notNeeded.said(before: before) == nil)
+		}
+		#expect(AgeCheck.age(from: 16).said(before: .adult) == .teen)
+		#expect(AgeCheck.age(from: 0).said(before: nil) == .refused)
+		#expect(AgeCheck.notShared.said(before: nil) == .refused)
 	}
 
 	/// The simulator has no Apple Account in a place with such a law.
