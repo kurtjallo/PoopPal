@@ -52,6 +52,10 @@ ok('a later password stays', await passwordOf(C) === 'proven');
 const change = await db.exec(`update auth.users set email_change = 'b@example.com' where id = '${C}'`).catch((error) => error.message);
 ok('an account cannot move to another email', change === 'email_change_not_allowed', change);
 
+const saveWithLogin = (bytes) => db.exec(`update auth.users set raw_user_meta_data = jsonb_build_object('x', repeat('a', ${bytes})) where id = '${C}'`).catch((error) => error.message);
+ok('a login cannot carry much data', await saveWithLogin(500_000) === 'too_much_login_data');
+ok('a login can carry what Google sends', await saveWithLogin(2000) !== 'too_much_login_data');
+
 // Before a profile exists
 await fails('no profile: cannot invite', 'profile_required', A, 'select create_invite()');
 await fails('no profile: cannot save an entry', 'foreign key', A, poop(entry(1), 'now()'));
@@ -351,9 +355,22 @@ await as(C, `select report_user('${A}', 'next day')`);
 ok('reports work again the next day', await count('reports') === 11);
 
 // Remove and block
+const [spare, spareForC] = [await invite(A), await invite(A)];
 await as(A, `select remove_friend('${B}')`);
 ok('former friend sees nothing', (await as(B, 'select * from friends_today()')).length === 0 && (await as(A, 'select * from friends_today()')).length === 0);
 ok('former friend gets no push', (await nextPoop(40)).length === 0);
+await fails('a former friend cannot come back with an older invite', 'invite_not_valid', B, `select accept_invite('${spare}')`);
+await fails('and neither can their second account', 'invite_not_valid', C, `select accept_invite('${spareForC}')`);
+await befriend();
+const older = await invite(A);
+await as(A, `update friend_links set level = 'off' where viewer_id = '${B}'`);
+await as(B, `select remove_friend('${A}')`);
+await fails('leaving and coming back does not undo the level "Nothing"', 'invite_not_valid', B, `select accept_invite('${older}')`);
+const untouched = await invite(A);
+await as(A, `select remove_friend('${NOBODY}')`);
+await as(C, `select accept_invite('${untouched}')`);
+ok('removing someone who is not a friend ends no invite', (await as(C, 'select * from friends_today()')).length === 1);
+await as(C, `select remove_friend('${A}')`);
 await befriend();
 ok('a former friend can come back with a new invite, at the default level', (await one(A, 'select * from friends_today()')).my_level === 'times');
 const beforeBlock = await invite(A);
@@ -367,7 +384,8 @@ await as(C, `select block_user('${C}')`);
 await as(C, `select block_user('${NOBODY}')`);
 ok('blocking yourself or a missing account does nothing', await count(`blocks where blocker_id = '${C}'`) === 0);
 await as(A, `delete from blocks where blocked_id = '${B}'`);
-await as(B, `select accept_invite('${beforeBlock}')`);
+await fails('an invite from before a block does not work after it', 'invite_not_valid', B, `select accept_invite('${beforeBlock}')`);
+await befriend();
 ok('the blocker can unblock', (await as(B, 'select * from friends_today()')).length === 1);
 
 // Invite limits
