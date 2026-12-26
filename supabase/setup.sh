@@ -216,9 +216,18 @@ if ask "Apply the migrations listed above, if any, to $project?"; then supabase 
 
 echo
 echo "Step 3 of 5: secrets"
+apple_secrets="APPLE_TEAM_ID APPLE_BUNDLE_ID APPLE_SIGN_IN_KEY_ID APPLE_SIGN_IN_KEY APNS_KEY_ID APNS_KEY"
 if ! $APPLE_SIGN_IN; then
-	echo "The functions need no secrets without Apple."
-elif echo "APPLE_TEAM_ID, APPLE_BUNDLE_ID, APPLE_SIGN_IN_KEY_ID, APPLE_SIGN_IN_KEY, APNS_KEY_ID, APNS_KEY" &&
+	saved=$(supabase secrets list "$remote" --output-format json) || stop "The secrets could not be read. The steps after this one were not done."
+	if ! grep -q '"APNS_KEY"' <<<"$saved"; then
+		echo "The functions need no secrets without Apple."
+	elif ask "The Apple keys from before are still on the server. Remove these 6 secrets, so notifications stop? $apple_secrets"; then
+		# Not in quotes, because each name is its own argument.
+		supabase secrets unset $apple_secrets "$remote" --yes
+	else
+		echo "Notifications stay on, because the server still has the Apple keys."
+	fi
+elif echo "$apple_secrets" &&
 	ask "Set these 6 secrets for the functions of $project? Old values are replaced."; then
 	# A file, because other programs on this computer can see the arguments of a command.
 	secrets=$(mktemp)
@@ -298,7 +307,7 @@ if $EMAIL_SIGN_IN && ! grep -qE '^[[:space:]]*INVITE_DOMAIN[[:space:]]*=[[:space
 	echo "Add this line to $app_settings, without https://: INVITE_DOMAIN = <domain>"
 fi
 echo
-echo "The web app needs these lines in settings.txt of the website:"
+echo "The web app needs these lines in settings.txt in the PoopPal-website repository, and not in the website folder here:"
 printf 'SUPABASE_URL = https://%s.supabase.co\nSUPABASE_KEY = %s\nGOOGLE_WEB_CLIENT_ID = %s\n' "$PROJECT_REF" "$publishable_key" "$GOOGLE_WEB_CLIENT_ID"
 printf 'EMAIL_SIGN_IN = %s\nTURNSTILE_SITE_KEY = %s\n' "$($EMAIL_SIGN_IN && echo on || echo off)" "$TURNSTILE_SITE_KEY"
 echo

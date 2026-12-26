@@ -35,6 +35,7 @@ case "$1 $2" in
 	"db query") cat history.json ;;
 	"config push") env | grep -E '^(APPLE_SIGN_IN|(GOOGLE|EMAIL|SMTP)_[A-Z_]*|TURNSTILE_SECRET)=' | sort >sent-settings ;;
 	"config diff") [ -f up-to-date ] || exit 2 ;;
+	"secrets list") cat secrets.json ;;
 	"secrets set") cp "$5" sent-secrets; echo "$5" >secrets-path ;;
 esac`;
 const fakeCurl = `#!/bin/bash
@@ -80,6 +81,7 @@ function test(name: string, run: (world: {
 			write("apns.p8", apnsKey);
 			write("supabase/.env.setup", lines(complete));
 			write("history.json", '[{"newest":null,"left_over":0}]');
+			write("secrets.json", '{"secrets":[{"name":"SUPABASE_URL","value":"x"}]}');
 			write("keys.json", JSON.stringify({
 				keys: [
 					{ type: "publishable", name: "default", api_key: "sb_publishable_1" },
@@ -216,12 +218,26 @@ test("sets up the web app without an Apple account", async ({ write, read, setup
 	const sent = read("sent-settings")!;
 	check(sent.includes("APPLE_SIGN_IN=false") && sent.includes(`GOOGLE_CLIENT_IDS=${web}\n`), sent);
 	check(!read("Config/Local.xcconfig")!.includes("GOOGLE"), "the iPhone app got the client of the web app");
+	check(text.includes("settings.txt in the PoopPal-website repository"), text);
 	check(text.includes(`SUPABASE_URL = https://${ref}.supabase.co\nSUPABASE_KEY = sb_publishable_1\nGOOGLE_WEB_CLIENT_ID = ${web}\nEMAIL_SIGN_IN = off\n`), text);
 
 	write("supabase/.env.setup", lines({ ...complete, GOOGLE_CLIENT_ID: optional.GOOGLE_CLIENT_ID, GOOGLE_WEB_CLIENT_ID: web }));
 	const both = await setup("yyyyyy");
 	check(both.text.includes("Google sign-in: on, for the iPhone app and the web app\n"), both.text);
 	check(read("sent-settings")!.includes(`GOOGLE_CLIENT_IDS=${optional.GOOGLE_CLIENT_ID},${web}\n`), read("sent-settings")!);
+});
+
+test("removes the Apple keys from the server when Apple is off again, but only after a yes", async ({ write, setup }) => {
+	write("supabase/.env.setup", lines({ PROJECT_REF: ref }));
+	write("secrets.json", '{"secrets":[{"name":"APPLE_TEAM_ID","value":"x"},{"name":"APNS_KEY","value":"y"}]}');
+	const unset = `secrets unset APPLE_TEAM_ID APPLE_BUNDLE_ID APPLE_SIGN_IN_KEY_ID APPLE_SIGN_IN_KEY APNS_KEY_ID APNS_KEY --remote=${ref} --yes`;
+	const yes = await setup("yyyyyy");
+	check(yes.code === 0 && yes.calls.includes(unset), yes.text + yes.calls.join("\n"));
+	const no = await setup("yyynyy");
+	check(!no.calls.some((call) => call.startsWith("secrets unset")) && no.text.includes("Notifications stay on"), no.text);
+	write("secrets.json", '{"secrets":[]}');
+	const none = await setup("yyyyy");
+	check(!none.calls.some((call) => call.startsWith("secrets unset")) && none.text.includes("The functions need no secrets"), none.text);
 });
 
 test("refuses only a part of the Apple values", async ({ write, setup }) => {
