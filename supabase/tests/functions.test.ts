@@ -268,3 +268,22 @@ test("notify-friends refuses a wrong login", async ({ calls }) => {
 	equal((await call(notifyFriends, BO)).status, 204);
 	equal(calls.length, 0);
 });
+
+test("the web app may call both functions, and it can read the answer", async ({ calls }) => {
+	for (const [name, { fetch }] of Object.entries({ "delete-account": deleteAccount, "notify-friends": notifyFriends })) {
+		const address = `https://project.supabase.co/functions/v1/${name}`;
+		const question = await fetch(new Request(address, { method: "OPTIONS", headers: {
+			Origin: "https://app.example", "Access-Control-Request-Method": "POST",
+			"Access-Control-Request-Headers": "authorization,apikey,content-type,x-client-info",
+		} }));
+		equal([question.status, question.headers.get("Access-Control-Allow-Origin")], [204, "*"]);
+		const allowed = question.headers.get("Access-Control-Allow-Headers") ?? "";
+		for (const header of ["authorization", "apikey", "content-type", "x-client-info"]) equal(allowed.includes(header), true);
+		// The login is in a header and never in a cookie, so another site cannot use the login of a visitor.
+		equal(question.headers.get("Access-Control-Allow-Credentials"), null);
+		equal(calls.length, 0);
+
+		const refused = await fetch(new Request(address, { method: "POST" }));
+		equal([refused.status, refused.headers.get("Access-Control-Allow-Origin")], [401, "*"]);
+	}
+});

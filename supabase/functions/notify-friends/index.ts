@@ -1,6 +1,7 @@
 import { env } from "../_shared/env.ts";
 import { nowInSeconds, signAppleToken } from "../_shared/jwt.ts";
 import { callDatabase, callerId } from "../_shared/supabase.ts";
+import { forWeb } from "../_shared/web.ts";
 
 type Push = { token: string; sandbox: boolean; sender_name: string };
 
@@ -64,4 +65,4 @@ async function handle(request: Request): Promise<Response> {
 	return new Response(null, { status: 204 });
 }
 
-export default { fetch: handle };
+export default { fetch: forWeb(handle) };
