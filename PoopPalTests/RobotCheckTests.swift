@@ -18,7 +18,8 @@ import WebKit
 	}
 
 	/// Starts a check, and puts its web view in the window, as the app does.
-	private func start(_ page: RobotCheckPage, within limit: Duration = .seconds(30)) async throws -> Task<String, any Error> {
+	/// The limit is longer than in the app, because GitHub's Macs can need more than 30 seconds for their first web view.
+	private func start(_ page: RobotCheckPage, within limit: Duration = .seconds(180)) async throws -> Task<String, any Error> {
 		let task = Task { try await check.token(from: page, within: limit) }
 		while check.webView == nil { await Task.yield() }
 		let window = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.windows.first }.first
@@ -30,9 +31,9 @@ import WebKit
 		}
 	}
 
-	private func waitForPerson() async throws {
-		for _ in 0..<500 where !check.needsPerson { try await Task.sleep(for: .milliseconds(20)) }
-		try #require(check.needsPerson)
+	private func wait(until isTrue: () -> Bool) async throws {
+		for _ in 0..<9_000 where !isTrue() { try await Task.sleep(for: .milliseconds(20)) }
+		try #require(isTrue())
 	}
 
 	@Test func `the page belongs to our domain and has our key`() throws {
@@ -49,8 +50,7 @@ import WebKit
 		#expect(webView?.configuration.websiteDataStore.isPersistent == false)
 		#expect(try await task.value == "token-of-0xkeyhttps://pal.example")
 		#expect(check.webView == nil)
-		for _ in 0..<250 where webView != nil { try await Task.sleep(for: .milliseconds(20)) }
-		#expect(webView == nil)
+		try await wait { webView == nil }
 		#expect(!check.needsPerson)
 	}
 
@@ -62,14 +62,14 @@ import WebKit
 
 	@Test func `the app shows the box only when Cloudflare asks for a person`() async throws {
 		let task = try await start(page("options['before-interactive-callback'](); setTimeout(() => options.callback('t'), 1000)"))
-		try await waitForPerson()
+		try await wait { check.needsPerson }
 		#expect(try await task.value == "t")
 		#expect(!check.needsPerson)
 	}
 
 	@Test func `closing the box is not an error`() async throws {
 		let task = try await start(page("options['before-interactive-callback']()"))
-		try await waitForPerson()
+		try await wait { check.needsPerson }
 		check.cancel()
 		await #expect(throws: CancellationError.self) { try await task.value }
 		#expect(check.webView == nil)
