@@ -36,11 +36,15 @@ struct AgeCheckTests {
 		#expect(AgeCheck.notShared.said(before: nil) == .refused)
 	}
 
-	@Test(.timeLimit(.minutes(1))) func `a call that never answers does not keep anyone waiting`() async {
-		let never: Int? = await AgeCheck.answer(within: .milliseconds(50)) {
-			await withCheckedContinuation { (_: CheckedContinuation<Int?, Never>) in }
+	@Test func `a call that answers too late does not keep anyone waiting`() async {
+		let start = ContinuousClock.now
+		let late = await AgeCheck.answer(within: .milliseconds(50)) {
+			// Like Apple's call, this ignores being cancelled.
+			await Task.detached { try? await Task.sleep(for: .seconds(20)) }.value
+			return 7
 		}
-		#expect(never == nil)
+		#expect(late == nil)
+		#expect(ContinuousClock.now - start < .seconds(10))
 		#expect(await AgeCheck.answer(within: .seconds(30)) { 7 } == 7)
 	}
 
