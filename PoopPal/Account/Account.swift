@@ -236,6 +236,13 @@ extension Account {
 		return kinds.isEmpty || kinds.contains(.apple)
 	}
 
+	/// Gets the whole log first. The download waits for a connection that is gone for a moment, but the question
+	/// about Apple fails at once, and then someone without an Apple login would be asked for one.
+	func prepareDeletion() async -> (hasWholeLog: Bool, usesApple: Bool) {
+		let hasWholeLog = await downloadWholeLog()
+		return (hasWholeLog, await usesApple())
+	}
+
 	/// Returns false if Apple may still list the app, so the person must remove it in the phone's settings.
 	/// The log on this phone stays. It is no longer linked, so it can join a new account later.
 	func deleteAccount(appleCode: String?) async throws -> Bool {

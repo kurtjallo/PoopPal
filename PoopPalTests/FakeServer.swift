@@ -103,7 +103,9 @@ final class FakeServer: AccountServer {
 
 	private func newCode() -> String { String(Int.random(in: 1_000_000_000...9_999_999_999)) }
 
-	func loginKinds() async -> Set<LoginKind> { signedInUser.flatMap { kinds[$0] } ?? [] }
+	/// False if the question about the logins gets no answer.
+	var tellsLoginKinds = true
+	func loginKinds() async -> Set<LoginKind> { tellsLoginKinds ? signedInUser.flatMap { kinds[$0] } ?? [] : [] }
 
 	func signOut() async {
 		signedInUser = nil

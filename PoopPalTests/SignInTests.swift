@@ -106,6 +106,17 @@ struct SignInTests {
 		#expect(await account.usesApple())
 	}
 
+	@Test func `a connection that is gone for a moment does not make an email account ask Apple`() async throws {
+		let account = app()
+		try await account.signIn(with: newEmailLogin(account))
+		try await finish(account)
+		server.tellsLoginKinds = false
+		server.beforeDownload = { [server] in server.tellsLoginKinds = true }
+		let ready = await account.prepareDeletion()
+		#expect(ready.hasWholeLog)
+		#expect(!ready.usesApple)
+	}
+
 	@Test func `without any answer about the logins, the app asks Apple`() async throws {
 		let account = app()
 		try await account.signIn(with: google)

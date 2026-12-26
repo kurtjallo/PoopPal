@@ -130,9 +130,9 @@ struct DeleteAccountView: View {
 
 	private func downloadWholeLog() async {
 		wholeLog = .downloading
-		// Asked again each time, because without an answer the app must assume Apple.
-		usesApple = await account.usesApple()
-		wholeLog = await account.downloadWholeLog() ? .here : .maybeIncomplete
+		let ready = await account.prepareDeletion()
+		usesApple = ready.usesApple
+		wholeLog = ready.hasWholeLog ? .here : .maybeIncomplete
 	}
 
 	private func askApple() async {
