@@ -14,7 +14,7 @@ struct InvitePoints: View {
 			PointRow(title: "What you see", text: "The same about them.")
 			PointRow(
 				title: "What stays private",
-				text: "Shape, size, and color, unless you choose to share them. Symptoms are never shared."
+				text: "Shape, size, and color, unless you choose to share them. Symptoms and your period are never shared."
 			)
 			PointRow(
 				title: "How to stop",

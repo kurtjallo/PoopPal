@@ -9,7 +9,7 @@ struct PrivacyPoints: View {
 		CardGroup(title: title) {
 			PointRow(
 				title: "Your log",
-				text: "Every poop and check-in, with the time, shape, size, color and its cause, and symptoms. If you delete a log, only a random ID stays."
+				text: "Every poop and check-in, with the time, shape, size, color and its cause, and symptoms, and whether you were on your period. If you delete a log, only a random ID stays."
 			)
 			PointRow(
 				title: "Your account",
@@ -25,7 +25,7 @@ struct PrivacyPoints: View {
 			)
 			PointRow(
 				title: "What friends see",
-				text: "Your name, and only what you choose for each friend. Friends never see your symptoms."
+				text: "Your name, and only what you choose for each friend. Friends never see your symptoms or your period."
 			)
 			PointRow(
 				title: "Who else could see it",

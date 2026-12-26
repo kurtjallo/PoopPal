@@ -124,6 +124,23 @@ struct HealthBleedingTests {
 		#expect(ids([poop(.smoothSnake, color, cause: .unknown)]) == [.bleeding])
 	}
 
+	/// A period does not explain blood in a poop.
+	@Test(arguments: StoolColor.allCases, [nil] + ColorCause.allCases)
+	func `a period never changes a question or a warning`(color: StoolColor, cause: ColorCause?) {
+		let now = Date(timeIntervalSince1970: 1_798_804_800)
+		for symptoms: Set<Symptom> in [[], [.visibleBlood], [.faint], [.severePain, .vomiting]] {
+			for shape in [StoolShape.pebbles, .liquid] {
+				var entry = LogEntry(
+					kind: .poop(Poop(shape: shape, size: .medium, color: color, colorCause: cause)),
+					occurredAt: now, timeZone: .gmt, symptoms: symptoms
+				)
+				let before = checkHealth([entry], now: now, timeZone: .gmt)
+				entry.isOnPeriod = true
+				#expect(checkHealth([entry], now: now, timeZone: .gmt) == before)
+			}
+		}
+	}
+
 	@Test(arguments: [StoolColor.red, .black], [ColorCause.food, .medicine])
 	func `an explained color stays quiet and does not make faintness an emergency`(color: StoolColor, cause: ColorCause) {
 		#expect(check([poop(.smoothSnake, color, cause: cause)]) == HealthCheck(advice: [], questions: []))

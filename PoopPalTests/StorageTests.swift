@@ -1,4 +1,5 @@
 import Foundation
+import SwiftData
 import Testing
 @testable import PoopPal
 
@@ -7,6 +8,29 @@ nonisolated private let isSimulator = true
 #else
 nonisolated private let isSimulator = false
 #endif
+
+/// The log as the app stored it before "On my period". The database finds it by the name of the class.
+private enum OldVersion {
+	@Model final class StoredEntry {
+		@Attribute(.unique) var id: UUID
+		var occurredAt: Date
+		var localDay: String
+		var symptoms: [String]
+		var shape: Int?
+		var size: String?
+		var color: String?
+		var colorCause: String?
+
+		init(id: UUID, occurredAt: Date) {
+			self.id = id
+			self.occurredAt = occurredAt
+			localDay = "2027-01-01"
+			symptoms = ["fever"]
+			(shape, size, color) = (4, "medium", "red")
+			colorCause = "food"
+		}
+	}
+}
 
 struct StorageTests {
 	private let noon = Date(timeIntervalSince1970: 1_798_804_800.123)
@@ -31,13 +55,36 @@ struct StorageTests {
 				timeZone: farAway,
 				symptoms: [.straining, .visibleBlood]
 			)
-			let checkIn = LogEntry(kind: .checkIn, occurredAt: noon + 60, symptoms: Set(Symptom.allCases))
+			let checkIn = LogEntry(kind: .checkIn, occurredAt: noon + 60, symptoms: Set(Symptom.allCases), isOnPeriod: true)
 			let store = try EntryStore(folder: folder)
 			#expect(store.entries.isEmpty)
 			try store.save(red)
 			try store.save(checkIn)
 
 			#expect(try EntryStore(folder: folder).entries == [checkIn, red])
+		}
+	}
+
+	@Test func `a log from before the period switch still opens`() throws {
+		try withFolder {
+			let id = UUID()
+			try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+			try autoreleasepool {
+				let old = try ModelContainer(
+					for: OldVersion.StoredEntry.self,
+					configurations: ModelConfiguration(url: folder.appending(path: "log.store"), cloudKitDatabase: .none)
+				)
+				let context = ModelContext(old)
+				context.insert(OldVersion.StoredEntry(id: id, occurredAt: noon))
+				try context.save()
+			}
+			let store = try EntryStore(folder: folder)
+			var entry = try #require(store.entries.first)
+			#expect(entry.id == id && entry.symptoms == [.fever] && entry.poop?.colorCause == .food)
+			#expect(!entry.isOnPeriod)
+			entry.isOnPeriod = true
+			try store.save(entry)
+			#expect(try EntryStore(folder: folder).entries == [entry])
 		}
 	}
 

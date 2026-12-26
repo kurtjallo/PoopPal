@@ -233,6 +233,8 @@ private extension ModelContext {
 	var occurredAt: Date
 	var localDay: String
 	var symptoms: [String]
+	/// The default lets a log from an older version open.
+	var isOnPeriod: Bool = false
 	/// The next four are empty for a check-in.
 	var shape: Int?
 	var size: String?
@@ -251,6 +253,7 @@ private extension ModelContext {
 		occurredAt = entry.occurredAt
 		localDay = entry.localDay.text
 		symptoms = entry.symptoms.map(\.rawValue).sorted()
+		isOnPeriod = entry.isOnPeriod
 		shape = entry.poop?.shape.rawValue
 		size = entry.poop?.size.rawValue
 		color = entry.poop?.color.rawValue
@@ -262,7 +265,8 @@ private extension ModelContext {
 			id: id,
 			kind: try kind(),
 			occurredAt: occurredAt,
-			symptoms: Set(try symptoms.map { try known(Symptom(rawValue: $0)) })
+			symptoms: Set(try symptoms.map { try known(Symptom(rawValue: $0)) }),
+			isOnPeriod: isOnPeriod
 		)
 		entry.localDay = try known(LocalDay(localDay))
 		return entry

@@ -52,17 +52,29 @@ import UIKit
 		window.makeKeyAndVisible()
 		defer { window.isHidden = true }
 		func page() throws -> UIScrollView { try #require(scrollView(in: window)) }
-		try await Task.sleep(for: .seconds(0.5))
-		let top = try page().contentOffset.y
+		try await until { scrollView(in: window).map { $0.contentSize.height > $0.bounds.height + 900 } ?? false }
+		let top = try -page().adjustedContentInset.top
 
-		try page().setContentOffset(CGPoint(x: 0, y: top + 900), animated: false)
+		// The page goes to its top once when it opens, and a slow Mac can take a while for that. After it, the page stays where it is put.
+		try await until {
+			let place = CGPoint(x: 0, y: top + 900)
+			scrollView(in: window)?.setContentOffset(place, animated: false)
+			try await Task.sleep(for: .seconds(0.5))
+			return scrollView(in: window)?.contentOffset == place
+		}
 		try harmless()
 		try await Task.sleep(for: .seconds(0.5))
 		#expect(try page().contentOffset.y == top + 900)
 
 		try change()
-		try await Task.sleep(for: .seconds(0.5))
+		try await until { scrollView(in: window)?.contentOffset.y == top }
 		#expect(try page().contentOffset.y == top)
+	}
+
+	/// Gives up after 20 seconds, and the next check then says what is wrong.
+	private func until(_ isDone: () async throws -> Bool) async throws {
+		let end = ContinuousClock.now + .seconds(20)
+		while try await !isDone(), .now < end { try await Task.sleep(for: .milliseconds(50)) }
 	}
 
 	/// The one in front. While a page changes, the old one can still be behind it.

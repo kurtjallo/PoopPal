@@ -29,6 +29,7 @@ struct DonePage: View {
 				CenteredPage(isCovered: isCovered) {
 					calmContent
 					entryCard(.card)
+					periodSwitch(.card)
 				} buttons: {
 					buttons(quietColor: .mutedText)
 				}
@@ -36,12 +37,14 @@ struct DonePage: View {
 				CenteredPage {
 					SavedCheckIn(title: title)
 					entryCard(.card)
+					periodSwitch(.card)
 				} buttons: {
 					buttons(quietColor: .mutedText)
 				}
 			} else {
-				CelebrationPage(title: title) {
+				CelebrationPage(title: title, mood: entry.isOnPeriod ? .cozy : .celebrating) {
 					entryCard(.onYellow)
+					periodSwitch(.onYellow)
 					buttons(quietColor: .onHeader)
 				}
 			}
@@ -97,6 +100,19 @@ struct DonePage: View {
 		.accessibilityHint("Changes the time")
 	}
 
+	private func periodSwitch(_ look: ChunkyLook) -> some View {
+		Toggle(isOn: $entry.isOnPeriod) {
+			VStack(alignment: .leading, spacing: 2) {
+				Text("On my period").font(.cardTitle)
+				Text("Friends never see this.").font(.supporting).foregroundStyle(.mutedText)
+			}
+		}
+		.tint(.actionFill)
+		.foregroundStyle(.cocoa)
+		.cardRow()
+		.chunky(look)
+	}
+
 	@ViewBuilder private func buttons(quietColor: Color) -> some View {
 		Button("Done", action: close)
 			.buttonStyle(.main)
@@ -120,6 +136,7 @@ struct DonePage: View {
 /// The big yellow moment after a log.
 private struct CelebrationPage<Actions: View>: View {
 	let title: String
+	let mood: MascotView.Mood
 	@ViewBuilder let actions: Actions
 
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -147,7 +164,7 @@ private struct CelebrationPage<Actions: View>: View {
 						.fixedSize(horizontal: false, vertical: true)
 						.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { titleHeight = $0 }
 						.scaleEffect(isShown ? 1 : 0.7)
-					MascotView(mood: .celebrating)
+					MascotView(mood: mood)
 						.frame(height: textSize.isAccessibilitySize ? nil : max(180, space.size.height - wordsHeight))
 						.scaleEffect(isShown ? 1 : 0.7, anchor: .bottom)
 					VStack(spacing: 14) { actions }
@@ -267,7 +284,7 @@ private struct CenteredPage<Content: View, Buttons: View>: View {
 }
 
 extension LogEntry {
-	/// Such as "Smooth snake, medium, brown", with any symptoms on the next line.
+	/// Such as "Smooth snake, medium, brown", with any symptoms and the period on the next lines.
 	var summary: String {
 		var lines: [String] = []
 		if let poop {
@@ -277,9 +294,10 @@ extension LogEntry {
 		if !names.isEmpty {
 			let list = names.formatted(.list(type: .and))
 			lines.append(list.prefix(1).uppercased() + list.dropFirst())
-		} else if poop == nil {
+		} else if poop == nil, !isOnPeriod {
 			lines.append("No symptoms")
 		}
+		if isOnPeriod { lines.append("On my period") }
 		return lines.joined(separator: "\n")
 	}
 }

@@ -281,7 +281,7 @@ private func body() -> String {
 	"""
 	## What you are reviewing
 
-	PoopPal is an iPhone app for people who are 13 or over. People log each poop: a shape (Bristol types 1 to 7), a size, a color, and optional symptoms. They can also log symptoms without a poop. Fixed rules on the phone then decide whether to show a message. There is no AI, and nobody at PoopPal reads the log to give advice.
+	PoopPal is an iPhone app for people who are 13 or over. People log each poop: a shape (Bristol types 1 to 7), a size, a color, and optional symptoms. They can also log symptoms without a poop, and mark a log with "On my period". No rule uses that mark, so it never hides or changes a message. Fixed rules on the phone then decide whether to show a message. There is no AI, and nobody at PoopPal reads the log to give advice.
 
 	**Only adults see these messages and questions,** because the sources describe adults. Q4 says what someone from 13 to 17 sees.
 

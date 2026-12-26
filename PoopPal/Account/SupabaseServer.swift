@@ -261,7 +261,7 @@ private nonisolated struct ProfileRow: Decodable {
 
 /// A row of the `entries` table. The names match the columns.
 nonisolated struct ServerEntry: Codable, Equatable {
-	static let columns = "id,owner_id,kind,occurred_at,local_day,shape,size,color,color_cause,symptoms"
+	static let columns = "id,owner_id,kind,occurred_at,local_day,shape,size,color,color_cause,symptoms,on_period"
 
 	let id: UUID
 	let owner_id: UUID
@@ -273,6 +273,7 @@ nonisolated struct ServerEntry: Codable, Equatable {
 	let color: String?
 	let color_cause: String?
 	let symptoms: [String]
+	let on_period: Bool
 
 	init(_ entry: LogEntry, owner: UUID) {
 		id = entry.id
@@ -285,6 +286,7 @@ nonisolated struct ServerEntry: Codable, Equatable {
 		color = entry.poop?.color.rawValue
 		color_cause = entry.poop?.colorCause?.rawValue
 		symptoms = entry.symptoms.map(\.rawValue).sorted()
+		on_period = entry.isOnPeriod
 	}
 
 	/// Sends empty fields as null. If they were left out, an edit could not clear an old value on the server.
@@ -300,6 +302,7 @@ nonisolated struct ServerEntry: Codable, Equatable {
 		try row.encode(color, forKey: .color)
 		try row.encode(color_cause, forKey: .color_cause)
 		try row.encode(symptoms, forKey: .symptoms)
+		try row.encode(on_period, forKey: .on_period)
 	}
 
 	/// To the nearest millisecond. Date formats cut digits off instead,
@@ -313,7 +316,7 @@ nonisolated struct ServerEntry: Codable, Equatable {
 	var entry: LogEntry? {
 		let known = symptoms.compactMap(Symptom.init)
 		guard let day = LocalDay(local_day), known.count == symptoms.count, let kind = entryKind else { return nil }
-		var entry = LogEntry(id: id, kind: kind, occurredAt: occurred_at, symptoms: Set(known))
+		var entry = LogEntry(id: id, kind: kind, occurredAt: occurred_at, symptoms: Set(known), isOnPeriod: on_period)
 		entry.localDay = day
 		return entry
 	}

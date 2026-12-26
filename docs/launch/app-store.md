@@ -47,7 +47,7 @@ These repeat no word from the subtitle, and they name no other app, company, or 
 PoopPal is a private poop log.
 
 LOG IN A FEW TAPS
-Choose a shape, a size, and a color from simple pictures. Add symptoms if you want to. You can also save symptoms without a poop, change a log, or add one for an earlier day.
+Choose a shape, a size, and a color from simple pictures. Add symptoms, or that you are on your period, if you want to. You can also save symptoms without a poop, change a log, or add one for an earlier day.
 
 SEE YOUR OWN PATTERNS
 Look back at your calendar. After enough logs, see how often you usually go, and your most common shapes, sizes, and colors.
@@ -59,7 +59,7 @@ PRIVATE BY DEFAULT
 You do not need an account. Without one, your log stays on your iPhone. There are no ads and no tracking.
 
 SHARE ONLY IF YOU WANT TO
-With an account, you can back up your log and add friends with a private link. You choose what each friend sees: nothing, yes or no, times, or times and details. Friends never see your symptoms. You can pause sharing, or remove, block, or report a friend at any time.
+With an account, you can back up your log and add friends with a private link. You choose what each friend sees: nothing, yes or no, times, or times and details. Friends never see your symptoms or your period. You can pause sharing, or remove, block, or report a friend at any time.
 
 YOUR DATA IS YOURS
 Export your whole log as a spreadsheet file. Delete your account and its server data in the app.
@@ -104,7 +104,7 @@ First answer: **Yes, we collect data from this app.** For every type below, the 
 |---|---|---|
 | Contact Info: Name | The name that Apple or Google suggests, or the one you type. With Google, Supabase Auth also saves the name on the Google Account | `AppleSignIn.swift`, `GoogleSignIn.swift`, `SupabaseServer.saveProfile` |
 | Contact Info: Email Address | The address from Apple, which can be a hidden one, from Google, or the one you type | `AppleSignIn.swift`, `GoogleSignIn.swift`, `EmailSignIn.swift`. Supabase Auth saves it with the account, and in its login history |
-| Health & Fitness: Health | Every log, with symptoms | `ServerEntry` in `SupabaseServer.swift`, table `entries` |
+| Health & Fitness: Health | Every log, with symptoms and whether you were on your period | `ServerEntry` in `SupabaseServer.swift`, table `entries` |
 | Contacts: Contacts | Who your friends are, who you block, and who you report. Apple's definition includes a "social graph". The app never reads the address book | Tables `friend_links`, `blocks`, `reports` |
 | User Content: Other User Content | The text of a report about a friend. Apple names this type for "generic free form text fields" | `ReportView.swift`, table `reports` |
 | Identifiers: User ID | The account ID, and the ID of Apple or Google for the person | `profiles.id`. Supabase Auth saves the other IDs |

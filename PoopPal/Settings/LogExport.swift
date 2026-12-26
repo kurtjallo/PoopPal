@@ -15,7 +15,7 @@ nonisolated struct LogExport: Transferable {
 	var csv: String {
 		let header = [
 			"Day", "Time (\(timeZone.identifier))", "Time (UTC)", "Kind",
-			"Shape type (1-7)", "Shape", "Size", "Color", "Color cause", "Symptoms",
+			"Shape type (1-7)", "Shape", "Size", "Color", "Color cause", "Symptoms", "On period",
 		]
 		return ([header] + entries.map(row)).map { $0.joined(separator: ",") + "\r\n" }.joined()
 	}
@@ -33,6 +33,7 @@ nonisolated struct LogExport: Transferable {
 			poop?.color.rawValue ?? "",
 			poop?.colorCause?.rawValue ?? "",
 			entry.symptoms.map { $0.rawValue.replacing("_", with: " ") }.sorted().joined(separator: "; "),
+			entry.isOnPeriod ? "yes" : "",
 		]
 	}
 
