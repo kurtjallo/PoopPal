@@ -6,6 +6,8 @@ import SwiftUI
 struct MascotView: View {
 	enum Mood: CaseIterable {
 		case hello, waiting, laughing, celebrating, friends, privacy, oops
+		/// With a blanket and a hot water bottle, for a log on your period.
+		case cozy
 	}
 
 	let mood: Mood
@@ -36,6 +38,7 @@ struct MascotView: View {
 		case .friends: .mascotFriends
 		case .privacy: .mascotPrivacy
 		case .oops: .mascotOops
+		case .cozy: .mascotCozy
 		}
 	}
 }

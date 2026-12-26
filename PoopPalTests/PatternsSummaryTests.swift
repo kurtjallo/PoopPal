@@ -160,6 +160,49 @@ struct PatternsSummaryTests {
 		#expect(result.sizes.map(\.choice) == [.small, .medium, .large])
 	}
 
+	/// One poop on each of these days, counted back from now.
+	private func poops(_ daysAgo: [Int], _ shape: StoolShape, onPeriod: Bool) -> [LogEntry] {
+		daysAgo.map { ago in
+			var entry = poop(now - Double(ago) * day, shape: shape)
+			entry.isOnPeriod = onPeriod
+			return entry
+		}
+	}
+
+	@Test func `a log without a period day has no comparison`() {
+		#expect(summary(daily(at: [8], days: 20)).period == nil)
+	}
+
+	@Test func `period days are compared with other days`() throws {
+		let entries = poops([1, 2, 3], .mushy, onPeriod: true) + poops([1, 2], .mushy, onPeriod: false)
+			+ poops([10, 11, 12, 13], .smoothSnake, onPeriod: false)
+		let result = try #require(summary(entries).period)
+		// A second poop on a period day belongs to the period, even without the switch.
+		#expect(result == .ready(
+			onPeriod: .init(days: 3, poops: 5, commonShape: .mushy), other: .init(days: 4, poops: 4, commonShape: .smoothSnake)
+		))
+		guard case .ready(let onPeriod, let other) = result else { return }
+		#expect(onPeriod.average == "1.7")
+		#expect(other.average == "1.0")
+	}
+
+	@Test func `a check-in marks its day, and does not count as a poop`() {
+		let checkIn = LogEntry(kind: .checkIn, occurredAt: now - day, timeZone: .gmt, isOnPeriod: true)
+		let entries = [checkIn] + poops([1, 2, 3, 4], .mushy, onPeriod: false)
+		#expect(summary(entries).period == .needsMoreDays(onPeriod: 2, other: 0))
+		#expect(summary([checkIn]).period == .needsMoreDays(onPeriod: 3, other: 3))
+	}
+
+	@Test func `period logs older than 90 days do not count`() {
+		#expect(summary(poops([90], .mushy, onPeriod: true)).period == nil)
+		#expect(summary(poops([89], .mushy, onPeriod: true)).period == .needsMoreDays(onPeriod: 2, other: 3))
+	}
+
+	@Test func `the hint names only the days that are missing`() {
+		#expect(PatternsSummary.periodHint(onPeriod: 1, other: 3) == "Shows after a poop on 1 more period day and 3 other days.")
+		#expect(PatternsSummary.periodHint(onPeriod: 2, other: 0) == "Shows after a poop on 2 more period days.")
+	}
+
 	@Test func `VoiceOver tells an empty day from a day before the first log`() throws {
 		let result = summary([poop(now - 3 * day), poop(now - day), poop(now - day - hour)])
 		let chart = FrequencyDescriptor(periods: result.days, title: "Poops per day").makeChartDescriptor()

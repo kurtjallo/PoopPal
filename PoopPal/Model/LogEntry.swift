@@ -14,19 +14,23 @@ nonisolated struct LogEntry: Identifiable, Hashable, Codable, Sendable {
 	/// The calendar day where you were. It does not change when you travel.
 	var localDay: LocalDay
 	var symptoms: Set<Symptom>
+	/// You turned on "On my period". It never changes a health message, and friends never see it.
+	var isOnPeriod: Bool
 
 	init(
 		id: UUID = UUID(),
 		kind: Kind,
 		occurredAt: Date,
 		timeZone: TimeZone = .current,
-		symptoms: Set<Symptom> = []
+		symptoms: Set<Symptom> = [],
+		isOnPeriod: Bool = false
 	) {
 		self.id = id
 		self.kind = kind
 		self.occurredAt = occurredAt
 		self.localDay = LocalDay(occurredAt, in: timeZone)
 		self.symptoms = symptoms
+		self.isOnPeriod = isOnPeriod
 	}
 
 	var poop: Poop? {

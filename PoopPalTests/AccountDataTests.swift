@@ -11,15 +11,15 @@ struct LogExportTests {
 		let date = Date(timeIntervalSince1970: 1_798_761_600) // 2027-01-01 00:00 UTC
 		let red = Poop(shape: .liquid, size: .large, color: .red, colorCause: .food)
 		let entries = [
-			LogEntry(kind: .poop(red), occurredAt: date, timeZone: tokyo, symptoms: [.visibleBlood, .straining]),
+			LogEntry(kind: .poop(red), occurredAt: date, timeZone: tokyo, symptoms: [.visibleBlood, .straining], isOnPeriod: true),
 			LogEntry(kind: .checkIn, occurredAt: date - 60, timeZone: .gmt),
 		]
 		let newYork = try #require(TimeZone(identifier: "America/New_York"))
 		let lines = LogExport(entries: entries, timeZone: newYork).csv.components(separatedBy: "\r\n")
 		#expect(lines == [
-			"Day,Time (America/New_York),Time (UTC),Kind,Shape type (1-7),Shape,Size,Color,Color cause,Symptoms",
-			"2027-01-01,2026-12-31 19:00:00,2027-01-01 00:00:00,poop,7,liquid,large,red,food,straining; visible blood",
-			"2026-12-31,2026-12-31 18:59:00,2026-12-31 23:59:00,check-in,,,,,,",
+			"Day,Time (America/New_York),Time (UTC),Kind,Shape type (1-7),Shape,Size,Color,Color cause,Symptoms,On period",
+			"2027-01-01,2026-12-31 19:00:00,2027-01-01 00:00:00,poop,7,liquid,large,red,food,straining; visible blood,yes",
+			"2026-12-31,2026-12-31 18:59:00,2026-12-31 23:59:00,check-in,,,,,,,",
 			"",
 		])
 	}
@@ -51,7 +51,7 @@ struct LogExportTests {
 		#expect(lines.count == entries.count + 1)
 		for line in lines {
 			let cells = line.split(separator: ",", omittingEmptySubsequences: false)
-			#expect(cells.count == 10)
+			#expect(cells.count == 11)
 			#expect(cells.allSatisfy { !$0.contains("\"") && !"=+-@\t".contains($0.first ?? " ") })
 		}
 	}
@@ -99,7 +99,7 @@ struct AccountDataTests {
 		func row(symptoms: String) throws -> ServerEntry {
 			let json = """
 				{"id":"\(UUID())","owner_id":"\(UUID())","kind":"check_in","occurred_at":0,
-				"local_day":"2026-12-24","symptoms":["\(symptoms)"]}
+				"local_day":"2026-12-24","symptoms":["\(symptoms)"],"on_period":false}
 				"""
 			return try JSONDecoder().decode(ServerEntry.self, from: Data(json.utf8))
 		}

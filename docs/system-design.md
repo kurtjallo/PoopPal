@@ -20,6 +20,7 @@ Two rules shape every part of the design:
 | Color | Brown, green, yellow, red, black, or pale |
 | Time | Now by default, and you can change it |
 | Symptoms | Optional taps, such as straining, pain, or visible blood |
+| On my period | A switch on the last screen of a log. Off by default |
 
 The shape choices follow the Bristol Stool Chart:
 
@@ -131,7 +132,7 @@ Alex picks one level for each friend. Alex and Bo can choose different levels fo
 | Times (default) | How many times today, the time of each, and the last time if there are none today |
 | Details | The above, plus the shape, size, and color of each poop today |
 
-Symptoms and health warnings are never shared in version 1. One switch pauses all sharing. A friend cannot tell "paused" from "off".
+Symptoms, periods, and health warnings are never shared in version 1. One switch pauses all sharing. A friend cannot tell "paused" from "off".
 
 To add a friend, you send a private link. It works once and expires after 48 hours. There is no public search. You can remove, block, or report a friend.
 
@@ -230,6 +231,13 @@ The app has four tabs.
 4. **Settings:** account, name, and backup, pause sharing, blocked people, notifications, export, privacy, privacy policy, support, the doctor reminder, and delete account. The two links to the website show only if the build has its address.
 
 The log flow opens over the tabs. It asks for shape, size, and color, one question at a time. Symptoms are optional.
+
+The last screen has the switch **On my period**. Many people poop differently then: in [a study of 156 healthy women](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3901893/), 73% had a gut symptom before or during their period. Two rules apply:
+
+- **It never changes a health message.** A period does not explain blood in a poop, so a red poop gets the same question and the same warning. The health rules do not read the switch.
+- **It only describes.** After 3 period days and 3 other days with a poop, Patterns shows the average number of poops a day and the most common shape for both, from the last 90 days.
+
+If nothing needs a calm screen, the capybara has a blanket and a hot water bottle instead of confetti.
 
 The usual rhythm is the middle gap between your recent poops. The app shows it after 10 logs.
 

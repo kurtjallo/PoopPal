@@ -5,6 +5,7 @@ nonisolated struct PatternsSummary: Equatable, Sendable {
 	static let poopsForRhythm = 10
 	private static let daysForRhythm = 4
 	private static let recentDays = 14
+	private static let daysForComparison = 3
 
 	enum Rhythm: Equatable, Sendable {
 		case needsMorePoops(Int)
@@ -26,6 +27,18 @@ nonisolated struct PatternsSummary: Equatable, Sendable {
 		let poops: Int
 	}
 
+	/// Days on your period next to your other days. Only days with a poop count, because an empty day can be a missing log.
+	enum PeriodComparison: Equatable, Sendable {
+		case needsMoreDays(onPeriod: Int, other: Int)
+		case ready(onPeriod: DayGroup, other: DayGroup)
+	}
+
+	struct DayGroup: Equatable, Sendable {
+		let days: Int
+		let poops: Int
+		let commonShape: StoolShape
+	}
+
 	let rhythm: Rhythm
 	/// 14 days, oldest first.
 	let days: [Period]
@@ -37,6 +50,8 @@ nonisolated struct PatternsSummary: Equatable, Sendable {
 	let shapes: [Tally<StoolShape>]
 	let sizes: [Tally<StoolSize>]
 	let colors: [Tally<StoolColor>]
+	/// Nil if no log of the last 90 days has "On my period".
+	let period: PeriodComparison?
 
 	init(entries: [LogEntry], now: Date, timeZone: TimeZone) {
 		let past = entries.filter { $0.occurredAt <= now }
@@ -67,6 +82,9 @@ nonisolated struct PatternsSummary: Equatable, Sendable {
 		shapes = Self.tally(month.map(\.shape))
 		sizes = Self.tally(month.map(\.size))
 		colors = Self.tally(month.map(\.color))
+
+		let comparisonStart = lastDay.adding(days: -89)
+		period = Self.compare(past.filter { $0.localDay >= comparisonStart })
 	}
 
 	/// The day at the right end of both charts.
@@ -87,6 +105,25 @@ nonisolated struct PatternsSummary: Equatable, Sendable {
 
 		let daysBetween = median(zip(days, days.dropFirst()).map { $1.key.days(since: $0.key) })
 		return daysBetween > 1 ? .everyDays(daysBetween) : .timesADay(median(days.map(\.value)))
+	}
+
+	/// One log with "On my period" is enough for its whole day.
+	private static func compare(_ entries: [LogEntry]) -> PeriodComparison? {
+		let periodDays = Set(entries.filter(\.isOnPeriod).map(\.localDay))
+		if periodDays.isEmpty { return nil }
+		let poops = entries.filter { $0.poop != nil }
+		func group(_ poops: [LogEntry]) -> DayGroup? {
+			guard let shape = tally(poops.compactMap(\.poop?.shape)).first?.choice else { return nil }
+			return DayGroup(days: Set(poops.map(\.localDay)).count, poops: poops.count, commonShape: shape)
+		}
+		let onPeriod = group(poops.filter { periodDays.contains($0.localDay) })
+		let other = group(poops.filter { !periodDays.contains($0.localDay) })
+		if let onPeriod, let other, min(onPeriod.days, other.days) >= daysForComparison {
+			return .ready(onPeriod: onPeriod, other: other)
+		}
+		return .needsMoreDays(
+			onPeriod: max(0, daysForComparison - (onPeriod?.days ?? 0)), other: max(0, daysForComparison - (other?.days ?? 0))
+		)
 	}
 
 	/// Rounded to a whole number, with halves rounded up.

@@ -174,6 +174,10 @@ await fails('name with a line break rejected', 'check constraint', A, `update pr
 
 await fails('a name cannot hide a huge text behind spaces, because every friend downloads it', 'check constraint', A,
 	`update profiles set display_name = 'Alex' || repeat(' ', 100000)`);
+await as(A, `update entries set on_period = true where id = '${e1}'`);
+await as(A, `insert into entries (id, kind, occurred_at, local_day, shape, size, color) select id, kind, occurred_at, local_day, shape, size, color from entries where id = '${e1}'
+	on conflict (owner_id, id) do update set shape = excluded.shape`);
+ok('an edit from an app that does not know the period keeps it', (await one(A, `select on_period from entries where id = '${e1}'`)).on_period === true);
 await fails('a huge list of symptoms is rejected', 'check constraint', A,
 	`insert into entries (id, kind, occurred_at, local_day, symptoms) values (gen_random_uuid(), 'check_in', now(), current_date, array_fill('fever'::symptom, array[1000]))`);
 await as(A, `insert into entries (id, kind, occurred_at, local_day, symptoms) values ('${entry(9)}', 'check_in', now(), current_date, enum_range(null::symptom))`);
@@ -419,6 +423,7 @@ const words = {
 		kind: 'poop and check-in', occurred_at: 'time', local_day: 'time', shape: 'shape', size: 'size', color: 'color',
 		color_cause: 'its cause', // Not only "symptoms", because the screen also says that friends never see them.
 		symptoms: 'and symptoms',
+		on_period: 'on your period',
 	},
 	deleted_entries: { id: 'random ID' },
 	friend_links: { viewer_id: 'your friends', level: 'what you share with each' },

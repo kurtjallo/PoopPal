@@ -99,6 +99,24 @@ struct LogFlowTests {
 		#expect(saved == [expected])
 	}
 
+	@Test func `the period switch saves at once, and new answers keep it`() throws {
+		var flow = LogFlow(.poop)
+		var saved: [LogEntry] = []
+		flow.choose(.mushy)
+		flow.choose(.small)
+		flow.choose(.brown) { saved.append($0) }
+		var entry = try #require(flow.entry)
+		#expect(!entry.isOnPeriod)
+		entry.isOnPeriod = true
+		flow.store(entry) { saved.append($0) }
+		#expect(saved.last?.isOnPeriod == true)
+		#expect(saved.last?.summary == "Mushy, small, brown\nOn my period")
+		flow.goBack()
+		flow.choose(.green) { saved.append($0) }
+		#expect(saved.last?.isOnPeriod == true)
+		#expect(Set(saved.map(\.id)).count == 1)
+	}
+
 	@Test func `a new color drops the reason given for the old color`() {
 		var flow = LogFlow(.editing(old))
 		flow.choose(.mushy)

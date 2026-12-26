@@ -16,8 +16,25 @@ nonisolated extension PatternsSummary {
 
 	var headline: String { headlineParts.lead + " " + headlineParts.main }
 
+	/// Such as "Shows after a poop on 2 more period days and 1 other day".
+	static func periodHint(onPeriod: Int, other: Int) -> String {
+		let parts = [
+			onPeriod > 0 ? "\(onPeriod) more period \(onPeriod == 1 ? "day" : "days")" : nil,
+			other > 0 ? "\(other) other \(other == 1 ? "day" : "days")" : nil,
+		].compactMap(\.self)
+		return "Shows after a poop on \(parts.joined(separator: " and "))."
+	}
+
 	static func poopCount(_ count: Int) -> String {
 		count == 1 ? "1 poop" : "\(count) poops"
+	}
+}
+
+nonisolated extension PatternsSummary.DayGroup {
+	/// Poops a day, such as "1.5". Always one digit, rounded half up, so the web app shows the same.
+	var average: String {
+		let tenths = (poops * 20 + days) / (days * 2)
+		return "\(tenths / 10).\(tenths % 10)"
 	}
 }
 

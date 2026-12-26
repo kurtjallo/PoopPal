@@ -24,7 +24,8 @@ struct WebAPITests {
 			kind: .poop(Poop(shape: .liquid, size: .large, color: .red, colorCause: .food)),
 			occurredAt: date,
 			timeZone: try #require(TimeZone(identifier: "Pacific/Kiritimati")),
-			symptoms: [.visibleBlood, .straining]
+			symptoms: [.visibleBlood, .straining],
+			isOnPeriod: true
 		)
 		#expect(try await server.profile(of: me) == nil)
 		await #expect(throws: ServerError.refused) { try await server.upload(entry, owner: me) }
@@ -42,6 +43,7 @@ struct WebAPITests {
 
 		entry.kind = .poop(Poop(shape: .mushy, size: .small, color: .brown))
 		entry.symptoms = []
+		entry.isOnPeriod = false
 		try await server.upload(entry, owner: me)
 		#expect(try await entries(server, me) == [entry])
 		entry.kind = .checkIn

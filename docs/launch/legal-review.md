@@ -33,7 +33,7 @@ This list comes from the database file and the app's code.
 
 | Data | Kept until | Friends can see it |
 |---|---|---|
-| Every log: time, shape, size, color, cause of a red or black color, symptoms | The person deletes the log or the account | Only what the person chose, for today, and the time of the last poop. Never symptoms |
+| Every log: time, shape, size, color, cause of a red or black color, symptoms, on your period or not | The person deletes the log or the account | Only what the person chose, for today, and the time of the last poop. Never symptoms or a period |
 | ID numbers of deleted logs, with no content | The account is deleted | No |
 | Email from Apple (which can be a hidden one), from Google, or typed, and the ID of Apple or Google | The account is deleted | No |
 | With Google: the name on the Google Account, and a link to its picture | The account is deleted | No |
