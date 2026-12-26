@@ -159,9 +159,10 @@ This needs iOS 26.2 or later, and a build from Xcode 26.2 or later. Apple's [San
 |---|---|---|
 | 1 | An adult in Texas | The app opens, and does not ask again |
 | 2 | Someone from 13 to 17 in Texas | The app opens without the Friends tab, and Settings offers no backup |
-| 3 | Someone under 13 in Texas | "PoopPal is for people who are 13 or over" |
-| 4 | A person who does not share the age range | "Your age range was not shared". The app stays closed |
-| 5 | No place with such a law | The app opens, and iOS asks nothing |
+| 3 | Someone who signed in as an adult, and is from 13 to 17 in Texas at the next start | A page offers to delete the account. No new log is uploaded |
+| 4 | Someone under 13 in Texas | "PoopPal is for people who are 13 or over" |
+| 5 | A person who does not share the age range | "Your age range was not shared". The app stays closed |
+| 6 | No place with such a law | The app opens, and iOS asks nothing |
 
 # TestFlight plan
 

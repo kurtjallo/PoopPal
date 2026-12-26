@@ -399,7 +399,8 @@ const words = {
 	profiles: { display_name: 'your name', time_zone: 'time zone', sharing_paused: 'sharing is paused' },
 	entries: {
 		kind: 'poop and check-in', occurred_at: 'time', local_day: 'time', shape: 'shape', size: 'size', color: 'color',
-		color_cause: 'its cause', symptoms: 'symptoms',
+		color_cause: 'its cause', // Not only "symptoms", because the screen also says that friends never see them.
+		symptoms: 'and symptoms',
 	},
 	deleted_entries: { id: 'random ID' },
 	friend_links: { viewer_id: 'your friends', level: 'what you share with each' },

@@ -37,6 +37,10 @@ import Observation
 	/// Set when the account was deleted somewhere else.
 	private(set) var accountDisappeared = false
 
+	/// False for someone who turned out to be under 18. The account can then only be deleted or signed out.
+	/// The next sign-in sets it back.
+	@ObservationIgnored var mayUpload = true
+
 	/// Runs while the login still works. It must not take long.
 	@ObservationIgnored var beforeSignOut: ((_ owner: UUID) async -> Void)?
 
@@ -200,6 +204,7 @@ extension Account {
 		self.profile = profile
 		lastLogin = signingIn.login
 		hasUnfinishedSignIn = false
+		mayUpload = true
 		self.signingIn = nil
 		question = nil
 		phase = .signedIn
@@ -367,7 +372,7 @@ extension Account {
 				profile = current
 				deletionAsked = nil
 				await updateTimeZone(of: owner)
-				refused = try await log.upload()
+				if mayUpload { refused = try await log.upload() }
 				if needsDownload {
 					couldReadWholeBackup = try await log.download()
 					needsDownload = false

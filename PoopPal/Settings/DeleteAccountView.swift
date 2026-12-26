@@ -15,6 +15,8 @@ struct DeleteAccountView: View {
 	}
 
 	let account: Account
+	/// For someone who turned out to be under 18.
+	var isTooYoung = false
 	@Environment(\.dismiss) private var dismiss
 	@Environment(\.authorizationController) private var authorizationController
 	@State private var step = Step.confirm
@@ -40,7 +42,7 @@ struct DeleteAccountView: View {
 			.toolbar {
 				if !isDeleted {
 					ToolbarItem(placement: .cancellationAction) {
-						Button("Cancel") { dismiss() }.disabled(isBusy)
+						Button(isTooYoung ? "Not now" : "Cancel") { dismiss() }.disabled(isBusy)
 					}
 				}
 			}
@@ -59,6 +61,11 @@ struct DeleteAccountView: View {
 	}
 
 	@ViewBuilder private var confirm: some View {
+		if isTooYoung {
+			CardGroup {
+				line("Accounts are for people who are 18 or over. We recommend that you delete yours. If you choose **Not now**, the app only signs you out, and your data stays on the server until you email us.")
+			}
+		}
 		CardGroup {
 			line("This deletes your account, your backup, your name, your friends, and everything else on the server, except reports that others made about you. It cannot be undone.")
 			line("The log on this phone stays. You can decide about it in the next step.")
@@ -123,7 +130,8 @@ struct DeleteAccountView: View {
 
 	private func downloadWholeLog() async {
 		wholeLog = .downloading
-		if usesApple == nil { usesApple = await account.usesApple() }
+		// Asked again each time, because without an answer the app must assume Apple.
+		usesApple = await account.usesApple()
 		wholeLog = await account.downloadWholeLog() ? .here : .maybeIncomplete
 	}
 
