@@ -276,6 +276,10 @@ elif ask "Write the address, the publishable key, and the sign-in choices to $ap
 	app_lines >"$app_settings"
 	echo "Done. Git ignores this file."
 fi
+if $EMAIL_SIGN_IN && ! grep -qE '^[[:space:]]*INVITE_DOMAIN[[:space:]]*=[[:space:]]*[^[:space:]/]' "$app_settings" 2>/dev/null; then
+	echo "The app still hides the email choice, because the check for robots needs the domain of your website."
+	echo "Add this line to $app_settings, without https://: INVITE_DOMAIN = <domain>"
+fi
 echo
 if [ -n "$skipped" ]; then
 	echo "You skipped: $skipped"

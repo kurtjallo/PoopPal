@@ -191,6 +191,12 @@ test("turns on Google and email with their values", async ({ write, read, setup 
 	check(read("ran") === null, "it ran the SMTP password");
 	const app = read("Config/Local.xcconfig")!;
 	check(app.endsWith(`GOOGLE_CLIENT_ID = ${optional.GOOGLE_CLIENT_ID}\nEMAIL_SIGN_IN = YES\nTURNSTILE_SITE_KEY = 0x4AAA-site\n`), app);
+	const isHidden = "The app still hides the email choice";
+	check(text.includes(isHidden), "it does not say that the domain is missing");
+	write("Config/Local.xcconfig", "INVITE_DOMAIN =\n");
+	check((await setup("yyyyy")).text.includes(isHidden), "an empty domain counts as set");
+	write("Config/Local.xcconfig", "INVITE_DOMAIN = example.com\n");
+	check(!(await setup("yyyyy")).text.includes(isHidden), "it says that a domain is missing, but it is there");
 });
 
 test("can turn on only one of the two", async ({ write, read, setup }) => {
