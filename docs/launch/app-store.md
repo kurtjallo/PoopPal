@@ -108,18 +108,19 @@ First answer: **Yes, we collect data from this app.** For every type below, the 
 | Contacts: Contacts | Who your friends are, who you block, and who you report. Apple's definition includes a "social graph". The app never reads the address book | Tables `friend_links`, `blocks`, `reports` |
 | User Content: Other User Content | The text of a report about a friend. Apple names this type for "generic free form text fields" | `ReportView.swift`, table `reports` |
 | Identifiers: User ID | The account ID, and the ID of Apple or Google for the person | `profiles.id`. Supabase Auth saves the other IDs |
-| Identifiers: Device ID | The notification address of the phone. Also the IP address that Supabase Auth saves with each login and in its login history | `Notifications.swift`, table `push_tokens`. [Supabase session model](https://github.com/supabase/auth/blob/master/internal/models/sessions.go) |
-| Other Data: Other Data Types | The time zone, and the settings for sharing. Also when each login started and was last used, and the name and version of the app and the system that it came from | `Account.updateTimeZone`, tables `profiles` and `friend_links`. The same session model |
+| Identifiers: Device ID | The notification address of the phone. Also the IP address that Supabase Auth saves with each login and in its login history, and that Cloudflare gets for the check for robots | `Notifications.swift`, table `push_tokens`, `RobotCheck.swift`. [Supabase session model](https://github.com/supabase/auth/blob/master/internal/models/sessions.go) |
+| Other Data: Other Data Types | The time zone, and the settings for sharing. Also when each login started and was last used, and the name and version of the app and the system that it came from. With an email and password, also the technical details that Cloudflare reads to find robots | `Account.updateTimeZone`, tables `profiles` and `friend_links`. The same session model. `RobotCheck.swift` |
 
 Do **not** select these, because the app does not ask for them and has no code that measures how people use it: Fitness, Location, Photos or Videos, Audio Data, Emails or Text Messages, Customer Support, Browsing or Search History, Purchases, Usage Data, Diagnostics, Sensitive Info. Decisions 1, 2, and 4 below say where a stricter reading is possible.
 
-Five answers need a decision:
+Six answers need a decision:
 
 1. **LAWYER: IP address.** Apple says to choose a type by how you use it. Supabase uses it for login security, so this draft puts it under Device ID. Nobody uses it as a location.
 2. **LAWYER: Time zone.** `America/Toronto` hints at a region. This draft uses Other Data Types. The stricter answer is Coarse Location.
 3. **LAWYER: Sensitive Info.** Apple's examples include pregnancy and disability, which the app never asks about. This draft treats all logs as Health only.
 4. **LAWYER: Technical logs.** Supabase logs each request with its time, the IP address, and often the account ID, so the logs show when a phone used the server. [Supabase's page about logs](https://supabase.com/docs/guides/telemetry/logs) says how long it keeps them. This draft assumes that nobody uses them to study how people use the app, so it counts them with the logins, under Other Data Types. The stricter answer is Usage Data: Other Usage Data, for App Functionality.
 5. **LAWYER: Google's profile picture.** Google's login also gives Supabase a link to the person's picture. The app never loads or shows it. This draft counts the link with Name. The stricter answer is Other User Contact Info.
+6. **LAWYER: Cloudflare's check for robots.** It runs only for people who use an email and password. [Cloudflare's notice](https://www.cloudflare.com/turnstile-privacy-policy/) lists the IP address, the browser name, and features of the connection (a TLS fingerprint). It says that they do not identify a person, and that Cloudflare also uses them to improve the check. Apple counts security under App Functionality, so this draft adds no new type. Nothing is used for ads, so it is not tracking.
 
 A password is not a type in Apple's list. Supabase keeps only a hash of it.
 
@@ -138,6 +139,7 @@ How this was checked on December 25, 2026, after the redesign, with a Release bu
 - The built `PoopPal.app` contains `PrivacyInfo.xcprivacy`, and it equals the source file.
 - `nm -u` on the built program lists user defaults, but no file date, disk space, or start time function from Apple's list. No text for the keyboard list, a file date, or `systemUptime` is in the program.
 - `supabase-swift` 2.56.0 has no manifest of its own. It is compiled into the app, so its code counts as the app's code. It calls `attributesOfItem` once, for a file size, which is not on Apple's list.
+- The check for robots adds no package. Cloudflare's script runs inside a web view (`RobotCheck.swift`), so its code is not part of the app, and it needs no entry for a required reason API. What it collects is in the answers above.
 - `supabase-swift` sends its version, the system name, and the iOS version with each request (`X-Client-Info`). It holds no analytics code. `swift-crypto` brings its own manifest, which declares nothing. The other five packages have no manifest, and their code uses nothing on Apple's list.
 
 ## Encryption

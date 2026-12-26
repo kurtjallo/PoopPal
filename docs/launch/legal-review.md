@@ -57,6 +57,7 @@ This list comes from the database file and the app's code.
 - **Google** handles the login of people who choose it. It learns that they use the app, and it gets nothing from the log.
 - **An email service** will send the codes to people who use an email and password. It gets the address and the code. The owner has not chosen it yet. It needs a data processing agreement too, and the policy must then name it.
 - **Cloudflare** will host the website. It receives IP addresses, but no logs and no invite codes.
+- **Cloudflare** also checks for robots (Turnstile) before the server sends an email, and before a sign-in with a password. It gets the IP address, the browser name, features of the connection (a TLS fingerprint), and the website domain. It gets no email address, password, or log. Its [notice](https://www.cloudflare.com/turnstile-privacy-policy/) says that it is a processor for the check, and a controller when it uses the same data to improve the check. [Read] People who use Apple or Google never meet it.
 - The data is **not** end-to-end encrypted. The team, Supabase, and anyone with a legal order could read it. The app says the first two of these before the first upload.
 
 ### Consent today
@@ -65,7 +66,7 @@ This list comes from the database file and the app's code.
 2. Before adding a friend, one screen says what each side will see. The default level is **Times**: how many poops today, the time of each, and the time of the last one.
 3. The first screen asks "How old are you?". Where Apple says that a law asks for it, the app also checks the age range with Apple. Elsewhere, the answer is not checked.
 
-The screen in step 1 now also lists the friend list, blocks, reports, and the IP address, and it names Supabase, Apple, and Google. No lawyer has read these words yet. See question 37.
+The screen in step 1 now also lists the friend list, blocks, reports, and the IP address, and it names Supabase, Apple, Google, and Cloudflare. No lawyer has read these words yet. See question 37.
 
 ## Part 2: Decisions we need first
 
@@ -202,6 +203,7 @@ Facts that point **away**: it names no disease, gives no diagnosis, treatment, o
 39. **The Bristol stool chart.** The app uses the chart's seven types with its own names, drawings, and close descriptions, such as "Fluffy pieces with ragged edges". The [Rome Foundation](https://theromefoundation.org/resources/bristol-stool-form-scale/) marks its version "All Rights Reserved" and asks for a license for research. [Not opened] Do we need a license, or other words?
 40. Is the name "PoopPal" free to use as a trademark in the launch places? Nobody has checked. Risk 3 in [our list](app-review-risks.md) names four apps with the same main name.
 41. Are the brand names "Pepto-Bismol", "NIDDK", and "Cleveland Clinic" in the app acceptable?
+42. Cloudflare is a controller for a part of the check for robots (see "Who else handles the data"). Are the words in the policy and on the consent screen enough for that? The app loads the check only after the person agreed on that screen and tapped a button.
 
 ## Please return
 

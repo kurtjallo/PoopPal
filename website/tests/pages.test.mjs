@@ -58,6 +58,15 @@ test("words that the site quotes are still in the app", { skip: !hasApp }, () =>
 	}
 });
 
+test("the privacy policy names each company that the app names", { skip: !hasApp }, () => {
+	const app = read("../../PoopPal/Settings/PrivacyPoints.swift");
+	const policy = read("../public/privacy/index.html");
+	for (const company of ["Supabase", "Apple", "Google", "Cloudflare"]) {
+		assert.ok(app.includes(company), `the app no longer names ${company}`);
+		assert.ok(policy.includes(`<li><strong>${company}</strong>`), `the policy does not say what ${company} gets`);
+	}
+});
+
 test("the site names only screens that the app has", { skip: !hasApp }, () => {
 	const tabs = [...read("../../PoopPal/AppTab.swift").matchAll(/case \.\w+: "(\w+)"/g)].map(([, title]) => title);
 	assert.equal(tabs.length, 4);
