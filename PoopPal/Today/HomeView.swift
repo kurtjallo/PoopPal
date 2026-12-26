@@ -11,6 +11,8 @@ struct HomeView: View {
 	/// What the page showed when the log screen opened. It stays until that screen is gone, so you see the change.
 	@State private var coveredCard: TodayCard?
 	@State private var failure: FailedChange?
+	/// The health check that you last saw here. It stays while the log screen covers the page.
+	@State private var seenHealth: HealthCheck?
 	@AccessibilityFocusState private var titleFocused: Bool
 
 	var body: some View {
@@ -28,6 +30,11 @@ struct HomeView: View {
 			let card = coveredCard ?? current
 			page(card, health: health, today: today)
 				.animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.3), value: card)
+				// VoiceOver cannot move here while the log screen covers the page, so a change counts when that is gone.
+				.onChange(of: coveredCard == nil ? health : seenHealth, initial: true) { _, new in
+					if seenHealth != nil { titleFocused = true }
+					seenHealth = new
+				}
 		}
 		.logCover($request)
 		.task(id: request == nil) {
@@ -74,7 +81,6 @@ struct HomeView: View {
 			}
 			// Starts at the top again when a card or the question changes.
 			.id(health)
-			.onChange(of: health) { titleFocused = true }
 		}
 	}
 
