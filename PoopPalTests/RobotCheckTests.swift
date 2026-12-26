@@ -22,8 +22,12 @@ import WebKit
 		let task = Task { try await check.token(from: page, within: limit) }
 		while check.webView == nil { await Task.yield() }
 		let window = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.windows.first }.first
-		if let webView = check.webView { window?.addSubview(webView) }
-		return task
+		let webView = try #require(check.webView)
+		window?.addSubview(webView)
+		return Task {
+			defer { webView.removeFromSuperview() }
+			return try await task.value
+		}
 	}
 
 	private func waitForPerson() async throws {
@@ -41,10 +45,12 @@ import WebKit
 
 	@Test func `a person who passes sees nothing, and nothing is left`() async throws {
 		let task = try await start(page("options.callback('token-of-' + options.sitekey + location.origin)"))
-		let webView = try #require(check.webView)
-		#expect(!webView.configuration.websiteDataStore.isPersistent)
+		weak var webView = check.webView
+		#expect(webView?.configuration.websiteDataStore.isPersistent == false)
 		#expect(try await task.value == "token-of-0xkeyhttps://pal.example")
 		#expect(check.webView == nil)
+		for _ in 0..<250 where webView != nil { try await Task.sleep(for: .milliseconds(20)) }
+		#expect(webView == nil)
 		#expect(!check.needsPerson)
 	}
 
