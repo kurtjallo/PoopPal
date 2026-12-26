@@ -602,6 +602,22 @@ struct AccountTests {
 		#expect(account.store.owner == nil)
 	}
 
+	@Test func `someone under 18 can get the whole log and delete the account, but uploads nothing`() async throws {
+		let old = poop()
+		let account = try phone(old)
+		try await signIn(account, as: alex)
+		let new = poop(at: earlier + 60)
+		account.mayUpload = false
+		try account.store.save(new)
+		#expect(await account.downloadWholeLog())
+		#expect(try Array(backup(of: alex).keys) == [old.id])
+		_ = try await account.deleteAccount(appleCode: nil)
+		#expect(Set(account.store.entries) == [old, new])
+
+		try await signIn(account, as: bo)
+		#expect(try backup(of: bo).count == 2)
+	}
+
 	@Test func `a sign-in while a deleted account still signs out backs up the log`() async throws {
 		let account = try phone(poop())
 		try await signIn(account, as: alex)

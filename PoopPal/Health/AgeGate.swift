@@ -23,6 +23,7 @@ struct AgeGate<Content: View>: View {
 	@State private var refusal: AgeCheck.Result?
 	@State private var hasStarted = false
 	@State private var isChecked = false
+	@State private var isClosingAccount = false
 	@Environment(\.scenePhase) private var scenePhase
 	@Environment(Account.self) private var account: Account?
 	@ViewBuilder let content: () -> Content
@@ -56,7 +57,17 @@ struct AgeGate<Content: View>: View {
 				.environment(nil as Friends?)
 				.environment(nil as Notifications?)
 				// Someone can sign in as an adult before Apple says that they are not.
-				.task { try? await account?.signOut(erasingLog: false) }
+				// They must still be able to delete that account, but no new log may leave the phone.
+				.task {
+					guard let account, account.phase == .signedIn else { return }
+					account.mayUpload = false
+					isClosingAccount = true
+				}
+				.sheet(isPresented: $isClosingAccount) {
+					Task { try? await account?.signOut(erasingLog: false) }
+				} content: {
+					if let account { DeleteAccountView(account: account, isTooYoung: true) }
+				}
 		case nil:
 			AgeQuestion(refusal: $refusal, onAnswer: check)
 		}
